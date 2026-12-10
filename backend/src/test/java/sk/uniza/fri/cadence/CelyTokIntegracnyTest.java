@@ -253,6 +253,82 @@ class CelyTokIntegracnyTest {
         volaj(put("/api/aktivity/" + a.get("id").asLong() + "/rpe"), Map.of("rpe", 8)).andExpect(status().isOk())
             .andExpect(jsonPath("$.aktivita.tss").value(77.4)).andExpect(jsonPath("$.aktivita.rpe").value(8));
         volaj(put("/api/aktivity/" + a.get("id").asLong() + "/rpe"), Map.of("rpe", 11)).andExpect(status().isBadRequest());
+
+        // zmazaná synchronizovaná aktivita sa pri ďalšom odoslaní z platformy znova nenačíta
+        volaj(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/aktivity/" + a.get("id").asLong()), null)
+            .andExpect(status().isNoContent());
+        mvc.perform(post("/api/garmin/push/tajny-kluc-webhooku").contentType(MediaType.APPLICATION_JSON).content(telo)).andExpect(status().isOk());
+        volaj(get("/api/aktivity?od=" + LocalDate.now().minusDays(3) + "&do=" + LocalDate.now()), null)
+            .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void upravaAMazanieTreninguVKalendari() throws Exception {
+        token = odpoved(volaj(post("/api/auth/registracia"), Map.of("meno", "Oľga", "priezvisko", "Oprava",
+            "email", "oprava@example.test", "heslo", "bezpecneHeslo")).andExpect(status().isCreated())).get("token").asText();
+        LocalDate dnes = LocalDate.now();
+        long sezona = odpoved(volaj(post("/api/sezony"), Map.of("nazov", "Sezóna", "zaciatok", dnes.minusDays(20).toString(),
+            "koniec", dnes.plusMonths(9).toString())).andExpect(status().isCreated())).get("id").asLong();
+        volaj(post("/api/sezony/" + sezona + "/preteky"), Map.of("nazov", "A", "datum", dnes.plusMonths(5).toString(),
+            "disciplina", "CESTA", "narocnost", 4, "priorita", "A")).andExpect(status().isCreated());
+        volaj(put("/api/profil/vykonnost"), Map.of("ftpW", 240, "maxTep", 186, "pokojovyTep", 50)).andExpect(status().isOk());
+        volaj(put("/api/profil/dostupnost"), java.util.List.of(Map.of("den", 2, "minuty", 60), Map.of("den", 4, "minuty", 60),
+            Map.of("den", 6, "minuty", 180), Map.of("den", 7, "minuty", 120))).andExpect(status().isOk());
+        long planId = odpoved(volaj(post("/api/plan/navrh"), Map.of("sezonaId", sezona)).andExpect(status().isOk())).get("id").asLong();
+        volaj(post("/api/plan/" + planId + "/potvrd"), null).andExpect(status().isOk());
+
+        // ručná úprava a zrušenie budúceho tréningu
+        JsonNode jednotky = odpoved(volaj(get("/api/plan/jednotky?od=" + dnes.plusDays(1) + "&do=" + dnes.plusDays(14)), null));
+        JsonNode jednotka = null;
+        for (JsonNode x : jednotky) {
+            if (!"PRETEKY".equals(x.get("typ").asText())) { jednotka = x; break; }
+        }
+        assertThat(jednotka).isNotNull();
+        long jid = jednotka.get("id").asLong();
+        volaj(put("/api/plan/jednotky/" + jid), Map.of("typ", "VYTRVALOST", "popis", "Opravený tréning", "trvanieMin", 90, "intenzitaIF", 0.7))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.planovanyTSS").value(73.5)).andExpect(jsonPath("$.popis").value("Opravený tréning"));
+        volaj(put("/api/plan/jednotky/" + jid), Map.of("typ", "VYTRVALOST", "popis", "x", "trvanieMin", 5, "intenzitaIF", 0.7))
+            .andExpect(status().isBadRequest());
+        volaj(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/plan/jednotky/" + jid), null)
+            .andExpect(status().isNoContent());
+        JsonNode poZruseni = odpoved(volaj(get("/api/plan/jednotky?od=" + dnes.plusDays(1) + "&do=" + dnes.plusDays(14)), null));
+        for (JsonNode x : poZruseni) {
+            assertThat(x.get("id").asLong()).isNotEqualTo(jid);
+        }
+        JsonNode upravy = odpoved(volaj(get("/api/plan/upravy?dni=1"), null));
+        assertThat(upravy.findValuesAsText("druh")).contains("UPRAVA", "ZRUSENIE");
+
+        // oprava a zmazanie omylom zaznamenaného tréningu – záťaž a kondícia sa prepočítajú
+        Map<String, Object> m = new java.util.HashMap<>();
+        m.put("zdroj", "MANUALNE");
+        m.put("zaciatok", dnes.minusDays(2) + "T07:00:00");
+        m.put("trvanieS", 3600);
+        m.put("vzdialenostM", 30000);
+        m.put("rpe", 5);
+        m.put("bezParovania", true);
+        long aid = odpoved(volaj(post("/api/aktivity"), m).andExpect(status().isCreated())).get("aktivita").get("id").asLong();
+        Map<String, Object> u = new java.util.HashMap<>();
+        u.put("zaciatok", dnes.minusDays(3) + "T07:00:00");
+        u.put("trvanieS", 7200);
+        u.put("vzdialenostM", 60000);
+        u.put("rpe", 5);
+        u.put("sport", "BEH");
+        u.put("nazov", "Ranný beh");
+        JsonNode upravena = odpoved(volaj(put("/api/aktivity/" + aid), u).andExpect(status().isOk()));
+        assertThat(upravena.get("aktivita").get("sport").asText()).isEqualTo("BEH");
+        assertThat(upravena.get("aktivita").get("zaciatok").asText()).startsWith(dnes.minusDays(3).toString());
+        assertThat(upravena.get("aktivita").get("tss").asDouble()).isGreaterThan(odpoved(volaj(get("/api/aktivity?od="
+            + dnes.minusDays(5) + "&do=" + dnes), null)).get(0).get("tss").asDouble() - 0.01);
+        u.put("zaciatok", dnes.plusDays(3) + "T07:00:00");
+        volaj(put("/api/aktivity/" + aid), u).andExpect(status().isUnprocessableEntity());
+        assertThat(odpoved(volaj(get("/api/statistiky?dni=7"), null)).get("aktualne").get("ctl").asDouble()).isPositive();
+
+        volaj(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/aktivity/" + aid), null)
+            .andExpect(status().isNoContent());
+        volaj(get("/api/aktivity?od=" + dnes.minusDays(10) + "&do=" + dnes), null).andExpect(jsonPath("$.length()").value(0));
+        assertThat(odpoved(volaj(get("/api/statistiky?dni=7"), null)).get("aktualne").get("ctl").asDouble()).isZero();
+        volaj(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/aktivity/" + aid), null)
+            .andExpect(status().isNotFound());
     }
 
     @Test

@@ -32,6 +32,12 @@ public class PlanService {
     private final SezonaService sezony;
     private final ProfilService profil;
     private UpravaPlanuRepository upravy;
+    private org.springframework.context.ApplicationEventPublisher udalosti;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setUdalosti(org.springframework.context.ApplicationEventPublisher udalosti) {
+        this.udalosti = udalosti;
+    }
 
     @org.springframework.beans.factory.annotation.Autowired
     void setUpravy(UpravaPlanuRepository upravy) {
@@ -140,6 +146,39 @@ public class PlanService {
             zaznamenajUpravu(cyklistaId, j, DruhUpravy.PRESUN, j.getPopis() + ": presunuté z " + den(povodny) + " na " + den(novyDatum), null);
         }
         return j;
+    }
+
+    /** Ručná oprava tréningu v kalendári – typ, popis, trvanie a intenzita (len tréning, ktorý ešte len príde). */
+    public TreningovaJednotka uprav(Long cyklistaId, Long jednotkaId, TypJednotky typ, String popis, int trvanieMin, double intenzitaIF) {
+        TreningovaJednotka j = vlastnaJednotka(cyklistaId, jednotkaId);
+        if (!j.getStav().jeAktivna()) {
+            throw new NeplatnaPoziadavkaException("Upraviť možno len naplánovaný tréning. Absolvovaný tréning upravte v jeho zázname.");
+        }
+        if (typ == TypJednotky.PRETEKY) {
+            throw new NeplatnaPoziadavkaException("Preteky sa upravujú v detaile pretekov.");
+        }
+        String pred = String.format(java.util.Locale.forLanguageTag("sk"), "%s %d min, IF %.2f", j.getPopis(), j.getPlanovaneTrvanieMin(), j.getIntenzitaIF());
+        j.nahrad(typ, popis.strip(), trvanieMin, intenzitaIF);
+        zaznamenajUpravu(cyklistaId, j, DruhUpravy.UPRAVA, den(j.getDatum()) + ": " + pred + " → "
+            + String.format(java.util.Locale.forLanguageTag("sk"), "%s %d min, IF %.2f", j.getPopis(), j.getPlanovaneTrvanieMin(), j.getIntenzitaIF()),
+            "ručná úprava v kalendári");
+        udalosti.publishEvent(new PlanZmenenyEvent(cyklistaId, j.getDatum()));
+        return j;
+    }
+
+    /** Zrušenie tréningu z kalendára; plnenie plánu a nadchádzajúce tréningy sa prepočítajú. */
+    public void zrus(Long cyklistaId, Long jednotkaId) {
+        TreningovaJednotka j = vlastnaJednotka(cyklistaId, jednotkaId);
+        if (j.getTyp() == TypJednotky.PRETEKY) {
+            throw new NeplatnaPoziadavkaException("Preteky sa mažú v detaile pretekov.");
+        }
+        if (!j.getStav().jeAktivna() && j.getStav() != StavJednotky.VYNECHANA) {
+            throw new NeplatnaPoziadavkaException("Tréning už má zaznamenanú aktivitu – zmažte najprv ju.");
+        }
+        j.zrusRucne();
+        zaznamenajUpravu(cyklistaId, j, DruhUpravy.ZRUSENIE, j.getPopis() + " (" + den(j.getDatum()) + ") odstránený z kalendára",
+            "zrušené cyklistom");
+        udalosti.publishEvent(new PlanZmenenyEvent(cyklistaId, j.getDatum()));
     }
 
     /** Zápis do histórie úprav plánu. */

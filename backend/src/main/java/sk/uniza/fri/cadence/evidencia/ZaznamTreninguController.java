@@ -49,6 +49,12 @@ public class ZaznamTreninguController {
     private final UloziskoSuborov ulozisko;
     private final SynchronizaciaPlatformy synchronizacia;
     private final ImportAktivit importAktivit;
+    private ZmazanaAktivitaRepository zmazane;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setZmazane(ZmazanaAktivitaRepository zmazane) {
+        this.zmazane = zmazane;
+    }
 
     public ZaznamTreninguController(AktivitaRepository aktivity, List<ParserSuboru> parsery, VyhodnotenieAktivity vyhodnotenie,
                                     PlanService plan, UloziskoSuborov ulozisko, SynchronizaciaPlatformy synchronizacia,
@@ -130,6 +136,71 @@ public class ZaznamTreninguController {
     }
 
     public record RpeDTO(@Min(1) @Max(10) Integer rpe) {
+    }
+
+    /**
+     * Oprava chybne zaznamenaného tréningu. Pri zmene dňa alebo športu sa aktivita odpojí od pôvodnej jednotky
+     * (tá sa vráti do stavu bez aktivity) a spáruje sa s voľnou jednotkou nového dňa; záťaž, forma a plán sa prepočítajú.
+     */
+    @PutMapping("/{id}")
+    public ZaznamDTO uprav(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id, @Valid @RequestBody UpravaAktivityDTO d) {
+        Long cyklistaId = JwtSluzba.cyklistaId(jwt);
+        TreningovaAktivita a = aktivity.findByIdAndCyklistaId(id, cyklistaId).orElseThrow(() -> new NenajdeneException("Aktivita neexistuje."));
+        if (d.zaciatok().isAfter(LocalDateTime.now().plusHours(1))) {
+            throw new NeplatnaPoziadavkaException("Tréning nemôže byť v budúcnosti.");
+        }
+        LocalDate povodnyDen = a.getZaciatok().toLocalDate();
+        a.uprav(d.zaciatok(), d.trvanieS(), d.vzdialenostM(), d.prevysenieM(), d.normVykonW(), d.priemTep(), d.rpe(), d.sport(), d.nazov());
+        LocalDate novyDen = a.getZaciatok().toLocalDate();
+        boolean preparovat = !novyDen.equals(povodnyDen) || !a.jeCyklistika();
+        boolean novaJednotka = false;
+        if (preparovat && a.getJednotka() != null) {
+            a.getJednotka().odoberAktivitu(LocalDate.now());
+            a.priradJednotku(null);
+            aktivity.flush();
+        }
+        if (preparovat && a.jeCyklistika()) {
+            Optional<TreningovaJednotka> j = importAktivit.volnaJednotka(cyklistaId, novyDen);
+            j.ifPresent(a::priradJednotku);
+            novaJednotka = j.isPresent();
+        }
+        aktivity.flush();
+        VysledokVyhodnotenia v = novaJednotka ? vyhodnotenie.vyhodnot(a) : vyhodnotenie.prehodnot(a);
+        if (!novyDen.equals(povodnyDen)) {
+            vyhodnotenie.prepocitajOd(cyklistaId, povodnyDen.isBefore(novyDen) ? povodnyDen : novyDen);
+        } else {
+            vyhodnotenie.aktualizujOdhadVykonnosti(cyklistaId);
+        }
+        return new ZaznamDTO(AktivitaDTO.z(a), v);
+    }
+
+    /**
+     * Zmazanie tréningu (napr. omylom zaznamenaného). Spárovaná jednotka sa vráti do stavu bez aktivity, kondícia, forma
+     * a plnenie plánu sa prepočítajú od dňa tréningu a nadchádzajúce tréningy sa prispôsobia. Synchronizovaná aktivita
+     * sa pri ďalšej synchronizácii znova neimportuje.
+     */
+    @org.springframework.web.bind.annotation.DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void zmaz(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
+        Long cyklistaId = JwtSluzba.cyklistaId(jwt);
+        TreningovaAktivita a = aktivity.findByIdAndCyklistaId(id, cyklistaId).orElseThrow(() -> new NenajdeneException("Aktivita neexistuje."));
+        LocalDate den = a.getZaciatok().toLocalDate();
+        if (a.getJednotka() != null) {
+            a.getJednotka().odoberAktivitu(LocalDate.now());
+        }
+        if (a.getZdroj() == ZdrojAktivity.SYNCHRONIZACIA) {
+            zmazane.save(new ZmazanaAktivita(a));
+        }
+        aktivity.delete(a);
+        aktivity.flush();
+        vyhodnotenie.prepocitajOd(cyklistaId, den);
+    }
+
+    public record UpravaAktivityDTO(@NotNull LocalDateTime zaciatok, @NotNull @Min(60) @Max(86400) Integer trvanieS,
+                                    @Min(0) @Max(1000000) Integer vzdialenostM, @Min(0) @Max(20000) Integer prevysenieM,
+                                    @Min(20) @Max(2000) Integer normVykonW, @Min(40) @Max(230) Integer priemTep,
+                                    @Min(1) @Max(10) Integer rpe, @NotNull DruhSportu sport,
+                                    @jakarta.validation.constraints.Size(max = 120) String nazov) {
     }
 
     @GetMapping

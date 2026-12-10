@@ -15,6 +15,9 @@ public interface VyhodnotenieAktivity {
     /** Po uložení nových tréningov: aktualizácia automaticky odhadovaných hodnôt výkonnostného profilu (FTP, max. tep). */
     void aktualizujOdhadVykonnosti(Long cyklistaId);
 
+    /** Po zmazaní alebo presune aktivity: kondícia a forma od daného dňa, odhad profilu a pružná úprava plánu. */
+    void prepocitajOd(Long cyklistaId, java.time.LocalDate den);
+
     /** Opätovné vyhodnotenie uloženej aktivity (napr. po doplnení RPE). */
     VysledokVyhodnotenia prehodnot(TreningovaAktivita aktivita);
 }

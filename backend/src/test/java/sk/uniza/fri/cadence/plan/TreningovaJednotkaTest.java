@@ -86,4 +86,25 @@ class TreningovaJednotkaTest {
         assertThatThrownBy(() -> j.presun(LocalDate.of(2027, 1, 14))).isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> j.oznacVyhodnotenu()).isInstanceOf(IllegalStateException.class);
     }
+
+    @Test
+    void zmazanieAktivityVratiJednotkuDoStavuBezZaznamu() {
+        j.oznacAbsolvovanu(60);
+        j.oznacVyhodnotenu();
+        j.odoberAktivitu(LocalDate.of(2027, 1, 10)); // tréning je ešte pred nami – znova naplánovaný
+        assertThat(j.getStav()).isEqualTo(StavJednotky.NAPLANOVANA);
+        assertThat(j.getSkutocnyTSS()).isNull();
+        j.oznacAbsolvovanu(60);
+        j.odoberAktivitu(LocalDate.of(2027, 1, 13)); // deň už prešiel – vynechaný
+        assertThat(j.getStav()).isEqualTo(StavJednotky.VYNECHANA);
+        assertThatThrownBy(() -> j.odoberAktivitu(LocalDate.of(2027, 1, 13))).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void rucneZrusenieAjVynechanehoTreningu() {
+        j.oznacVynechanu();
+        j.zrusRucne();
+        assertThat(j.getStav()).isEqualTo(StavJednotky.ZRUSENA);
+        assertThatThrownBy(() -> j.zrusRucne()).isInstanceOf(IllegalStateException.class);
+    }
 }

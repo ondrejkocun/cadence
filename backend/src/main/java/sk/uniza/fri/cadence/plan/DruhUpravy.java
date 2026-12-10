@@ -9,5 +9,9 @@ public enum DruhUpravy {
     /** cyklista presunul tréning v kalendári */
     PRESUN,
     /** cyklista obnovil pôvodnú intenzitu */
-    OBNOVA
+    OBNOVA,
+    /** cyklista ručne zmenil typ, trvanie alebo intenzitu tréningu */
+    UPRAVA,
+    /** cyklista tréning zrušil */
+    ZRUSENIE
 }

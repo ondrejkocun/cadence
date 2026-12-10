@@ -66,6 +66,23 @@ public class TvorbaPlanuController {
         return JednotkaDTO.z(plan.presun(JwtSluzba.cyklistaId(jwt), jednotkaId, d.datum()));
     }
 
+    @PutMapping("/jednotky/{jednotkaId}")
+    public JednotkaDTO uprav(@AuthenticationPrincipal Jwt jwt, @PathVariable Long jednotkaId, @Valid @RequestBody UpravaJednotkyDTO d) {
+        return JednotkaDTO.z(plan.uprav(JwtSluzba.cyklistaId(jwt), jednotkaId, d.typ(), d.popis(), d.trvanieMin(), d.intenzitaIF()));
+    }
+
+    @org.springframework.web.bind.annotation.DeleteMapping("/jednotky/{jednotkaId}")
+    @org.springframework.web.bind.annotation.ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
+    public void zrus(@AuthenticationPrincipal Jwt jwt, @PathVariable Long jednotkaId) {
+        plan.zrus(JwtSluzba.cyklistaId(jwt), jednotkaId);
+    }
+
+    public record UpravaJednotkyDTO(@NotNull TypJednotky typ,
+                                    @NotNull @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 200) String popis,
+                                    @NotNull @jakarta.validation.constraints.Min(15) @jakarta.validation.constraints.Max(600) Integer trvanieMin,
+                                    @NotNull @jakarta.validation.constraints.DecimalMin("0.40") @jakarta.validation.constraints.DecimalMax("1.20") Double intenzitaIF) {
+    }
+
     @PostMapping("/jednotky/{jednotkaId}/obnov")
     public JednotkaDTO obnov(@AuthenticationPrincipal Jwt jwt, @PathVariable Long jednotkaId) {
         return JednotkaDTO.z(plan.obnov(JwtSluzba.cyklistaId(jwt), jednotkaId));

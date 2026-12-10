@@ -143,6 +143,26 @@ public class TreningovaJednotka {
         stav = StavJednotky.ZRUSENA;
     }
 
+    /** Cyklista tréning zrušil v kalendári (aj vynechaný, ktorý už nechce vidieť). */
+    public void zrusRucne() {
+        over(Set.of(StavJednotky.NAPLANOVANA, StavJednotky.UPRAVENA, StavJednotky.VYNECHANA), "zrusRucne");
+        stav = StavJednotky.ZRUSENA;
+    }
+
+    /**
+     * Priradená aktivita bola zmazaná alebo presunutá na iný deň – jednotka sa vráti do stavu bez aktivity:
+     * v minulosti je vynechaná, inak opäť naplánovaná (prípadne upravená).
+     */
+    public void odoberAktivitu(LocalDate dnes) {
+        over(Set.of(StavJednotky.ABSOLVOVANA, StavJednotky.CIASTOCNE, StavJednotky.VYHODNOTENA), "odoberAktivitu");
+        skutocnyTSS = null;
+        if (datum.isBefore(dnes)) {
+            stav = StavJednotky.VYNECHANA;
+        } else {
+            stav = povodnaIntenzitaIF != null ? StavJednotky.UPRAVENA : StavJednotky.NAPLANOVANA;
+        }
+    }
+
     /** Ľahká jednotka ustúpi vynechanému náročnému tréningu (presun vynechaného) – prevezme jeho obsah. */
     public void nahrad(TypJednotky novyTyp, String novyPopis, int trvanieMin, double intenzita) {
         over(Set.of(StavJednotky.NAPLANOVANA, StavJednotky.UPRAVENA), "nahrad");

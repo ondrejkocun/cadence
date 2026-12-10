@@ -97,6 +97,25 @@ public class VyhodnotenieZatazeService implements VyhodnotenieAktivity {
     }
 
     @Override
+    public void prepocitajOd(Long cyklistaId, LocalDate den) {
+        odhad.aktualizujAutomaticke(cyklistaId);
+        aktualizujStatistiku(cyklistaId, den);
+        if (!den.isBefore(LocalDate.now().minusDays(6))) {
+            prisposobPlan(cyklistaId);
+        }
+    }
+
+    /** Ručná úprava alebo zrušenie tréningu v kalendári mení plánovanú záťaž – plnenie plánu a úprava intenzity. */
+    @EventListener
+    public void priZmenePlanu(sk.uniza.fri.cadence.plan.PlanZmenenyEvent udalost) {
+        LocalDate dnes = LocalDate.now();
+        aktualizujStatistiku(udalost.cyklistaId(), udalost.od().isAfter(dnes) ? dnes : udalost.od());
+        if (!udalost.od().isBefore(dnes.minusDays(6))) {
+            prisposobPlan(udalost.cyklistaId());
+        }
+    }
+
+    @Override
     public void aktualizujOdhadVykonnosti(Long cyklistaId) {
         odhad.aktualizujAutomaticke(cyklistaId);
     }

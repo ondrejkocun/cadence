@@ -28,6 +28,13 @@ public class ImportAktivit {
     private final PlanService plan;
     private final VyhodnotenieAktivity vyhodnotenie;
 
+    private ZmazanaAktivitaRepository zmazane;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setZmazane(ZmazanaAktivitaRepository zmazane) {
+        this.zmazane = zmazane;
+    }
+
     public ImportAktivit(AktivitaRepository aktivity, PlanService plan, VyhodnotenieAktivity vyhodnotenie) {
         this.aktivity = aktivity;
         this.plan = plan;
@@ -47,6 +54,10 @@ public class ImportAktivit {
             if (existujuca.isPresent() || aktivity.existujeHash(cyklistaId, a.getHashZaznamu())) {
                 // duplicitný záznam môže mať údaje, ktoré pôvodnému chýbajú (max. tep, výkon) – použijú sa na odhad profilu
                 doplnene |= existujuca.map(x -> x.doplnMaxima(u)).orElse(false);
+                preskocene++;
+                continue;
+            }
+            if (zmazane != null && zmazane.bolaZmazana(cyklistaId, a)) { // cyklista ju zmazal – nevracať ju späť
                 preskocene++;
                 continue;
             }

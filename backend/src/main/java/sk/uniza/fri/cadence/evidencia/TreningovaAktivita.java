@@ -108,13 +108,38 @@ public class TreningovaAktivita {
      * z polovice kratšieho z nich.
      */
     public boolean jeTenIstyTrening(TreningovaAktivita ina) {
-        long z1 = zaciatok.toEpochSecond(ZoneOffset.UTC);
-        long z2 = ina.zaciatok.toEpochSecond(ZoneOffset.UTC);
+        return prekryvajuSa(zaciatok, trvanieS, ina.zaciatok, ina.trvanieS);
+    }
+
+    static boolean prekryvajuSa(LocalDateTime zaciatok1, int trvanie1, LocalDateTime zaciatok2, int trvanie2) {
+        long z1 = zaciatok1.toEpochSecond(ZoneOffset.UTC);
+        long z2 = zaciatok2.toEpochSecond(ZoneOffset.UTC);
         if (Math.abs(z1 - z2) > MAX_ROZDIEL_ZACIATKU_S) {
             return false;
         }
-        long prekryv = Math.min(z1 + trvanieS, z2 + ina.trvanieS) - Math.max(z1, z2);
-        return prekryv * 2 >= Math.min(trvanieS, ina.trvanieS);
+        long prekryv = Math.min(z1 + trvanie1, z2 + trvanie2) - Math.max(z1, z2);
+        return prekryv * 2 >= Math.min(trvanie1, trvanie2);
+    }
+
+    /**
+     * Oprava chybne zaznamenaného tréningu. Odtlačok záznamu sa nemení – identifikuje pôvodný záznam,
+     * takže ho synchronizácia ani opätovný import nezaložia druhýkrát.
+     */
+    public void uprav(LocalDateTime zaciatok, int trvanieS, Integer vzdialenostM, Integer prevysenieM, Integer normVykonW,
+                      Integer priemTep, Integer rpe, DruhSportu sport, String nazov) {
+        this.zaciatok = zaciatok.truncatedTo(ChronoUnit.SECONDS);
+        this.trvanieS = trvanieS;
+        this.vzdialenostM = vzdialenostM == null ? 0 : vzdialenostM;
+        this.prevysenieM = prevysenieM == null ? 0 : prevysenieM;
+        this.normVykonW = normVykonW;
+        this.priemTep = priemTep;
+        setRpe(rpe);
+        this.sport = sport;
+        this.nazov = nazov == null || nazov.isBlank() ? null : nazov.strip();
+        if (!jeCyklistika()) { // výkon a 20-min maximá majú zmysel len pri bicykli
+            this.vykon20MinW = null;
+            this.tep20Min = null;
+        }
     }
 
     public void priradJednotku(TreningovaJednotka jednotka) {
