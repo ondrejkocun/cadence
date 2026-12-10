@@ -235,6 +235,24 @@ class CelyTokIntegracnyTest {
     }
 
     @Test
+    void odberKalendaraCezTajnuAdresu() throws Exception {
+        JsonNode reg = odpoved(volaj(post("/api/auth/registracia"), Map.of("meno", "Ivana", "priezvisko", "Ical",
+            "email", "ical@example.test", "heslo", "bezpecneHeslo")).andExpect(status().isCreated()));
+        token = reg.get("token").asText();
+        volaj(get("/api/plan/ical"), null).andExpect(jsonPath("$.aktivny").value(false));
+        String url = odpoved(volaj(post("/api/plan/ical"), null).andExpect(status().isOk())).get("url").asText();
+        String cesta = url.substring(url.indexOf("/api/ical/"));
+        // kalendárová aplikácia sa neprihlasuje – stačí tajná adresa
+        mvc.perform(get(cesta)).andExpect(status().isOk())
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().string(
+                org.hamcrest.Matchers.startsWith("BEGIN:VCALENDAR")));
+        mvc.perform(get("/api/ical/neplatny-token.ics")).andExpect(status().isNotFound());
+        volaj(get("/api/plan/ical"), null).andExpect(jsonPath("$.aktivny").value(true));
+        volaj(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/plan/ical"), null).andExpect(status().isOk());
+        mvc.perform(get(cesta)).andExpect(status().isNotFound());
+    }
+
+    @Test
     void prepojenieOverujeStav() throws Exception {
         token = odpoved(volaj(post("/api/auth/registracia"), Map.of("meno", "S", "priezvisko", "T",
             "email", "stav@example.test", "heslo", "bezpecneHeslo")).andExpect(status().isCreated())).get("token").asText();

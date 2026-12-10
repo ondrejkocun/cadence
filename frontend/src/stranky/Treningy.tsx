@@ -201,7 +201,8 @@ function SynchronizaciaPanel({ hotovo }: { hotovo: (s: Synchronizacia) => void }
             <div className={'platforma-logo ' + p.toLowerCase()}>{p === 'STRAVA' ? 'S' : 'G'}</div>
             <div className="rast">
               <strong>{p === 'STRAVA' ? 'Strava' : 'Garmin Connect'}</strong>
-              <div className="napoveda">{pr ? `Prepojené · naposledy ${pr.synchronizovane ? datum(pr.synchronizovane) + ' ' + cas(pr.synchronizovane) : 'nikdy'}` : 'Neprepojené'}</div>
+              <div className="napoveda">{pr ? `Prepojené · naposledy ${pr.synchronizovane ? datum(pr.synchronizovane) + ' ' + cas(pr.synchronizovane) : 'nikdy'}` : 'Neprepojené'}
+                {pr && info.data?.[p]?.automatickyHodin ? ` · automaticky každé ${info.data[p]!.automatickyHodin} h` : ''}</div>
             </div>
             {pr && info.data?.[p]?.rezim === 'PUSH' ? <span className="napoveda">automaticky po uložení jazdy</span>
               : pr ? <button className="tlacidlo hlavne" disabled={bezi !== null} onClick={() => synchronizuj(p)}>{bezi === p ? 'Sťahujem…' : 'Synchronizovať'}</button>

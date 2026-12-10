@@ -7,4 +7,6 @@ public interface CyklistaRepository extends JpaRepository<Cyklista, Long> {
     Optional<Cyklista> findByEmailIgnoreCase(String email);
 
     boolean existsByEmailIgnoreCase(String email);
+
+    Optional<Cyklista> findByIcalTokenHash(String icalTokenHash);
 }

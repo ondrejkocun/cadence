@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { api, ApiChyba, type DruhUpravy, type Plan as PlanDTO, type Preteky, type UpravaPlanu } from '../api';
+import { api, ApiChyba, type DruhUpravy, type IcalOdber, type Plan as PlanDTO, type Preteky, type UpravaPlanu } from '../api';
 import { Chyba, Hlavicka, Karta, Nacitavanie, StitokObdobia, StitokPriority, useNacitaj } from '../komponenty/spolocne';
 import { nacitajSezony } from '../komponenty/sezona';
 import { FARBY, StlpcovyGraf } from '../komponenty/Grafy';
@@ -111,7 +111,10 @@ export default function Plan() {
             </div>
           </Karta>
 
-          <HistoriaUprav />
+          <div className="mriezka-2">
+            <HistoriaUprav />
+            <OdberKalendara />
+          </div>
 
           <Karta nadpis="Tréningy po týždňoch">
             <div className="tyzdne">
@@ -186,6 +189,64 @@ function HistoriaUprav() {
             ))}
           </ul>
         ))}
+    </Karta>
+  );
+}
+
+/** Plán a preteky v kalendári telefónu či počítača (iCal) – odber adresy alebo jednorazové stiahnutie súboru .ics. */
+function OdberKalendara() {
+  const stav = useNacitaj(() => api<IcalOdber>('/plan/ical'));
+  const [url, setUrl] = useState<string | null>(null);
+  const [chyba, setChyba] = useState<ApiChyba | null>(null);
+  const [skopirovane, setSkopirovane] = useState(false);
+  async function vytvor() {
+    setChyba(null);
+    try { const o = await api<IcalOdber>('/plan/ical', { method: 'POST' }); setUrl(o.url ?? null); stav.obnov(); } catch (e) { setChyba(e as ApiChyba); }
+  }
+  async function zrus() {
+    setChyba(null);
+    try { await api('/plan/ical', { method: 'DELETE' }); setUrl(null); stav.obnov(); } catch (e) { setChyba(e as ApiChyba); }
+  }
+  async function kopiruj() {
+    if (!url) return;
+    await navigator.clipboard.writeText(url);
+    setSkopirovane(true);
+    setTimeout(() => setSkopirovane(false), 2000);
+  }
+  const aktivny = url !== null || stav.data?.aktivny;
+  return (
+    <Karta nadpis="Plán v kalendári">
+      <p className="napoveda">
+        Tréningy a preteky na rok dopredu ako celodenné udalosti v Google, Apple alebo Outlook kalendári. Zmeny plánu
+        (presuny, úpravy intenzity) sa v odberanom kalendári prejavia pri ďalšej aktualizácii.
+      </p>
+      {url ? (
+        <>
+          <div className="riadok ical-adresa">
+            <input readOnly value={url} onFocus={(e) => e.target.select()} aria-label="Adresa odberu kalendára" />
+            <button className="tlacidlo" onClick={kopiruj}>{skopirovane ? 'Skopírované' : 'Kopírovať'}</button>
+          </div>
+          <p className="napoveda">
+            Adresa sa ukáže len teraz – uložte si ju. V Google Kalendári: Ďalšie kalendáre → Z webovej adresy. Odber funguje,
+            keď je server dostupný z internetu; na tomto počítači súbor stiahnite a importujte.
+          </p>
+          <div className="riadok">
+            <a className="tlacidlo hlavne" href={url} download="cadence-plan.ics">Stiahnuť .ics</a>
+            <button className="tlacidlo" onClick={zrus}>Zrušiť odber</button>
+          </div>
+        </>
+      ) : aktivny ? (
+        <>
+          <p>Odber je zapnutý. Z bezpečnostných dôvodov sa adresa neukladá – ak ju potrebujete znova, vytvorte novú (stará prestane platiť).</p>
+          <div className="riadok">
+            <button className="tlacidlo" onClick={vytvor}>Nová adresa</button>
+            <button className="tlacidlo" onClick={zrus}>Zrušiť odber</button>
+          </div>
+        </>
+      ) : (
+        <button className="tlacidlo hlavne" onClick={vytvor}>Vytvoriť adresu kalendára</button>
+      )}
+      <Chyba chyba={chyba ?? stav.chyba} />
     </Karta>
   );
 }

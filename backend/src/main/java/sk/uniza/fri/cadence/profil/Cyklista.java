@@ -25,6 +25,8 @@ public class Cyklista {
     private LocalDate datumNarodenia;
     @Column(name = "hmotnost_kg")
     private Double hmotnostKg;
+    @Column(name = "ical_token_hash")
+    private String icalTokenHash;
 
     protected Cyklista() {
     }
@@ -41,6 +43,32 @@ public class Cyklista {
         this.priezvisko = priezvisko;
         this.datumNarodenia = datumNarodenia;
         this.hmotnostKg = hmotnostKg;
+    }
+
+    /** Nový tajný token odberu kalendára; uloží sa len jeho odtlačok. */
+    public String novyIcalToken() {
+        byte[] nahodne = new byte[24];
+        new java.security.SecureRandom().nextBytes(nahodne);
+        String token = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(nahodne);
+        icalTokenHash = odtlacok(token);
+        return token;
+    }
+
+    public void zrusIcalToken() {
+        icalTokenHash = null;
+    }
+
+    public boolean maIcalOdber() {
+        return icalTokenHash != null;
+    }
+
+    public static String odtlacok(String token) {
+        try {
+            return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
+                .digest(token.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     public Long getId() { return id; }

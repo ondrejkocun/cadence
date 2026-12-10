@@ -35,6 +35,7 @@ import sk.uniza.fri.cadence.spolocne.TokenSifrovanie;
 @Transactional
 public class PrepojenieController {
 
+    private final AutomatickaSynchronizacia automatika;
     private static final Logger LOG = LoggerFactory.getLogger(PrepojenieController.class);
     private final Map<Platforma, ExternaPlatformaKlient> klienti;
     private final PrepojeniePlatformyRepository prepojenia;
@@ -42,7 +43,8 @@ public class PrepojenieController {
     private final OAuthStavy stavy;
 
     public PrepojenieController(Map<Platforma, ExternaPlatformaKlient> klienti, PrepojeniePlatformyRepository prepojenia,
-                                TokenSifrovanie sifrovanie, OAuthStavy stavy) {
+                                TokenSifrovanie sifrovanie, OAuthStavy stavy, AutomatickaSynchronizacia automatika) {
+        this.automatika = automatika;
         this.klienti = klienti;
         this.prepojenia = prepojenia;
         this.sifrovanie = sifrovanie;
@@ -57,6 +59,7 @@ public class PrepojenieController {
             Map<String, Object> info = new HashMap<>();
             info.put("rezim", k.rezim().name());
             info.put("demo", k.jeDemo());
+            info.put("automatickyHodin", k.rezim() == ExternaPlatformaKlient.Rezim.STAHOVANIE ? automatika.intervalHodin() : null);
             vysledok.put(p, info);
         });
         return vysledok;

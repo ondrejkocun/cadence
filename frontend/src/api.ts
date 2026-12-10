@@ -63,7 +63,9 @@ export type Zdroj = 'MANUALNE' | 'SUBOR' | 'SYNCHRONIZACIA';
 export type Platforma = 'STRAVA' | 'GARMIN';
 
 export type RezimPlatformy = 'UKAZKA' | 'STAHOVANIE' | 'PUSH';
-export type InfoPlatforiem = Partial<Record<Platforma, { rezim: RezimPlatformy; demo: boolean }>>;
+export type InfoPlatforiem = Partial<Record<Platforma, { rezim: RezimPlatformy; demo: boolean; automatickyHodin: number | null }>>;
+/** Odber plánu v kalendári (iCal); url sa vráti len pri vytvorení novej adresy. */
+export interface IcalOdber { aktivny: boolean; url?: string }
 
 export interface Sezona { id: number; nazov: string; zaciatok: string; koniec: string }
 export interface Vysledok { umiestnenie: number | null; casS: number | null; poznamka: string | null }

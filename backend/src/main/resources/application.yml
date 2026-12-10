@@ -57,3 +57,5 @@ cadence:
       auth-url: https://connect.garmin.com/oauth2Confirm
       token-url: https://diauth.garmin.com/di-oauth2-service/oauth/token
     redirect-uri: ${OAUTH_REDIRECT:http://localhost:8080/}
+    # Automatická synchronizácia prepojení so sťahovaním (Strava): po koľkých hodinách; 0 = vypnutá.
+    automaticka-synchronizacia-hodiny: ${AUTO_SYNC_HODINY:3}

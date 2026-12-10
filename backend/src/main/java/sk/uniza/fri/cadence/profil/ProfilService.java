@@ -97,6 +97,19 @@ public class ProfilService {
         return p;
     }
 
+    public String novyIcalToken(Long cyklistaId) {
+        return cyklista(cyklistaId).novyIcalToken();
+    }
+
+    public void zrusIcalToken(Long cyklistaId) {
+        cyklista(cyklistaId).zrusIcalToken();
+    }
+
+    @Transactional(readOnly = true)
+    public java.util.Optional<Cyklista> cyklistaPodlaIcalTokenu(String token) {
+        return token == null || token.length() > 100 ? java.util.Optional.empty() : cyklisti.findByIcalTokenHash(Cyklista.odtlacok(token));
+    }
+
     /** Denný pokojový tep z platformy (Garmin); opakovaný súhrn toho istého dňa hodnotu prepíše. */
     public void zaznamenajPokojovyTep(Long cyklistaId, LocalDate datum, int tep) {
         pokojoveTepy.findByCyklistaIdAndDatum(cyklistaId, datum)

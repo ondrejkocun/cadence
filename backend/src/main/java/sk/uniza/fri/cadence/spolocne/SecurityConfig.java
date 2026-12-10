@@ -57,6 +57,8 @@ public class SecurityConfig {
                 .requestMatchers("/api/auth/**").permitAll()
                 // webhook Garmin Connect – chránený tajným segmentom cesty, nie tokenom JWT
                 .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/garmin/push/**").permitAll()
+                // odber kalendára: kalendárové aplikácie neposielajú token, adresa obsahuje tajný kľúč
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/ical/**").permitAll()
                 .requestMatchers("/api/**").authenticated()
                 .anyRequest().permitAll())
             .oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults()));

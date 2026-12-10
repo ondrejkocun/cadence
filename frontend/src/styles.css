@@ -425,3 +425,6 @@ input[type='checkbox'], input[type='radio'] { width: auto; accent-color: var(--o
   .kalendar { grid-template-columns: repeat(7, minmax(0, 1fr)); }
   .kalendar-tyzden { display: none; }
 }
+
+/* Odber plánu v kalendári */
+.ical-adresa input { flex: 1; min-width: 0; font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
