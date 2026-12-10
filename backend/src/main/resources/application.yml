@@ -1,0 +1,59 @@
+spring:
+  application:
+    name: cadence
+  # Kľúče API (Strava, Garmin) sa dajú zapísať do súboru .env v priečinku cadence-app alebo backend – pozri .env.example.
+  config:
+    import: "optional:file:../.env[.properties],optional:file:./.env[.properties]"
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/cadence_db}
+    username: ${DB_USER:cadence}
+    password: ${DB_PASSWORD:cadence}
+  jpa:
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+  servlet:
+    multipart:
+      max-file-size: 25MB
+      max-request-size: 25MB
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+
+server:
+  port: ${PORT:8080}
+
+cadence:
+  # Kľúč na podpis JWT tokenov (HS256) – v produkcii nastaviť cez premennú prostredia.
+  jwt-secret: ${JWT_SECRET:cadence-vyvojovy-kluc-na-podpis-tokenov-min-32-znakov}
+  jwt-platnost-hodin: 12
+  # Kľúč na šifrovanie tokenov externých platforiem (AES-GCM, NFR-03).
+  token-kluc: ${TOKEN_KEY:cadence-vyvojovy-kluc-na-sifrovanie-tokenov}
+  # Úložisko originálov súborov FIT/GPX.
+  ulozisko: ${ULOZISKO:./data/subory}
+  # Ukážkový účet s dátami sezóny (pozri README).
+  demo-data: ${DEMO_DATA:true}
+  integracia:
+    # Bez client-id sa namiesto skutočného API použije ukážkový klient (ak je demo zapnuté).
+    demo: ${INTEGRACIA_DEMO:true}
+    strava:
+      client-id: ${STRAVA_CLIENT_ID:}
+      client-secret: ${STRAVA_CLIENT_SECRET:}
+      base-url: https://www.strava.com
+    garmin:
+      client-id: ${GARMIN_CLIENT_ID:}
+      client-secret: ${GARMIN_CLIENT_SECRET:}
+      # push = Garmin posiela aktivity na webhook (úroveň Starter), pull = sťahovanie (úroveň Enterprise)
+      rezim: ${GARMIN_REZIM:push}
+      # tajný segment adresy webhooku: POST /api/garmin/push/{tajomstvo}; prázdne = webhook vypnutý
+      push-tajomstvo: ${GARMIN_PUSH_SECRET:}
+      api-url: https://apis.garmin.com
+      auth-url: https://connect.garmin.com/oauth2Confirm
+      token-url: https://diauth.garmin.com/di-oauth2-service/oauth/token
+    redirect-uri: ${OAUTH_REDIRECT:http://localhost:8080/}
