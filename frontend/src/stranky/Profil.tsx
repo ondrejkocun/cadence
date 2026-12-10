@@ -1,0 +1,329 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { api, ApiChyba, type InfoPlatforiem, type OdhadVykonnosti, type Platforma, type Profil as ProfilDTO, type RezimPlatformy } from '../api';
+import { Chyba, Hlavicka, Karta, Nacitavanie, useNacitaj } from '../komponenty/spolocne';
+import { cas, cislo, datum, DNI, minuty } from '../format';
+
+const METRIKY: Record<string, string> = { FTP: 'FTP (W)', CTL: 'Kondícia CTL', OBJEM_KM: 'Objem za sezónu (km)', UMIESTNENIE: 'Umiestnenie', INE: 'Iné' };
+
+/** UC03 Správa profilu a cieľov, časová dostupnosť a prepojenie platforiem. */
+export default function Profil() {
+  const { data, setData, chyba, obnov } = useNacitaj(() => api<ProfilDTO>('/profil'));
+  if (!data) return chyba ? <Chyba chyba={chyba} /> : <Nacitavanie />;
+  const chybaFtp = data.vykonnost.ftpW === null;
+  const chybaDostupnost = data.dostupnost.reduce((s, d) => s + d.minuty, 0) < 30;
+
+  return (
+    <>
+      <Hlavicka nadpis="Profil a ciele" podnadpis={data.email} />
+      {(chybaFtp || chybaDostupnost) && (
+        <div className="hlasenie upozornenie">
+          Na vytvorenie tréningového plánu ešte chýba: {[chybaFtp && 'FTP', chybaDostupnost && 'týždenná časová dostupnosť'].filter(Boolean).join(' a ')}.
+        </div>
+      )}
+      <div className="mriezka-2">
+        <OsobneUdaje p={data} ulozene={setData} />
+        <Vykonnost p={data} ulozene={obnov} />
+      </div>
+      <div className="mriezka-2">
+        <Dostupnost p={data} ulozene={obnov} />
+        <Ciele p={data} zmenene={obnov} />
+      </div>
+      <Prepojenia p={data} zmenene={obnov} />
+    </>
+  );
+}
+
+function Uloz({ chyba, ok }: { chyba: ApiChyba | null; ok: boolean }) {
+  return (
+    <>
+      <Chyba chyba={chyba} />
+      <div className="riadok koniec">
+        {ok && <span className="uspech">Uložené ✓</span>}
+        <button className="tlacidlo hlavne">Uložiť</button>
+      </div>
+    </>
+  );
+}
+
+function useUlozenie() {
+  const [chyba, setChyba] = useState<ApiChyba | null>(null);
+  const [ok, setOk] = useState(false);
+  async function vykonaj(f: () => Promise<void>) {
+    setChyba(null);
+    setOk(false);
+    try { await f(); setOk(true); setTimeout(() => setOk(false), 2500); } catch (e) { setChyba(e as ApiChyba); }
+  }
+  return { chyba, ok, vykonaj };
+}
+
+function OsobneUdaje({ p, ulozene }: { p: ProfilDTO; ulozene: (p: ProfilDTO) => void }) {
+  const [u, setU] = useState({ meno: p.meno, priezvisko: p.priezvisko, datumNarodenia: p.datumNarodenia ?? '', hmotnostKg: p.hmotnostKg?.toString() ?? '' });
+  const s = useUlozenie();
+  const odosli = (e: FormEvent) => {
+    e.preventDefault();
+    s.vykonaj(async () => ulozene(await api<ProfilDTO>('/profil', { method: 'PUT', body: {
+      meno: u.meno, priezvisko: u.priezvisko, datumNarodenia: u.datumNarodenia || null, hmotnostKg: u.hmotnostKg ? Number(u.hmotnostKg.replace(',', '.')) : null,
+    } })));
+  };
+  return (
+    <Karta nadpis="Osobné údaje">
+      <form onSubmit={odosli}>
+        <div className="riadok">
+          <label>Meno<input required value={u.meno} onChange={(e) => setU({ ...u, meno: e.target.value })} /></label>
+          <label>Priezvisko<input required value={u.priezvisko} onChange={(e) => setU({ ...u, priezvisko: e.target.value })} /></label>
+        </div>
+        <div className="riadok">
+          <label>Dátum narodenia<input type="date" value={u.datumNarodenia} onChange={(e) => setU({ ...u, datumNarodenia: e.target.value })} /></label>
+          <label>Hmotnosť (kg)<input inputMode="decimal" value={u.hmotnostKg} onChange={(e) => setU({ ...u, hmotnostKg: e.target.value })} /></label>
+        </div>
+        <Uloz {...s} />
+      </form>
+    </Karta>
+  );
+}
+
+function Vykonnost({ p, ulozene }: { p: ProfilDTO; ulozene: () => void }) {
+  const v = p.vykonnost;
+  const [u, setU] = useState({ ftpW: v.ftpW?.toString() ?? '', maxTep: v.maxTep?.toString() ?? '', pokojovyTep: v.pokojovyTep?.toString() ?? '' });
+  // po použití odhadu alebo automatickej aktualizácii z tréningov sa formulár naplní novými hodnotami
+  useEffect(() => setU({ ftpW: v.ftpW?.toString() ?? '', maxTep: v.maxTep?.toString() ?? '', pokojovyTep: v.pokojovyTep?.toString() ?? '' }),
+    [v.ftpW, v.maxTep, v.pokojovyTep]);
+  const s = useUlozenie();
+  const n = (x: string) => (x ? Number(x) : null);
+  const odosli = (e: FormEvent) => {
+    e.preventDefault();
+    s.vykonaj(async () => { await api('/profil/vykonnost', { method: 'PUT', body: { ftpW: n(u.ftpW), maxTep: n(u.maxTep), pokojovyTep: n(u.pokojovyTep) } }); ulozene(); });
+  };
+  return (
+    <Karta nadpis="Výkonnostný profil">
+      <form onSubmit={odosli}>
+        <div className="riadok">
+          <label><span>FTP (W) {v.ftpAutomaticky && <span className="stav stav-upravena">z tréningov</span>}</span><input type="number" min={50} max={600} value={u.ftpW} onChange={(e) => setU({ ...u, ftpW: e.target.value })} /></label>
+          <label><span>Max. tep {v.maxTepAutomaticky && <span className="stav stav-upravena">z tréningov</span>}</span><input type="number" min={100} max={230} value={u.maxTep} onChange={(e) => setU({ ...u, maxTep: e.target.value })} /></label>
+          <label>Pokojový tep<input type="number" min={30} max={100} value={u.pokojovyTep} onChange={(e) => setU({ ...u, pokojovyTep: e.target.value })} /></label>
+        </div>
+        <p className="napoveda">FTP je výkon, ktorý udržíte približne hodinu. Ak ho nepoznáte, použite 95 % z priemeru 20-minútového testu.
+          {p.hmotnostKg && v.ftpW && <> Pomer výkonu k hmotnosti: <b>{cislo(v.ftpW / p.hmotnostKg, 2)} W/kg</b>.</>}</p>
+        <Uloz {...s} />
+      </form>
+      <OdhadZTreningov p={p} zmenene={ulozene} />
+      {v.zony.length > 0 && (
+        <table className="tabulka zony">
+          <thead><tr><th>Výkonnostná zóna</th><th className="cislo">Výkon</th></tr></thead>
+          <tbody>
+            {v.zony.map((z, i) => (
+              <tr key={z.nazov}><td><span className={'zona-bod z' + (i + 1)} />{z.nazov}</td><td className="cislo">{z.odW} – {z.doW ?? '∞'} W</td></tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </Karta>
+  );
+}
+
+/** Odhad FTP a max. tepu zo zaznamenaných a synchronizovaných tréningov; použitie je na cyklistovi, hodnoty ostávajú upraviteľné. */
+function OdhadZTreningov({ p, zmenene }: { p: ProfilDTO; zmenene: () => void }) {
+  const v = p.vykonnost;
+  const odhad = useNacitaj(() => api<OdhadVykonnosti>('/profil/odhad'), [v.ftpW, v.maxTep, v.ftpAutomaticky, v.maxTepAutomaticky]);
+  const [chyba, setChyba] = useState<ApiChyba | null>(null);
+  const o = odhad.data;
+  if (!o) return null;
+  async function pouzi(ftp: boolean, maxTep: boolean) {
+    setChyba(null);
+    try { await api('/profil/odhad', { body: { ftp, maxTep } }); zmenene(); } catch (e) { setChyba(e as ApiChyba); }
+  }
+  const ftpInak = o.ftpW !== null && (!v.ftpAutomaticky || o.ftpW !== v.ftpW);
+  const tepInak = o.maxTep !== null && (!v.maxTepAutomaticky || o.maxTep !== v.maxTep);
+  return (
+    <div className="hlasenie info">
+      <strong>Odhad z vašich tréningov</strong>
+      <table className="tabulka">
+        <tbody>
+          <tr>
+            <th>FTP</th>
+            <td>{o.ftpW !== null
+              ? <><b>{o.ftpW} W</b> <span className="napoveda">= 95 % z najlepších 20 min ({o.najlepsich20MinW} W, {o.ftpTrening}, {datum(o.ftpDatum!)})</span></>
+              : <span className="napoveda">na odhad treba jazdu s wattmetrom dlhšiu ako 20 min za posledných 90 dní</span>}</td>
+            <td className="cislo">{v.ftpAutomaticky && o.ftpW === v.ftpW ? <span className="napoveda">používa sa</span>
+              : ftpInak && <button className="tlacidlo male" onClick={() => pouzi(true, false)}>Použiť</button>}</td>
+          </tr>
+          <tr>
+            <th>Max. tep</th>
+            <td>{o.maxTep !== null
+              ? <><b>{o.maxTep}</b> <span className="napoveda">najvyšší nameraný ({o.maxTepTrening}, {datum(o.maxTepDatum!)})</span></>
+              : <span className="napoveda">tréningy zatiaľ nemajú záznam tepu</span>}</td>
+            <td className="cislo">{v.maxTepAutomaticky && o.maxTep === v.maxTep ? <span className="napoveda">používa sa</span>
+              : tepInak && <button className="tlacidlo male" onClick={() => pouzi(false, true)}>Použiť</button>}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p className="napoveda">
+        Hodnoty označené „z tréningov“ sa po každej synchronizácii aktualizujú samé. Keď hodnotu prepíšete vo formulári, ostane
+        vaša, kým znova nezvolíte Použiť. Pokojový tep sa z tréningov určiť nedá – zmerajte ho ráno po prebudení.
+        Po zmene profilu sa prepočíta záťaž (TSS) tréningov aj kondícia.
+      </p>
+      <Chyba chyba={chyba} />
+    </div>
+  );
+}
+
+function Dostupnost({ p, ulozene }: { p: ProfilDTO; ulozene: () => void }) {
+  const [minutyDna, setMinuty] = useState<number[]>(() => DNI.map((_, i) => p.dostupnost.find((d) => d.den === i + 1)?.minuty ?? 0));
+  useEffect(() => setMinuty(DNI.map((_, i) => p.dostupnost.find((d) => d.den === i + 1)?.minuty ?? 0)), [p.dostupnost]);
+  const s = useUlozenie();
+  const spolu = minutyDna.reduce((a, b) => a + b, 0);
+  const odosli = (e: FormEvent) => {
+    e.preventDefault();
+    s.vykonaj(async () => { await api('/profil/dostupnost', { method: 'PUT', body: minutyDna.map((m, i) => ({ den: i + 1, minuty: m })) }); ulozene(); });
+  };
+  return (
+    <Karta nadpis="Časová dostupnosť" akcia={<span className="napoveda">spolu {minuty(spolu)} týždenne</span>}>
+      <form onSubmit={odosli}>
+        <div className="dostupnost">
+          {DNI.map((d, i) => (
+            <label key={d} className="dostupnost-den">
+              <span>{d}</span>
+              <input type="range" min={0} max={300} step={15} value={minutyDna[i]} onChange={(e) => setMinuty(minutyDna.map((m, j) => (j === i ? Number(e.target.value) : m)))} />
+              <span className="cislo">{minutyDna[i] ? minuty(minutyDna[i]) : 'voľno'}</span>
+            </label>
+          ))}
+        </div>
+        <p className="napoveda">Plán rozloží tréningy podľa dostupného času – najdlhšie jazdy pripadnú na dni s najviac časom.</p>
+        <Uloz {...s} />
+      </form>
+    </Karta>
+  );
+}
+
+function Ciele({ p, zmenene }: { p: ProfilDTO; zmenene: () => void }) {
+  const [u, setU] = useState({ popis: '', metrika: 'FTP', cielovaHodnota: '', termin: '' });
+  const [chyba, setChyba] = useState<ApiChyba | null>(null);
+  async function pridaj(e: FormEvent) {
+    e.preventDefault();
+    try {
+      await api('/profil/ciele', { body: { popis: u.popis, metrika: u.metrika, cielovaHodnota: Number(u.cielovaHodnota.replace(',', '.')), termin: u.termin || null } });
+      setU({ popis: '', metrika: 'FTP', cielovaHodnota: '', termin: '' });
+      setChyba(null);
+      zmenene();
+    } catch (err) { setChyba(err as ApiChyba); }
+  }
+  async function zmaz(id: number) {
+    try { await api(`/profil/ciele/${id}`, { method: 'DELETE' }); zmenene(); } catch (err) { setChyba(err as ApiChyba); }
+  }
+  return (
+    <Karta nadpis="Tréningové ciele">
+      {p.ciele.length > 0 && (
+        <ul className="zoznam">
+          {p.ciele.map((c) => (
+            <li key={c.id}>
+              <div className="rast"><strong>{c.popis}</strong><div className="napoveda">{METRIKY[c.metrika]}: {cislo(c.cielovaHodnota)}{c.termin && ` · do ${datum(c.termin)}`}</div></div>
+              <button className="tlacidlo male nebezpecne-obrys" onClick={() => zmaz(c.id)} aria-label="Zmazať cieľ">×</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <form onSubmit={pridaj} className="novy-ciel">
+        <label>Nový cieľ<input required maxLength={200} value={u.popis} placeholder="napr. Zvýšiť FTP na 270 W" onChange={(e) => setU({ ...u, popis: e.target.value })} /></label>
+        <div className="riadok">
+          <label>Metrika<select value={u.metrika} onChange={(e) => setU({ ...u, metrika: e.target.value })}>
+            {Object.entries(METRIKY).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select></label>
+          <label>Hodnota<input required inputMode="decimal" value={u.cielovaHodnota} onChange={(e) => setU({ ...u, cielovaHodnota: e.target.value })} /></label>
+          <label>Termín<input type="date" value={u.termin} onChange={(e) => setU({ ...u, termin: e.target.value })} /></label>
+        </div>
+        <Chyba chyba={chyba} />
+        <button className="tlacidlo">+ Pridať cieľ</button>
+      </form>
+    </Karta>
+  );
+}
+
+// návrat z autorizácie sa spracuje len raz (React v režime StrictMode spúšťa efekty dvakrát)
+let navratSpracovany = false;
+
+function Prepojenia({ p, zmenene }: { p: ProfilDTO; zmenene: () => void }) {
+  const info = useNacitaj(() => api<InfoPlatforiem>('/prepojenia/platformy'));
+  const [chyba, setChyba] = useState<ApiChyba | null>(null);
+  const [sprava, setSprava] = useState<string | null>(null);
+  const [presmerovanie, setPresmerovanie] = useState<Platforma | null>(null);
+
+  // návrat z autorizácie platformy: ?code=…&state=STRAVA.xyz&scope=… alebo ?error=access_denied
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const stav = q.get('state');
+    if (navratSpracovany || !stav || (!q.get('code') && !q.get('error'))) return;
+    navratSpracovany = true;
+    window.history.replaceState(null, '', window.location.pathname + '#/profil');
+    const platforma = stav.split('.')[0] as Platforma;
+    if (q.get('error')) {
+      setChyba(new ApiChyba('Prístup na platforme ' + nazov(platforma) + ' ste nepovolili – účet nie je prepojený.'));
+      return;
+    }
+    api(`/prepojenia/${platforma}`, { body: { kod: q.get('code'), stav, scope: q.get('scope') } })
+      .then(() => { setSprava(`Účet ${nazov(platforma)} je prepojený.`); zmenene(); })
+      .catch((e) => setChyba(e as ApiChyba));
+  }, [zmenene]);
+
+  async function prepoj(platforma: Platforma) {
+    setChyba(null);
+    try {
+      if (info.data?.[platforma]?.demo) {
+        await api(`/prepojenia/${platforma}`, { body: {} });
+        zmenene();
+        return;
+      }
+      setPresmerovanie(platforma);
+      const { url } = await api<{ url: string }>(`/prepojenia/${platforma}/autorizacia`, { method: 'POST' });
+      window.location.href = url;
+    } catch (e) {
+      setPresmerovanie(null);
+      setChyba(e as ApiChyba);
+    }
+  }
+  async function zrus(platforma: Platforma) {
+    try { await api(`/prepojenia/${platforma}`, { method: 'DELETE' }); setSprava(null); zmenene(); } catch (e) { setChyba(e as ApiChyba); }
+  }
+  return (
+    <Karta nadpis="Prepojenie s platformami">
+      {sprava && <div className="hlasenie ok">{sprava}</div>}
+      <div className="mriezka-2 bez-medzery">
+        {(['STRAVA', 'GARMIN'] as Platforma[]).map((pl) => {
+          const pr = p.prepojenia.find((x) => x.platforma === pl && x.aktivne);
+          const i = info.data?.[pl];
+          return (
+            <div key={pl} className="platforma">
+              <div className={'platforma-logo ' + pl.toLowerCase()}>{pl === 'STRAVA' ? 'S' : 'G'}</div>
+              <div className="rast">
+                <strong>{nazov(pl)}</strong>
+                <div className="napoveda">
+                  {pr ? `Prepojené${pr.synchronizovane ? ` · posledné údaje ${datum(pr.synchronizovane)} ${cas(pr.synchronizovane)}` : ''}` : 'Neprepojené'}
+                  {i && ` · ${POPIS_REZIMU[i.rezim]}`}
+                  {!i && info.data && ' · na serveri nie je nastavená'}
+                </div>
+              </div>
+              {pr ? <button className="tlacidlo nebezpecne-obrys" onClick={() => zrus(pl)}>Zrušiť</button>
+                : <button className="tlacidlo hlavne" disabled={!i || presmerovanie !== null} onClick={() => prepoj(pl)}>
+                    {presmerovanie === pl ? 'Presmerúvam…' : 'Prepojiť'}
+                  </button>}
+            </div>
+          );
+        })}
+      </div>
+      <p className="napoveda">
+        Po kliknutí na Prepojiť vás presmerujeme na stránku platformy, kde povolíte čítanie aktivít; Cadence nikdy nevidí vaše heslo.
+        Prístupové tokeny sa ukladajú šifrované a zrušením prepojenia sa prístup odvolá aj na platforme.
+      </p>
+      <Chyba chyba={chyba} />
+    </Karta>
+  );
+}
+
+const POPIS_REZIMU: Record<RezimPlatformy, string> = {
+  UKAZKA: 'ukážkový režim (vzorové jazdy)',
+  STAHOVANIE: 'synchronizácia na požiadanie',
+  PUSH: 'aktivity prichádzajú automaticky',
+};
+
+function nazov(p: Platforma) {
+  return p === 'STRAVA' ? 'Strava' : 'Garmin Connect';
+}

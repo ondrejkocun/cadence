@@ -1,0 +1,315 @@
+import { useMemo, useState, type FormEvent } from 'react';
+import { api, ApiChyba, type Aktivita, type Disciplina, type Jednotka, type Preteky, type Priorita, type Sezona } from '../api';
+import { Chyba, Hlavicka, Karta, Modal, Nacitavanie, StitokObdobia, StitokPriority, useNacitaj } from '../komponenty/spolocne';
+import { nacitajSezony } from '../komponenty/sezona';
+import { cas, cislo, datum, DISCIPLINY, DNI_SKRATKY, iso, MESIACE, minuty, pondelok, pridajDni, PRIORITY, SPORTY, STAVY, trvanie, TYPY, ZDROJE_AKTIVITY, zIso } from '../format';
+
+/** Kalendár sezóny – preteky (UC04–UC06), tréningové jednotky plánu (UC10, UC11) a absolvované tréningy (UC12–UC14). */
+export default function Kalendar() {
+  const [mesiac, setMesiac] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); });
+  const [verzia, setVerzia] = useState(0);
+  const sezonyData = useNacitaj(nacitajSezony, [verzia]);
+  const [vybranaId, setVybranaId] = useState<number | null>(null);
+  const sezona = sezonyData.data?.sezony.find((s) => s.id === vybranaId) ?? sezonyData.data?.aktualna ?? null;
+
+  const od = pondelok(mesiac);
+  const doDna = pridajDni(od, 41);
+  const preteky = useNacitaj(() => (sezona ? api<Preteky[]>(`/sezony/${sezona.id}/preteky`) : Promise.resolve([])), [sezona?.id, verzia]);
+  const jednotky = useNacitaj(() => api<Jednotka[]>(`/plan/jednotky?od=${iso(od)}&do=${iso(doDna)}`), [iso(od), verzia]);
+  const aktivity = useNacitaj(() => api<Aktivita[]>(`/aktivity?od=${iso(od)}&do=${iso(doDna)}`), [iso(od), verzia]);
+
+  const [modal, setModal] = useState<{ typ: 'preteky'; preteky?: Preteky; datum?: string } | { typ: 'jednotka'; j: Jednotka } | { typ: 'sezona'; sezona?: Sezona } | { typ: 'aktivita'; a: Aktivita } | null>(null);
+  const obnov = () => setVerzia((v) => v + 1);
+
+  const podlaDna = useMemo(() => {
+    const m = new Map<string, { j: Jednotka[]; p: Preteky[]; a: Aktivita[] }>();
+    const daj = (d: string) => m.get(d) ?? (m.set(d, { j: [], p: [], a: [] }), m.get(d)!);
+    (jednotky.data ?? []).forEach((j) => daj(j.datum).j.push(j));
+    (preteky.data ?? []).forEach((p) => daj(p.datum).p.push(p));
+    // tréningy spárované s jednotkou plánu zobrazuje samotná jednotka (stav absolvovaná), ostatné majú vlastnú položku
+    (aktivity.data ?? []).filter((a) => a.jednotkaId === null).forEach((a) => daj(a.zaciatok.slice(0, 10)).a.push(a));
+    return m;
+  }, [jednotky.data, preteky.data, aktivity.data]);
+
+  if (sezonyData.nacitava && !sezonyData.data) return <Nacitavanie />;
+  const dnes = iso(new Date());
+  const dni = Array.from({ length: 42 }, (_, i) => pridajDni(od, i));
+
+  return (
+    <>
+      <Hlavicka nadpis="Kalendár" podnadpis={sezona ? `${sezona.nazov} · ${datum(sezona.zaciatok)} – ${datum(sezona.koniec)}` : 'Najprv založte sezónu.'}>
+        {sezonyData.data && sezonyData.data.sezony.length > 1 && (
+          <select value={sezona?.id} onChange={(e) => setVybranaId(Number(e.target.value))}>
+            {sezonyData.data.sezony.map((s) => <option key={s.id} value={s.id}>{s.nazov}</option>)}
+          </select>
+        )}
+        <button className="tlacidlo" onClick={() => setModal({ typ: 'sezona', sezona: sezona ?? undefined })}>{sezona ? 'Upraviť sezónu' : 'Založiť sezónu'}</button>
+        {sezona && <button className="tlacidlo hlavne" onClick={() => setModal({ typ: 'preteky' })}>+ Pridať preteky</button>}
+      </Hlavicka>
+      <Chyba chyba={sezonyData.chyba ?? preteky.chyba ?? jednotky.chyba ?? aktivity.chyba} />
+
+      {!sezona ? (
+        <Karta>
+          <p>Sezóna je obdobie, na ktoré sa plánuje – napríklad od novembra do októbra. Po založení sezóny pridáte preteky a vytvoríte tréningový plán.</p>
+          <button className="tlacidlo hlavne" onClick={() => setModal({ typ: 'sezona' })}>Založiť sezónu</button>
+        </Karta>
+      ) : (
+        <Karta className="kalendar-karta">
+          <div className="kalendar-navigacia">
+            <button className="tlacidlo male" onClick={() => setMesiac(new Date(mesiac.getFullYear(), mesiac.getMonth() - 1, 1))}>←</button>
+            <h2>{MESIACE[mesiac.getMonth()]} {mesiac.getFullYear()}</h2>
+            <button className="tlacidlo male" onClick={() => setMesiac(new Date(mesiac.getFullYear(), mesiac.getMonth() + 1, 1))}>→</button>
+            <button className="tlacidlo male" onClick={() => { const d = new Date(); setMesiac(new Date(d.getFullYear(), d.getMonth(), 1)); }}>Dnes</button>
+          </div>
+          <div className="kalendar">
+            {DNI_SKRATKY.map((d) => <div key={d} className="kalendar-den-nazov">{d}</div>)}
+            {dni.map((d) => {
+              const k = iso(d);
+              const obsah = podlaDna.get(k);
+              const iny = d.getMonth() !== mesiac.getMonth();
+              const vSezone = k >= sezona.zaciatok && k <= sezona.koniec;
+              return (
+                <div key={k} className={'kalendar-den' + (iny ? ' iny-mesiac' : '') + (k === dnes ? ' dnes' : '') + (!vSezone ? ' mimo' : '')}
+                  onDoubleClick={() => vSezone && k >= dnes && setModal({ typ: 'preteky', datum: k })}>
+                  <div className="cislo-dna">{d.getDate()}</div>
+                  {obsah?.p.map((p) => (
+                    <button key={'p' + p.id} className={'udalost preteky-udalost priorita-pozadie-' + p.priorita.toLowerCase()}
+                      onClick={() => setModal({ typ: 'preteky', preteky: p })}>
+                      <StitokPriority p={p.priorita} /> {p.nazov}
+                    </button>
+                  ))}
+                  {obsah?.j.filter((j) => j.typ !== 'PRETEKY').map((j) => (
+                    <button key={'j' + j.id} className={'udalost jednotka typ-' + j.typ.toLowerCase() + ' stav-' + j.stav.toLowerCase()}
+                      onClick={() => setModal({ typ: 'jednotka', j })} title={`${j.popis} – ${STAVY[j.stav]}`}>
+                      <span className="znacka-stavu" />
+                      {TYPY[j.typ]} · {minuty(j.planovaneTrvanieMin)}
+                    </button>
+                  ))}
+                  {obsah?.a.map((a) => (
+                    <button key={'a' + a.id} className={'udalost aktivita-udalost aktivita-' + a.sport.toLowerCase()}
+                      onClick={() => setModal({ typ: 'aktivita', a })} title={`${a.nazov ?? SPORTY[a.sport]} – ${trvanie(a.trvanieS)}, TSS ${cislo(a.tss)}`}>
+                      <span className="znacka-aktivity" />
+                      {KRATKO[a.sport]} · {trvanie(a.trvanieS)}
+                    </button>
+                  ))}
+                </div>
+              );
+            })}
+          </div>
+          <div className="legenda">
+            <span><i className="stav-ikona stav-naplanovana" /> naplánovaná</span>
+            <span><i className="stav-ikona stav-upravena" /> upravená</span>
+            <span><i className="stav-ikona stav-vyhodnotena" /> absolvovaná</span>
+            <span><i className="stav-ikona stav-ciastocne" /> čiastočne</span>
+            <span><i className="stav-ikona stav-vynechana" /> vynechaná</span>
+            <span><i className="legenda-aktivita" /> tréning mimo plánu</span>
+            <span className="napoveda">Dvojklik na deň pridá preteky.</span>
+          </div>
+        </Karta>
+      )}
+
+      {modal?.typ === 'sezona' && <SezonaModal sezona={modal.sezona} zavri={() => setModal(null)} ulozene={(s) => { setVybranaId(s.id); setModal(null); obnov(); }} />}
+      {modal?.typ === 'preteky' && sezona && (
+        <PretekyModal sezona={sezona} preteky={modal.preteky} datumPredvoleny={modal.datum} zavri={() => setModal(null)} ulozene={() => { setModal(null); obnov(); }} />
+      )}
+      {modal?.typ === 'jednotka' && <JednotkaModal j={modal.j} aktivita={aktivity.data?.find((a) => a.jednotkaId === modal.j.id)}
+        zavri={() => setModal(null)} zmenene={() => { setModal(null); obnov(); }} />}
+      {modal?.typ === 'aktivita' && (
+        <Modal nadpis={modal.a.nazov ?? SPORTY[modal.a.sport]} zavri={() => setModal(null)}>
+          <p>{SPORTY[modal.a.sport]} · {datum(modal.a.zaciatok)} {cas(modal.a.zaciatok)}</p>
+          <DetailAktivity a={modal.a} />
+          {modal.a.sport === 'CYKLISTIKA'
+            ? <p className="napoveda">Jazda nie je spárovaná s plánom (v ten deň nebola voľná plánovaná jednotka). Započítala sa do záťaže a kondície.</p>
+            : <p className="napoveda">Iné športy sa s cyklistickým plánom nepárujú, ale započítajú sa do celkovej záťaže a formy.</p>}
+        </Modal>
+      )}
+    </>
+  );
+}
+
+function SezonaModal({ sezona, zavri, ulozene }: { sezona?: Sezona; zavri: () => void; ulozene: (s: Sezona) => void }) {
+  const rok = new Date().getFullYear();
+  const [u, setU] = useState({ nazov: sezona?.nazov ?? `Sezóna ${rok + 1}`, zaciatok: sezona?.zaciatok ?? iso(new Date()), koniec: sezona?.koniec ?? `${rok + 1}-10-31` });
+  const [chyba, setChyba] = useState<ApiChyba | null>(null);
+  async function odosli(e: FormEvent) {
+    e.preventDefault();
+    try {
+      ulozene(await api<Sezona>(sezona ? `/sezony/${sezona.id}` : '/sezony', { method: sezona ? 'PUT' : 'POST', body: u }));
+    } catch (err) { setChyba(err as ApiChyba); }
+  }
+  return (
+    <Modal nadpis={sezona ? 'Upraviť sezónu' : 'Založiť sezónu'} zavri={zavri}>
+      <form onSubmit={odosli}>
+        <label>Názov<input required maxLength={80} value={u.nazov} onChange={(e) => setU({ ...u, nazov: e.target.value })} /></label>
+        <div className="riadok">
+          <label>Začiatok<input type="date" required value={u.zaciatok} onChange={(e) => setU({ ...u, zaciatok: e.target.value })} /></label>
+          <label>Koniec<input type="date" required value={u.koniec} onChange={(e) => setU({ ...u, koniec: e.target.value })} /></label>
+        </div>
+        <Chyba chyba={chyba} />
+        <div className="modal-akcie">
+          <button type="button" className="tlacidlo" onClick={zavri}>Zrušiť</button>
+          <button className="tlacidlo hlavne">Uložiť</button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+const DISCIPLINY_ZOZNAM = Object.keys(DISCIPLINY) as Disciplina[];
+
+/** Formulár Pridať preteky z wireframu – aj úprava, zmazanie a zápis výsledku (UC04–UC07). */
+function PretekyModal({ sezona, preteky, datumPredvoleny, zavri, ulozene }: { sezona: Sezona; preteky?: Preteky; datumPredvoleny?: string; zavri: () => void; ulozene: () => void }) {
+  const [u, setU] = useState({
+    nazov: preteky?.nazov ?? '', datum: preteky?.datum ?? datumPredvoleny ?? '', disciplina: preteky?.disciplina ?? ('CESTA' as Disciplina),
+    narocnost: preteky?.narocnost ?? 3, priorita: preteky?.priorita ?? ('B' as Priorita), dlzkaKm: preteky?.dlzkaKm?.toString() ?? '',
+  });
+  const [vysledok, setVysledok] = useState({ umiestnenie: preteky?.vysledok?.umiestnenie?.toString() ?? '', cas: preteky?.vysledok?.casS ? casText(preteky.vysledok.casS) : '', poznamka: preteky?.vysledok?.poznamka ?? '' });
+  const [chyba, setChyba] = useState<ApiChyba | null>(null);
+  const [potvrdZmazanie, setPotvrdZmazanie] = useState(false);
+  const odbehnute = preteky && preteky.datum <= iso(new Date());
+
+  async function odosli(e: FormEvent) {
+    e.preventDefault();
+    const telo = { ...u, dlzkaKm: u.dlzkaKm ? Number(u.dlzkaKm.replace(',', '.')) : null };
+    try {
+      if (preteky) await api(`/sezony/preteky/${preteky.id}`, { method: 'PUT', body: telo });
+      else await api(`/sezony/${sezona.id}/preteky`, { body: telo });
+      ulozene();
+    } catch (err) { setChyba(err as ApiChyba); }
+  }
+  async function zmaz() {
+    try { await api(`/sezony/preteky/${preteky!.id}`, { method: 'DELETE' }); ulozene(); } catch (err) { setChyba(err as ApiChyba); }
+  }
+  async function ulozVysledok() {
+    try {
+      await api(`/sezony/preteky/${preteky!.id}/vysledok`, { method: 'PUT', body: {
+        umiestnenie: vysledok.umiestnenie ? Number(vysledok.umiestnenie) : null, casS: casSekundy(vysledok.cas), poznamka: vysledok.poznamka || null,
+      } });
+      ulozene();
+    } catch (err) { setChyba(err as ApiChyba); }
+  }
+
+  return (
+    <Modal nadpis={preteky ? 'Preteky' : 'Pridať preteky'} zavri={zavri}>
+      <form onSubmit={odosli}>
+        <label>Názov pretekov<input required maxLength={100} value={u.nazov} onChange={(e) => setU({ ...u, nazov: e.target.value })} placeholder="napr. Gravel 200 Kysuce" /></label>
+        <div className="riadok">
+          <label>Dátum<input type="date" required min={sezona.zaciatok} max={sezona.koniec} value={u.datum} onChange={(e) => setU({ ...u, datum: e.target.value })} /></label>
+          <label>Disciplína
+            <select value={u.disciplina} onChange={(e) => setU({ ...u, disciplina: e.target.value as Disciplina })}>
+              {DISCIPLINY_ZOZNAM.map((d) => <option key={d} value={d}>{DISCIPLINY[d]}</option>)}
+            </select>
+          </label>
+        </div>
+        <div className="riadok">
+          <label>Dĺžka (km)<input inputMode="decimal" value={u.dlzkaKm} onChange={(e) => setU({ ...u, dlzkaKm: e.target.value })} /></label>
+          <label>Náročnosť: {u.narocnost} / 5
+            <input type="range" min={1} max={5} value={u.narocnost} onChange={(e) => setU({ ...u, narocnost: Number(e.target.value) })} />
+          </label>
+        </div>
+        <fieldset className="priority">
+          <legend>Priorita</legend>
+          {(['A', 'B', 'C'] as Priorita[]).map((p) => (
+            <label key={p} className={'volba-priority' + (u.priorita === p ? ' vybrana' : '')}>
+              <input type="radio" name="priorita" checked={u.priorita === p} onChange={() => setU({ ...u, priorita: p })} />
+              <StitokPriority p={p} /> <span>{PRIORITY[p]}</span>
+            </label>
+          ))}
+        </fieldset>
+        <p className="napoveda">Po uložení sa potvrdený plán automaticky prepočíta od zajtrajška.</p>
+        <Chyba chyba={chyba} />
+        <div className="modal-akcie">
+          {preteky && (potvrdZmazanie
+            ? <><span className="napoveda">Naozaj zmazať?</span><button type="button" className="tlacidlo nebezpecne" onClick={zmaz}>Áno, zmazať</button></>
+            : <button type="button" className="tlacidlo nebezpecne-obrys" onClick={() => setPotvrdZmazanie(true)}>Zmazať</button>)}
+          <span className="rast" />
+          <button type="button" className="tlacidlo" onClick={zavri}>Zrušiť</button>
+          <button className="tlacidlo hlavne">{preteky ? 'Uložiť zmeny' : 'Pridať preteky'}</button>
+        </div>
+      </form>
+      {odbehnute && (
+        <div className="vysledok-formular">
+          <h3>Výsledok pretekov</h3>
+          <div className="riadok">
+            <label>Umiestnenie<input type="number" min={1} value={vysledok.umiestnenie} onChange={(e) => setVysledok({ ...vysledok, umiestnenie: e.target.value })} /></label>
+            <label>Čas (h:mm:ss)<input value={vysledok.cas} placeholder="1:02:00" onChange={(e) => setVysledok({ ...vysledok, cas: e.target.value })} /></label>
+          </div>
+          <label>Poznámka<input maxLength={200} value={vysledok.poznamka} onChange={(e) => setVysledok({ ...vysledok, poznamka: e.target.value })} /></label>
+          <button type="button" className="tlacidlo" onClick={ulozVysledok}>Uložiť výsledok</button>
+        </div>
+      )}
+    </Modal>
+  );
+}
+
+function casText(s: number) {
+  return `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+}
+function casSekundy(t: string): number | null {
+  if (!t.trim()) return null;
+  const c = t.split(':').map(Number);
+  if (c.some(isNaN)) return null;
+  return c.reduce((a, b) => a * 60 + b, 0);
+}
+
+const KRATKO: Record<Aktivita['sport'], string> = { CYKLISTIKA: 'Jazda', BEH: 'Beh', POSILNOVNA: 'Fitko', INE: 'Šport' };
+
+function DetailAktivity({ a }: { a: Aktivita }) {
+  return (
+    <table className="tabulka">
+      <tbody>
+        <tr><th>Trvanie</th><td>{trvanie(a.trvanieS)}</td></tr>
+        {a.vzdialenostM ? <tr><th>Vzdialenosť</th><td>{cislo(a.vzdialenostM / 1000, 1)} km</td></tr> : null}
+        {a.prevysenieM ? <tr><th>Prevýšenie</th><td>{a.prevysenieM} m</td></tr> : null}
+        {a.normVykonW ? <tr><th>Normalizovaný výkon</th><td>{a.normVykonW} W</td></tr> : null}
+        {a.priemTep ? <tr><th>Priemerný tep</th><td>{a.priemTep}</td></tr> : null}
+        <tr><th>TSS</th><td><b>{cislo(a.tss)}</b></td></tr>
+        <tr><th>Zdroj</th><td>{ZDROJE_AKTIVITY[a.zdroj]}</td></tr>
+      </tbody>
+    </table>
+  );
+}
+
+function JednotkaModal({ j, aktivita, zavri, zmenene }: { j: Jednotka; aktivita?: Aktivita; zavri: () => void; zmenene: () => void }) {
+  const [novyDatum, setNovyDatum] = useState(j.datum);
+  const [chyba, setChyba] = useState<ApiChyba | null>(null);
+  const aktivna = j.stav === 'NAPLANOVANA' || j.stav === 'UPRAVENA';
+  async function presun() {
+    try { await api(`/plan/jednotky/${j.id}/presun`, { method: 'PUT', body: { datum: novyDatum } }); zmenene(); } catch (e) { setChyba(e as ApiChyba); }
+  }
+  async function obnov() {
+    try { await api(`/plan/jednotky/${j.id}/obnov`, { method: 'POST' }); zmenene(); } catch (e) { setChyba(e as ApiChyba); }
+  }
+  return (
+    <Modal nadpis={TYPY[j.typ]} zavri={zavri}>
+      <p><StitokObdobia typ={j.obdobie} /> · {datum(j.datum)}</p>
+      <p>{j.popis}</p>
+      <table className="tabulka">
+        <tbody>
+          <tr><th>Trvanie</th><td>{minuty(j.planovaneTrvanieMin)}</td></tr>
+          <tr><th>Intenzita (IF)</th><td>{cislo(j.intenzitaIF, 2)}{j.povodnaIntenzitaIF !== null && <span className="napoveda"> (pôvodne {cislo(j.povodnaIntenzitaIF, 2)})</span>}</td></tr>
+          <tr><th>Plánovaný TSS</th><td>{cislo(j.planovanyTSS)}</td></tr>
+          <tr><th>Skutočný TSS</th><td>{cislo(j.skutocnyTSS)}</td></tr>
+          <tr><th>Stav</th><td><span className={'stav stav-' + j.stav.toLowerCase()}>{STAVY[j.stav]}</span></td></tr>
+        </tbody>
+      </table>
+      {aktivna && (
+        <div className="riadok koniec">
+          <label>Presunúť na deň<input type="date" min={iso(new Date())} value={novyDatum} onChange={(e) => setNovyDatum(e.target.value)} /></label>
+          <button className="tlacidlo" disabled={novyDatum === j.datum} onClick={presun}>Presunúť</button>
+        </div>
+      )}
+      {j.stav === 'UPRAVENA' && (
+        <p className="napoveda">
+          Intenzita je prispôsobená skutočnej záťaži za posledných 7 dní (všetky tréningy vrátane synchronizovaných behov a posilňovne)
+          a forme. Ak ste trénovali viac ako plán alebo ste unavení, tréning je ľahší; ak menej a ste oddýchnutí, mierne náročnejší.
+        </p>
+      )}
+      {j.stav === 'UPRAVENA' && <button className="tlacidlo" onClick={obnov}>Obnoviť pôvodnú intenzitu</button>}
+      {aktivita && <><h3>Absolvovaný tréning · {cas(aktivita.zaciatok)}{aktivita.nazov ? ` · ${aktivita.nazov}` : ''}</h3><DetailAktivity a={aktivita} /></>}
+      {!aktivita && !aktivna && j.stav !== 'VYNECHANA' && zIso(j.datum) <= new Date() && <p className="napoveda">Tréning je zaznamenaný – detail nájdete v histórii tréningov.</p>}
+      {j.stav === 'VYNECHANA' && <p className="napoveda">Tréning bol vynechaný. Ak ste ho absolvovali, zaznamenajte ho v časti Tréningy.</p>}
+      <Chyba chyba={chyba} />
+    </Modal>
+  );
+}
