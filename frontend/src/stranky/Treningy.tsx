@@ -11,6 +11,25 @@ function popisUpravy(nove: Zaznam[]): string {
   return upravene > 0 ? ` Plán na najbližších 7 dní sa prispôsobil skutočnej záťaži (zmenené tréningy: ${upravene}).` : '';
 }
 
+/**
+ * Pri behu, posilňovni a iných športoch tep záťaž skresľuje – cyklista doplní námahu RPE 1–10 a TSS sa prepočíta
+ * (aj kondícia a prispôsobenie plánu).
+ */
+export function RpeVolba({ a, zmenene }: { a: Aktivita; zmenene: () => void }) {
+  const [uklada, setUklada] = useState(false);
+  async function nastav(rpe: number) {
+    setUklada(true);
+    try { await api('/aktivity/' + a.id + '/rpe', { method: 'PUT', body: { rpe } }); zmenene(); } finally { setUklada(false); }
+  }
+  return (
+    <select className={'rpe-volba' + (a.rpe ? '' : ' chyba-rpe')} value={a.rpe ?? ''} disabled={uklada} title="Subjektívna námaha RPE 1–10"
+      onChange={(e) => nastav(Number(e.target.value))}>
+      {!a.rpe && <option value="">RPE?</option>}
+      {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((r) => <option key={r} value={r}>RPE {r}</option>)}
+    </select>
+  );
+}
+
 /** Popis tréningu: jazda → jednotka plánu (alebo názov z platformy), iný šport → štítok športu a názov. */
 function PopisTreningu({ a }: { a: Aktivita }) {
   if (a.sport && a.sport !== 'CYKLISTIKA') {
@@ -81,7 +100,7 @@ export default function Treningy() {
                     <td className="cislo">{a.prevysenieM ? `${a.prevysenieM} m` : '–'}</td>
                     <td className="cislo">{a.normVykonW ? `${a.normVykonW} W` : '–'}</td>
                     <td className="cislo">{a.priemTep ?? '–'}</td>
-                    <td className="cislo"><b>{cislo(a.tss)}</b></td>
+                    <td className="cislo"><b>{cislo(a.tss)}</b>{a.sport !== 'CYKLISTIKA' && <RpeVolba a={a} zmenene={() => setVerzia((v) => v + 1)} />}</td>
                     <td><span className={'zdroj zdroj-' + a.zdroj.toLowerCase()}>{ZDROJE[a.zdroj]}</span></td>
                   </tr>
                 ))}

@@ -119,12 +119,14 @@ export interface Statistiky {
 /** Odhad výkonnostného profilu z tréningov (GET /profil/odhad). */
 export interface OdhadVykonnosti {
   ftpW: number | null; najlepsich20MinW: number | null; ftpDatum: string | null; ftpTrening: string | null;
-  maxTep: number | null; maxTepDatum: string | null; maxTepTrening: string | null; aktivitSVykonom: number; aktivitSTepom: number;
+  maxTep: number | null; maxTepDatum: string | null; maxTepTrening: string | null;
+  prahovyTep: number | null; najlepsich20MinTep: number | null; prahDatum: string | null; prahTrening: string | null;
+  aktivitSVykonom: number; aktivitSTepom: number;
 }
 export interface Profil {
   id: number; meno: string; priezvisko: string; email: string; datumNarodenia: string | null; hmotnostKg: number | null;
   vykonnost: { ftpW: number | null; maxTep: number | null; pokojovyTep: number | null; aktualizovany: string; zony: { nazov: string; odW: number; doW: number | null }[];
-    ftpAutomaticky: boolean; maxTepAutomaticky: boolean };
+    ftpAutomaticky: boolean; maxTepAutomaticky: boolean; prahovyTep: number | null; prahovyTepAutomaticky: boolean; pouzityPrahovyTep: number | null };
   dostupnost: { den: number; minuty: number }[];
   ciele: { id: number; popis: string; metrika: string; cielovaHodnota: number; termin: string | null }[];
   prepojenia: { platforma: Platforma; aktivne: boolean; synchronizovane: string | null }[];

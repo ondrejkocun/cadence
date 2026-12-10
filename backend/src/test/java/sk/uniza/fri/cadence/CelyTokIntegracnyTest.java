@@ -198,12 +198,13 @@ class CelyTokIntegracnyTest {
                 "distanceInMeters", 14_000), "samples", vzorky))));
         mvc.perform(post("/api/garmin/push/tajny-kluc-webhooku").contentType(MediaType.APPLICATION_JSON).content(telo)).andExpect(status().isOk());
 
-        // prázdny profil sa vyplní z odhadu: FTP = 95 % z 260 W = 247 W, max. tep 174 (5 s priemer)
+        // prázdny profil sa vyplní z odhadu: FTP = 95 % z 260 W = 247 W, max. tep 174 (5 s), prah 95 % zo 20-min priemeru tepu
         volaj(get("/api/profil"), null).andExpect(status().isOk())
             .andExpect(jsonPath("$.vykonnost.ftpW").value(247))
             .andExpect(jsonPath("$.vykonnost.ftpAutomaticky").value(true))
             .andExpect(jsonPath("$.vykonnost.maxTep").value(174))
-            .andExpect(jsonPath("$.vykonnost.maxTepAutomaticky").value(true));
+            .andExpect(jsonPath("$.vykonnost.maxTepAutomaticky").value(true))
+            .andExpect(jsonPath("$.vykonnost.prahovyTepAutomaticky").value(true));
         volaj(get("/api/profil/odhad"), null).andExpect(status().isOk()).andExpect(jsonPath("$.najlepsich20MinW").value(260));
         // záťaž sa prepočítala podľa nového FTP: 25 min pri IF 260/247 ≈ 46 TSS
         volaj(get("/api/aktivity?od=" + LocalDate.now().minusDays(5) + "&do=" + LocalDate.now()), null)

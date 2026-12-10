@@ -52,7 +52,7 @@ public class ProfilController {
     @PutMapping("/vykonnost")
     public ProfilService.ProfilDTO vykonnost(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody VykonnostDTO d) {
         Long id = JwtSluzba.cyklistaId(jwt);
-        profil.aktualizujVykonnost(id, d.ftpW(), d.maxTep(), d.pokojovyTep());
+        profil.aktualizujVykonnost(id, d.ftpW(), d.maxTep(), d.pokojovyTep(), d.prahovyTep());
         return profil.profil(id);
     }
 
@@ -85,7 +85,7 @@ public class ProfilController {
     }
 
     public record VykonnostDTO(@Min(50) @Max(600) Integer ftpW, @Min(100) @Max(230) Integer maxTep,
-                               @Min(30) @Max(100) Integer pokojovyTep) {
+                               @Min(30) @Max(100) Integer pokojovyTep, @Min(80) @Max(220) Integer prahovyTep) {
     }
 
     public record DostupnostDTO(@NotNull @Min(1) @Max(7) Integer den, @NotNull @Min(0) @Max(600) Integer minuty) {

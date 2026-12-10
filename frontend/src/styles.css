@@ -391,3 +391,7 @@ input[type='checkbox'], input[type='radio'] { width: auto; accent-color: var(--o
   .prihlasenie { grid-template-columns: 1fr; }
   .prihlasenie-uvod { padding: 30px 24px 0; }
 }
+
+/* Doplnenie RPE pri synchronizovanom behu a posilňovni */
+.rpe-volba { display: block; margin: 4px 0 0 auto; padding: 1px 4px; font-size: 12px; border-radius: 6px; width: auto; background: var(--karta); color: var(--text); border: 1px solid var(--ciara-silna); }
+.rpe-volba.chyba-rpe { border-color: var(--oranzova); }

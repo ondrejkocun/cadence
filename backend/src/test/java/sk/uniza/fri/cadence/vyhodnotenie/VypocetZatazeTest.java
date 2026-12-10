@@ -46,6 +46,21 @@ class VypocetZatazeTest {
     }
 
     @Test
+    void prahovyTepZProfiluAPrednostRpeMimoBicykla() {
+        VykonnostnyProfil p = new VykonnostnyProfil(1L);
+        p.aktualizuj(250, 190, 50);
+        assertThat(p.odhadPrahovehoTepu()).isEqualTo(171); // bez prahu 90 % max. tepu
+        double sOdhadom = sluzba.tssAktivity(3600, null, 160, null, p, DruhSportu.CYKLISTIKA);
+        p.aktualizuj(250, 190, 50, 176);
+        assertThat(p.odhadPrahovehoTepu()).isEqualTo(176);
+        // vyšší prah → rovnaký tep je relatívne ľahší: (160−50)/(176−50) = 0,873 → 76,2 TSS
+        assertThat(sluzba.tssAktivity(3600, null, 160, null, p, DruhSportu.CYKLISTIKA)).isEqualTo(76.2).isLessThan(sOdhadom);
+        // posilňovňa: zadané RPE má prednosť pred tepom; pri jazde tep pred RPE
+        assertThat(sluzba.tssAktivity(3600, null, 160, 5, p, DruhSportu.POSILNOVNA)).isEqualTo(sluzba.odhadniTSS(3600, 5));
+        assertThat(sluzba.tssAktivity(3600, null, 160, 5, p, DruhSportu.CYKLISTIKA)).isEqualTo(76.2);
+    }
+
+    @Test
     void ctlAAtlSuExponencialnePriemery() {
         StatistikaVykonnosti s = new StatistikaVykonnosti(1L, LocalDate.of(2027, 1, 1));
         s.aktualizuj(0, 0, 100, VyhodnotenieZatazeService.K_CTL, VyhodnotenieZatazeService.K_ATL);

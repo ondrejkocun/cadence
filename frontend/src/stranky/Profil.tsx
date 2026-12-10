@@ -84,15 +84,15 @@ function OsobneUdaje({ p, ulozene }: { p: ProfilDTO; ulozene: (p: ProfilDTO) => 
 
 function Vykonnost({ p, ulozene }: { p: ProfilDTO; ulozene: () => void }) {
   const v = p.vykonnost;
-  const [u, setU] = useState({ ftpW: v.ftpW?.toString() ?? '', maxTep: v.maxTep?.toString() ?? '', pokojovyTep: v.pokojovyTep?.toString() ?? '' });
+  const [u, setU] = useState({ ftpW: v.ftpW?.toString() ?? '', maxTep: v.maxTep?.toString() ?? '', pokojovyTep: v.pokojovyTep?.toString() ?? '', prahovyTep: v.prahovyTep?.toString() ?? '' });
   // po použití odhadu alebo automatickej aktualizácii z tréningov sa formulár naplní novými hodnotami
-  useEffect(() => setU({ ftpW: v.ftpW?.toString() ?? '', maxTep: v.maxTep?.toString() ?? '', pokojovyTep: v.pokojovyTep?.toString() ?? '' }),
-    [v.ftpW, v.maxTep, v.pokojovyTep]);
+  useEffect(() => setU({ ftpW: v.ftpW?.toString() ?? '', maxTep: v.maxTep?.toString() ?? '', pokojovyTep: v.pokojovyTep?.toString() ?? '', prahovyTep: v.prahovyTep?.toString() ?? '' }),
+    [v.ftpW, v.maxTep, v.pokojovyTep, v.prahovyTep]);
   const s = useUlozenie();
   const n = (x: string) => (x ? Number(x) : null);
   const odosli = (e: FormEvent) => {
     e.preventDefault();
-    s.vykonaj(async () => { await api('/profil/vykonnost', { method: 'PUT', body: { ftpW: n(u.ftpW), maxTep: n(u.maxTep), pokojovyTep: n(u.pokojovyTep) } }); ulozene(); });
+    s.vykonaj(async () => { await api('/profil/vykonnost', { method: 'PUT', body: { ftpW: n(u.ftpW), maxTep: n(u.maxTep), pokojovyTep: n(u.pokojovyTep), prahovyTep: n(u.prahovyTep) } }); ulozene(); });
   };
   return (
     <Karta nadpis="Výkonnostný profil">
@@ -101,8 +101,12 @@ function Vykonnost({ p, ulozene }: { p: ProfilDTO; ulozene: () => void }) {
           <label><span>FTP (W) {v.ftpAutomaticky && <span className="stav stav-upravena">z tréningov</span>}</span><input type="number" min={50} max={600} value={u.ftpW} onChange={(e) => setU({ ...u, ftpW: e.target.value })} /></label>
           <label><span>Max. tep {v.maxTepAutomaticky && <span className="stav stav-upravena">z tréningov</span>}</span><input type="number" min={100} max={230} value={u.maxTep} onChange={(e) => setU({ ...u, maxTep: e.target.value })} /></label>
           <label>Pokojový tep<input type="number" min={30} max={100} value={u.pokojovyTep} onChange={(e) => setU({ ...u, pokojovyTep: e.target.value })} /></label>
+          <label><span>Prahový tep {v.prahovyTepAutomaticky && <span className="stav stav-upravena">z tréningov</span>}</span>
+            <input type="number" min={80} max={220} value={u.prahovyTep} placeholder={v.pouzityPrahovyTep ? '≈ ' + v.pouzityPrahovyTep : ''}
+              onChange={(e) => setU({ ...u, prahovyTep: e.target.value })} /></label>
         </div>
         <p className="napoveda">FTP je výkon, ktorý udržíte približne hodinu. Ak ho nepoznáte, použite 95 % z priemeru 20-minútového testu.
+          Prahový tep určuje záťaž tréningov bez wattmetra; ak je prázdny, použije sa 90 % max. tepu.
           {p.hmotnostKg && v.ftpW && <> Pomer výkonu k hmotnosti: <b>{cislo(v.ftpW / p.hmotnostKg, 2)} W/kg</b>.</>}</p>
         <Uloz {...s} />
       </form>
@@ -124,16 +128,17 @@ function Vykonnost({ p, ulozene }: { p: ProfilDTO; ulozene: () => void }) {
 /** Odhad FTP a max. tepu zo zaznamenaných a synchronizovaných tréningov; použitie je na cyklistovi, hodnoty ostávajú upraviteľné. */
 function OdhadZTreningov({ p, zmenene }: { p: ProfilDTO; zmenene: () => void }) {
   const v = p.vykonnost;
-  const odhad = useNacitaj(() => api<OdhadVykonnosti>('/profil/odhad'), [v.ftpW, v.maxTep, v.ftpAutomaticky, v.maxTepAutomaticky]);
+  const odhad = useNacitaj(() => api<OdhadVykonnosti>('/profil/odhad'), [v.ftpW, v.maxTep, v.prahovyTep, v.ftpAutomaticky, v.maxTepAutomaticky, v.prahovyTepAutomaticky]);
   const [chyba, setChyba] = useState<ApiChyba | null>(null);
   const o = odhad.data;
   if (!o) return null;
-  async function pouzi(ftp: boolean, maxTep: boolean) {
+  async function pouzi(ftp: boolean, maxTep: boolean, prahovyTep = false) {
     setChyba(null);
-    try { await api('/profil/odhad', { body: { ftp, maxTep } }); zmenene(); } catch (e) { setChyba(e as ApiChyba); }
+    try { await api('/profil/odhad', { body: { ftp, maxTep, prahovyTep } }); zmenene(); } catch (e) { setChyba(e as ApiChyba); }
   }
   const ftpInak = o.ftpW !== null && (!v.ftpAutomaticky || o.ftpW !== v.ftpW);
   const tepInak = o.maxTep !== null && (!v.maxTepAutomaticky || o.maxTep !== v.maxTep);
+  const prahInak = o.prahovyTep !== null && (!v.prahovyTepAutomaticky || o.prahovyTep !== v.prahovyTep);
   return (
     <div className="hlasenie info">
       <strong>Odhad z vašich tréningov</strong>
@@ -154,6 +159,14 @@ function OdhadZTreningov({ p, zmenene }: { p: ProfilDTO; zmenene: () => void }) 
               : <span className="napoveda">tréningy zatiaľ nemajú záznam tepu</span>}</td>
             <td className="cislo">{v.maxTepAutomaticky && o.maxTep === v.maxTep ? <span className="napoveda">používa sa</span>
               : tepInak && <button className="tlacidlo male" onClick={() => pouzi(false, true)}>Použiť</button>}</td>
+          </tr>
+          <tr>
+            <th>Prahový tep</th>
+            <td>{o.prahovyTep !== null
+              ? <><b>{o.prahovyTep}</b> <span className="napoveda">= 95 % z najvyššieho 20-min priemeru ({o.najlepsich20MinTep}, {o.prahTrening}, {datum(o.prahDatum!)})</span></>
+              : <span className="napoveda">na odhad treba jazdu so záznamom tepu dlhšiu ako 20 min za posledných 90 dní</span>}</td>
+            <td className="cislo">{v.prahovyTepAutomaticky && o.prahovyTep === v.prahovyTep ? <span className="napoveda">používa sa</span>
+              : prahInak && <button className="tlacidlo male" onClick={() => pouzi(false, false, true)}>Použiť</button>}</td>
           </tr>
         </tbody>
       </table>

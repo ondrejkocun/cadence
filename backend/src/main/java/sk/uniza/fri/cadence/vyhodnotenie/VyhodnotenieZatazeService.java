@@ -80,6 +80,23 @@ public class VyhodnotenieZatazeService implements VyhodnotenieAktivity {
         return new VysledokVyhodnotenia(tss, planovany, odchylka, s.getForma(), upravene);
     }
 
+    /** Prehodnotenie uloženej aktivity po zmene RPE: TSS, spárovaná jednotka, kondícia od dňa aktivity a plán. */
+    @Override
+    public VysledokVyhodnotenia prehodnot(TreningovaAktivita a) {
+        VykonnostnyProfil p = profil.vykonnostnyProfil(a.getCyklistaId());
+        double tss = tssAktivity(a.getTrvanieS(), a.getNormVykonW(), a.getPriemTep(), a.getRpe(), p, a.getSport());
+        a.setTss(tss);
+        TreningovaJednotka j = a.getJednotka();
+        if (j != null) {
+            j.aktualizujSkutocnyTSS(tss);
+        }
+        StatistikaVykonnosti s = aktualizujStatistiku(a.getCyklistaId(), a.getZaciatok().toLocalDate());
+        int upravene = a.getZaciatok().toLocalDate().isBefore(LocalDate.now().minusDays(6)) ? 0 : prisposobPlan(a.getCyklistaId());
+        Double planovany = j == null ? null : j.getPlanovanyTSS();
+        Double odchylka = planovany != null && planovany > 0 ? Math.round((tss - planovany) / planovany * 1000) / 10.0 : null;
+        return new VysledokVyhodnotenia(tss, planovany, odchylka, s.getForma(), upravene);
+    }
+
     @Override
     public void aktualizujOdhadVykonnosti(Long cyklistaId) {
         odhad.aktualizujAutomaticke(cyklistaId);
@@ -121,11 +138,16 @@ public class VyhodnotenieZatazeService implements VyhodnotenieAktivity {
     /**
      * TSS z výkonu (len cyklistika – FTP je cyklistické), inak z tepu (hrTSS), inak z RPE,
      * inak z predpokladanej intenzity športu (jazda IF 0,65, beh 0,75, posilňovňa 0,60, iné 0,55).
+     * Pri behu, posilňovni a iných športoch má zadané RPE prednosť pred tepom – tep v posilňovni záťaž skresľuje
+     * a prah je nastavený pre bicykel.
      */
     double tssAktivity(int trvanieS, Integer npW, Integer priemTep, Integer rpe, VykonnostnyProfil p, DruhSportu sport) {
         DruhSportu s = sport == null ? DruhSportu.CYKLISTIKA : sport;
         if (s == DruhSportu.CYKLISTIKA && npW != null && p.getFtpW() != null) {
             return vypocitajTSS(trvanieS, npW, p.getFtpW());
+        }
+        if (s != DruhSportu.CYKLISTIKA && rpe != null) {
+            return odhadniTSS(trvanieS, rpe);
         }
         if (priemTep != null && p.getMaxTep() != null && p.getPokojovyTep() != null) {
             double prah = p.odhadPrahovehoTepu();

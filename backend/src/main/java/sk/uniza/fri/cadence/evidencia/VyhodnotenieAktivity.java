@@ -14,4 +14,7 @@ public interface VyhodnotenieAktivity {
 
     /** Po uložení nových tréningov: aktualizácia automaticky odhadovaných hodnôt výkonnostného profilu (FTP, max. tep). */
     void aktualizujOdhadVykonnosti(Long cyklistaId);
+
+    /** Opätovné vyhodnotenie uloženej aktivity (napr. po doplnení RPE). */
+    VysledokVyhodnotenia prehodnot(TreningovaAktivita aktivita);
 }

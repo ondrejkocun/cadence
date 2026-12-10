@@ -71,13 +71,20 @@ public class ProfilService {
     }
 
     public VykonnostnyProfil aktualizujVykonnost(Long cyklistaId, Integer ftpW, Integer maxTep, Integer pokojovyTep) {
+        return aktualizujVykonnost(cyklistaId, ftpW, maxTep, pokojovyTep, vykonnostnyProfil(cyklistaId).getPrahovyTep());
+    }
+
+    public VykonnostnyProfil aktualizujVykonnost(Long cyklistaId, Integer ftpW, Integer maxTep, Integer pokojovyTep, Integer prahovyTep) {
         if (maxTep != null && pokojovyTep != null && pokojovyTep >= maxTep) {
             throw new NeplatnaPoziadavkaException("Pokojový tep musí byť nižší ako maximálny.");
         }
+        if (prahovyTep != null && ((maxTep != null && prahovyTep >= maxTep) || (pokojovyTep != null && prahovyTep <= pokojovyTep))) {
+            throw new NeplatnaPoziadavkaException("Prahový tep musí byť medzi pokojovým a maximálnym tepom.");
+        }
         VykonnostnyProfil p = vykonnostnyProfil(cyklistaId);
         boolean zmena = !java.util.Objects.equals(p.getFtpW(), ftpW) || !java.util.Objects.equals(p.getMaxTep(), maxTep)
-            || !java.util.Objects.equals(p.getPokojovyTep(), pokojovyTep);
-        p.aktualizuj(ftpW, maxTep, pokojovyTep);
+            || !java.util.Objects.equals(p.getPokojovyTep(), pokojovyTep) || !java.util.Objects.equals(p.getPrahovyTep(), prahovyTep);
+        p.aktualizuj(ftpW, maxTep, pokojovyTep, prahovyTep);
         if (zmena) {
             udalosti.publishEvent(new VykonnostZmenenaEvent(cyklistaId));
         }
@@ -123,7 +130,7 @@ public class ProfilService {
         VykonnostnyProfil p = profily.findByCyklistaId(cyklistaId).orElse(new VykonnostnyProfil(cyklistaId));
         return new ProfilDTO(c.getId(), c.getMeno(), c.getPriezvisko(), c.getEmail(), c.getDatumNarodenia(), c.getHmotnostKg(),
             new ProfilDTO.Vykonnost(p.getFtpW(), p.getMaxTep(), p.getPokojovyTep(), p.getAktualizovany(), p.vypocitajZony(),
-                p.isFtpAutomaticky(), p.isMaxTepAutomaticky()),
+                p.isFtpAutomaticky(), p.isMaxTepAutomaticky(), p.getPrahovyTep(), p.isPrahovyTepAutomaticky(), p.odhadPrahovehoTepu()),
             dostupnost.findByCyklistaIdOrderByDenVTyzdni(cyklistaId).stream()
                 .map(d -> new ProfilDTO.Dostupnost(d.getDenVTyzdni(), d.getMinuty())).toList(),
             ciele.findByCyklistaIdOrderByTerminAsc(cyklistaId).stream()
@@ -135,7 +142,8 @@ public class ProfilService {
     public record ProfilDTO(Long id, String meno, String priezvisko, String email, LocalDate datumNarodenia, Double hmotnostKg,
                             Vykonnost vykonnost, List<Dostupnost> dostupnost, List<Ciel> ciele, List<Prepojenie> prepojenia) {
         public record Vykonnost(Integer ftpW, Integer maxTep, Integer pokojovyTep, LocalDateTime aktualizovany,
-                                List<VykonnostnyProfil.Zona> zony, boolean ftpAutomaticky, boolean maxTepAutomaticky) {
+                                List<VykonnostnyProfil.Zona> zony, boolean ftpAutomaticky, boolean maxTepAutomaticky,
+                                Integer prahovyTep, boolean prahovyTepAutomaticky, Integer pouzityPrahovyTep) {
         }
 
         public record Dostupnost(Integer den, Integer minuty) {

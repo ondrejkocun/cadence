@@ -55,6 +55,11 @@ public record UdajeAktivity(LocalDateTime zaciatok, int trvanieS, int vzdialenos
         return najvyssiPriemer(vykonW, 1200);
     }
 
+    /** Najvyšší 20-minútový priemerný tep jazdy – z neho sa odhaduje prahový tep (95 %, Friel). Pri iných športoch je prah iný. */
+    public Integer najlepsich20MinTepu() {
+        return sport == null || sport == DruhSportu.CYKLISTIKA ? najvyssiPriemer(tep, 1200) : null;
+    }
+
     /** Najvyššia hodnota, ktorú záznam neprekročil smerom nadol počas celého okna (maximum z miním okien). */
     private static Integer najvyssiUdrzany(int[] hodnoty, int okno) {
         if (hodnoty.length < okno) {

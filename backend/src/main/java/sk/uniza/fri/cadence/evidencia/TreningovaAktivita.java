@@ -63,6 +63,8 @@ public class TreningovaAktivita {
     private Integer maxTep;
     @Column(name = "vykon_20min_w")
     private Integer vykon20MinW;
+    @Column(name = "tep_20min")
+    private Integer tep20Min;
 
     protected TreningovaAktivita() {
     }
@@ -80,6 +82,7 @@ public class TreningovaAktivita {
         this.nazov = u.nazov();
         this.maxTep = u.maximalnyTep();
         this.vykon20MinW = u.najlepsich20Minut();
+        this.tep20Min = u.najlepsich20MinTepu();
         this.zdroj = zdroj;
         this.hashZaznamu = vypocitajHash();
     }
@@ -155,12 +158,17 @@ public class TreningovaAktivita {
     public String getNazov() { return nazov; }
     public Integer getMaxTep() { return maxTep; }
     public Integer getVykon20MinW() { return vykon20MinW; }
+    public Integer getTep20Min() { return tep20Min; }
 
     /** Doplnenie údajov na odhad výkonnosti, ak ich pôvodný záznam nemal (napr. opätovná synchronizácia). */
     public boolean doplnMaxima(UdajeAktivity u) {
         boolean zmena = false;
         if (maxTep == null && u.maximalnyTep() != null) {
             maxTep = u.maximalnyTep();
+            zmena = true;
+        }
+        if (tep20Min == null && u.najlepsich20MinTepu() != null) {
+            tep20Min = u.najlepsich20MinTepu();
             zmena = true;
         }
         if (vykon20MinW == null && u.najlepsich20Minut() != null) {

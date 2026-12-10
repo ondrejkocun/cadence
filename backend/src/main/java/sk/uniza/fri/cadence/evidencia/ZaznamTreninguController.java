@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -33,6 +34,7 @@ import sk.uniza.fri.cadence.profil.PrepojeniePlatformyRepository;
 import sk.uniza.fri.cadence.spolocne.ExternaPlatformaException;
 import sk.uniza.fri.cadence.spolocne.JwtSluzba;
 import sk.uniza.fri.cadence.spolocne.KonfliktException;
+import sk.uniza.fri.cadence.spolocne.NenajdeneException;
 import sk.uniza.fri.cadence.spolocne.NeplatnaPoziadavkaException;
 import sk.uniza.fri.cadence.spolocne.TokenSifrovanie;
 
@@ -145,6 +147,18 @@ public class ZaznamTreninguController {
         p.synchronizovane(LocalDateTime.now());
         return new SynchronizaciaDTO(platforma, v.nove().stream().map(i -> new ZaznamDTO(AktivitaDTO.z(i.aktivita()), i.vyhodnotenie())).toList(),
             v.preskocene(), klient.jeDemo());
+    }
+
+    /** Doplnenie subjektívnej námahy RPE k uloženej aktivite (najmä synchronizovaná posilňovňa a beh) – TSS sa prepočíta. */
+    @PutMapping("/{id}/rpe")
+    public ZaznamDTO nastavRpe(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id, @Valid @RequestBody RpeDTO d) {
+        TreningovaAktivita a = aktivity.findByIdAndCyklistaId(id, JwtSluzba.cyklistaId(jwt))
+            .orElseThrow(() -> new NenajdeneException("Aktivita neexistuje."));
+        a.setRpe(d.rpe());
+        return new ZaznamDTO(AktivitaDTO.z(a), vyhodnotenie.prehodnot(a));
+    }
+
+    public record RpeDTO(@Min(1) @Max(10) Integer rpe) {
     }
 
     @GetMapping

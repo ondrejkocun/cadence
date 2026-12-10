@@ -31,6 +31,10 @@ public class VykonnostnyProfil {
     private boolean ftpAutomaticky;
     @Column(name = "max_tep_automaticky")
     private boolean maxTepAutomaticky;
+    @Column(name = "prahovy_tep")
+    private Integer prahovyTep;
+    @Column(name = "prahovy_tep_automaticky")
+    private boolean prahovyTepAutomaticky;
 
     protected VykonnostnyProfil() {
     }
@@ -42,6 +46,14 @@ public class VykonnostnyProfil {
 
     /** Ručná úprava – hodnota, ktorú cyklista zmenil, sa prestane automaticky aktualizovať z tréningov. */
     public void aktualizuj(Integer ftpW, Integer maxTep, Integer pokojovyTep) {
+        aktualizuj(ftpW, maxTep, pokojovyTep, prahovyTep);
+    }
+
+    public void aktualizuj(Integer ftpW, Integer maxTep, Integer pokojovyTep, Integer prahovyTep) {
+        if (!java.util.Objects.equals(this.prahovyTep, prahovyTep)) {
+            prahovyTepAutomaticky = false;
+        }
+        this.prahovyTep = prahovyTep;
         if (!java.util.Objects.equals(this.ftpW, ftpW)) {
             ftpAutomaticky = false;
         }
@@ -56,6 +68,14 @@ public class VykonnostnyProfil {
 
     /** Hodnoty odhadnuté z tréningov; null ponechá pôvodnú hodnotu. */
     public void nastavOdhad(Integer ftpOdhad, boolean ftpAuto, Integer maxTepOdhad, boolean maxTepAuto) {
+        nastavOdhad(ftpOdhad, ftpAuto, maxTepOdhad, maxTepAuto, null, prahovyTepAutomaticky);
+    }
+
+    public void nastavOdhad(Integer ftpOdhad, boolean ftpAuto, Integer maxTepOdhad, boolean maxTepAuto, Integer prahOdhad, boolean prahAuto) {
+        if (prahOdhad != null) {
+            this.prahovyTep = prahOdhad;
+        }
+        this.prahovyTepAutomaticky = prahAuto;
         if (ftpOdhad != null) {
             this.ftpW = ftpOdhad;
         }
@@ -82,8 +102,11 @@ public class VykonnostnyProfil {
         return zony;
     }
 
-    /** Odhad tepu na laktátovom prahu (≈ 90 % maximálneho tepu), ak nie je meraný. */
+    /** Tep na laktátovom prahu: zadaný alebo odhadnutý z tréningov, inak približne 90 % maximálneho tepu. */
     public Integer odhadPrahovehoTepu() {
+        if (prahovyTep != null && (maxTep == null || prahovyTep < maxTep)) {
+            return prahovyTep;
+        }
         return maxTep == null ? null : (int) Math.round(maxTep * 0.9);
     }
 
@@ -98,4 +121,6 @@ public class VykonnostnyProfil {
     public LocalDateTime getAktualizovany() { return aktualizovany; }
     public boolean isFtpAutomaticky() { return ftpAutomaticky; }
     public boolean isMaxTepAutomaticky() { return maxTepAutomaticky; }
+    public Integer getPrahovyTep() { return prahovyTep; }
+    public boolean isPrahovyTepAutomaticky() { return prahovyTepAutomaticky; }
 }
