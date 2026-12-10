@@ -1,0 +1,233 @@
+package sk.uniza.fri.cadence;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.time.LocalDate;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+
+/**
+ * Integračný test hlavného scenára nad skutočnou databázou PostgreSQL (Testcontainers):
+ * registrácia → profil → sezóna a preteky → návrh a potvrdenie plánu → záznam tréningu → štatistiky.
+ */
+@SpringBootTest(properties = {"cadence.demo-data=false", "cadence.ulozisko=target/test-subory",
+    "cadence.integracia.garmin.push-tajomstvo=tajny-kluc-webhooku",
+    // testy nesmú použiť skutočné kľúče zo súboru .env – bežia s ukážkovými klientmi
+    "cadence.integracia.strava.client-id=", "cadence.integracia.garmin.client-id="})
+@AutoConfigureMockMvc
+@Testcontainers
+class CelyTokIntegracnyTest {
+
+    @Container
+    @ServiceConnection
+    static PostgreSQLContainer<?> db = new PostgreSQLContainer<>("postgres:16");
+
+    @Autowired
+    MockMvc mvc;
+    @Autowired
+    ObjectMapper json;
+
+    @Autowired
+    sk.uniza.fri.cadence.profil.PrepojeniePlatformyRepository prepojenia;
+
+    private String token;
+
+    private ResultActions volaj(MockHttpServletRequestBuilder r, Object telo) throws Exception {
+        if (token != null) {
+            r.header("Authorization", "Bearer " + token);
+        }
+        if (telo != null) {
+            r.contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(telo));
+        }
+        return mvc.perform(r);
+    }
+
+    private JsonNode odpoved(ResultActions r) throws Exception {
+        return json.readTree(r.andReturn().getResponse().getContentAsString());
+    }
+
+    @Test
+    void hlavnyScenar() throws Exception {
+        mvc.perform(get("/api/prehlad")).andExpect(status().isUnauthorized());
+
+        token = odpoved(volaj(post("/api/auth/registracia"), Map.of("meno", "Jana", "priezvisko", "Testová",
+            "email", "jana@example.test", "heslo", "bezpecneHeslo")).andExpect(status().isCreated())).get("token").asText();
+        volaj(post("/api/auth/registracia"), Map.of("meno", "J", "priezvisko", "T", "email", "JANA@example.test", "heslo", "ineHeslo1"))
+            .andExpect(status().isConflict());
+
+        LocalDate dnes = LocalDate.now();
+        long sezona = odpoved(volaj(post("/api/sezony"), Map.of("nazov", "Sezóna", "zaciatok", dnes.minusDays(20).toString(),
+            "koniec", dnes.plusMonths(9).toString())).andExpect(status().isCreated())).get("id").asLong();
+
+        // A1 – chýbajú FTP, dostupnosť aj preteky
+        volaj(post("/api/plan/navrh"), Map.of("sezonaId", sezona)).andExpect(status().isUnprocessableEntity())
+            .andExpect(jsonPath("$.detaily.length()").value(3));
+
+        volaj(post("/api/sezony/" + sezona + "/preteky"), Map.of("nazov", "Hlavné preteky", "datum", dnes.plusMonths(5).toString(),
+            "disciplina", "CESTA", "narocnost", 4, "priorita", "A", "dlzkaKm", 140)).andExpect(status().isCreated());
+        volaj(put("/api/profil/vykonnost"), Map.of("ftpW", 240, "maxTep", 186, "pokojovyTep", 50)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.vykonnost.zony.length()").value(6));
+        volaj(put("/api/profil/dostupnost"), java.util.List.of(Map.of("den", 2, "minuty", 60), Map.of("den", 4, "minuty", 60),
+            Map.of("den", 6, "minuty", 180), Map.of("den", 7, "minuty", 120))).andExpect(status().isOk());
+
+        JsonNode navrh = odpoved(volaj(post("/api/plan/navrh"), Map.of("sezonaId", sezona)).andExpect(status().isOk()));
+        assertThat(navrh.get("stav").asText()).isEqualTo("NAVRH");
+        assertThat(navrh.get("obdobia").get(0).get("datumOd").asText()).isEqualTo(dnes.toString());
+        long planId = navrh.get("id").asLong();
+        volaj(post("/api/plan/" + planId + "/potvrd"), null).andExpect(status().isOk()).andExpect(jsonPath("$.stav").value("POTVRDENY"));
+        volaj(post("/api/plan/navrh"), Map.of("sezonaId", sezona)).andExpect(status().isConflict());
+
+        // import súboru FIT a jeho uloženie
+        MockMultipartFile subor = new MockMultipartFile("subor", "jazda.fit", "application/octet-stream",
+            sk.uniza.fri.cadence.evidencia.FitParserTestData.fit());
+        JsonNode nahlad = odpoved(mvc.perform(multipart("/api/aktivity/subor/nahlad").file(subor).header("Authorization", "Bearer " + token))
+            .andExpect(status().isOk()));
+        assertThat(nahlad.get("normVykonW").asInt()).isEqualTo(200);
+        assertThat(nahlad.get("duplicita").asBoolean()).isFalse();
+
+        Map<String, Object> potvrdenie = new java.util.HashMap<>();
+        potvrdenie.put("zdroj", "SUBOR");
+        potvrdenie.put("zaciatok", nahlad.get("zaciatok").asText());
+        potvrdenie.put("trvanieS", nahlad.get("trvanieS").asInt());
+        potvrdenie.put("vzdialenostM", nahlad.get("vzdialenostM").asInt());
+        potvrdenie.put("normVykonW", 200);
+        potvrdenie.put("bezParovania", true);
+        potvrdenie.put("suborToken", nahlad.get("suborToken").asText());
+        JsonNode zaznam = odpoved(volaj(post("/api/aktivity"), potvrdenie).andExpect(status().isCreated()));
+        // 600 s pri 200 W a FTP 240 W: TSS = 600 · 200 · 0,833 / (240 · 3600) · 100 = 11,6
+        assertThat(zaznam.get("vyhodnotenie").get("skutocnyTSS").asDouble()).isEqualTo(11.6);
+        volaj(post("/api/aktivity"), potvrdenie).andExpect(status().isConflict());
+
+        // ručný záznam spárovaný s dnešným plánovaným tréningom (ak nejaký je)
+        JsonNode manual = odpoved(volaj(post("/api/aktivity/manualne/nahlad"), Map.of("zaciatok", dnes + "T06:30:00",
+            "trvanieMin", 75, "vzdialenostKm", 30, "rpe", 6)).andExpect(status().isOk()));
+        Map<String, Object> m = new java.util.HashMap<>();
+        m.put("zdroj", "MANUALNE");
+        m.put("zaciatok", manual.get("zaciatok").asText());
+        m.put("trvanieS", 4500);
+        m.put("vzdialenostM", 30000);
+        m.put("rpe", 6);
+        m.put("jednotkaId", manual.get("jednotka").isNull() ? null : manual.get("jednotka").get("id").asLong());
+        m.put("bezParovania", manual.get("jednotka").isNull());
+        volaj(post("/api/aktivity"), m).andExpect(status().isCreated());
+
+        JsonNode statistiky = odpoved(volaj(get("/api/statistiky?dni=42"), null).andExpect(status().isOk()));
+        assertThat(statistiky.get("aktualne").get("ctl").asDouble()).isPositive();
+        assertThat(statistiky.get("priebeh").size()).isGreaterThanOrEqualTo(1);
+
+        volaj(get("/api/prehlad"), null).andExpect(status().isOk()).andExpect(jsonPath("$.najblizsiePreteky[0].nazov").value("Hlavné preteky"))
+            .andExpect(jsonPath("$.obdobie.typ").value("ZAKLADNE"));
+        volaj(get("/api/aktivity?od=2020-01-01&do=" + dnes), null).andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(2));
+    }
+
+    @Test
+    void webhookGarminNaimportujeAktivituSpravnemuCyklistovi() throws Exception {
+        JsonNode reg = odpoved(volaj(post("/api/auth/registracia"), Map.of("meno", "Gabo", "priezvisko", "Garmin",
+            "email", "gabo@example.test", "heslo", "bezpecneHeslo")).andExpect(status().isCreated()));
+        token = reg.get("token").asText();
+        sk.uniza.fri.cadence.profil.PrepojeniePlatformy p = new sk.uniza.fri.cadence.profil.PrepojeniePlatformy(reg.get("id").asLong(),
+            sk.uniza.fri.cadence.profil.Platforma.GARMIN, "x", "y");
+        p.nastavExternehoPouzivatela("g-user-1");
+        prepojenia.save(p);
+        String telo = json.writeValueAsString(sk.uniza.fri.cadence.evidencia.GarminKlientTest.push());
+
+        mvc.perform(post("/api/garmin/push/zly-kluc").contentType(MediaType.APPLICATION_JSON).content(telo)).andExpect(status().isNotFound());
+        mvc.perform(post("/api/garmin/push/tajny-kluc-webhooku").contentType(MediaType.APPLICATION_JSON).content(telo))
+            .andExpect(status().isOk());
+        mvc.perform(post("/api/garmin/push/tajny-kluc-webhooku").contentType(MediaType.APPLICATION_JSON).content(telo))
+            .andExpect(status().isOk()); // opakované doručenie nevytvorí duplicitu
+        // tá istá jazda ešte raz s iným id, o minútu posunutá a s inými číslami (ako keby prišla z druhej platformy)
+        mvc.perform(post("/api/garmin/push/tajny-kluc-webhooku").contentType(MediaType.APPLICATION_JSON).content("""
+                {"activities":[{"userId":"g-user-1","summaryId":"999","activityType":"CYCLING","startTimeInSeconds":1765000060,
+                  "durationInSeconds":1700,"distanceInMeters":14800}]}"""))
+            .andExpect(status().isOk());
+
+        volaj(get("/api/aktivity?od=2020-01-01&do=" + LocalDate.now()), null).andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(2))
+            .andExpect(jsonPath("$[0].externeId").value("garmin-777"))
+            .andExpect(jsonPath("$[0].sport").value("CYKLISTIKA"))
+            .andExpect(jsonPath("$[1].sport").value("BEH"))
+            .andExpect(jsonPath("$[1].jednotkaId").doesNotExist())
+            .andExpect(jsonPath("$[0].normVykonW").value(220))
+            .andExpect(jsonPath("$[0].zdroj").value("SYNCHRONIZACIA"));
+
+        mvc.perform(post("/api/garmin/push/tajny-kluc-webhooku").contentType(MediaType.APPLICATION_JSON)
+            .content("{\"deregistrations\":[{\"userId\":\"g-user-1\"}]}")).andExpect(status().isOk());
+        assertThat(prepojenia.findByPlatformaAndExternyPouzivatelAndAktivneTrue(sk.uniza.fri.cadence.profil.Platforma.GARMIN, "g-user-1"))
+            .isEmpty();
+    }
+
+    @Test
+    void profilSaOdhadneZTreningovAleOstavaUpravitelny() throws Exception {
+        JsonNode reg = odpoved(volaj(post("/api/auth/registracia"), Map.of("meno", "Olga", "priezvisko", "Odhad",
+            "email", "odhad@example.test", "heslo", "bezpecneHeslo")).andExpect(status().isCreated()));
+        token = reg.get("token").asText();
+        sk.uniza.fri.cadence.profil.PrepojeniePlatformy p = new sk.uniza.fri.cadence.profil.PrepojeniePlatformy(reg.get("id").asLong(),
+            sk.uniza.fri.cadence.profil.Platforma.GARMIN, "x", "y");
+        p.nastavExternehoPouzivatela("g-odhad");
+        prepojenia.save(p);
+        // jazda pred dvoma dňami: 25 min po 260 W a tep do 176
+        long start = java.time.Instant.now().minus(java.time.Duration.ofDays(2)).getEpochSecond();
+        java.util.List<Map<String, Object>> vzorky = new java.util.ArrayList<>();
+        for (int i = 0; i < 1500; i++) {
+            vzorky.add(Map.of("startTimeInSeconds", start + i, "powerInWatts", 260, "heartRate", 150 + i / 60));
+        }
+        String telo = json.writeValueAsString(Map.of("activityDetails", java.util.List.of(Map.of("userId", "g-odhad", "summaryId", "555-detail",
+            "summary", Map.of("activityType", "ROAD_BIKING", "startTimeInSeconds", start, "durationInSeconds", 1500,
+                "distanceInMeters", 14_000), "samples", vzorky))));
+        mvc.perform(post("/api/garmin/push/tajny-kluc-webhooku").contentType(MediaType.APPLICATION_JSON).content(telo)).andExpect(status().isOk());
+
+        // prázdny profil sa vyplní z odhadu: FTP = 95 % z 260 W = 247 W, max. tep 174 (5 s priemer)
+        volaj(get("/api/profil"), null).andExpect(status().isOk())
+            .andExpect(jsonPath("$.vykonnost.ftpW").value(247))
+            .andExpect(jsonPath("$.vykonnost.ftpAutomaticky").value(true))
+            .andExpect(jsonPath("$.vykonnost.maxTep").value(174))
+            .andExpect(jsonPath("$.vykonnost.maxTepAutomaticky").value(true));
+        volaj(get("/api/profil/odhad"), null).andExpect(status().isOk()).andExpect(jsonPath("$.najlepsich20MinW").value(260));
+        // záťaž sa prepočítala podľa nového FTP: 25 min pri IF 260/247 ≈ 46 TSS
+        volaj(get("/api/aktivity?od=" + LocalDate.now().minusDays(5) + "&do=" + LocalDate.now()), null)
+            .andExpect(jsonPath("$[0].tss").value(46.2));
+
+        // ručná úprava FTP: ostane ručná, max. tep ďalej automatický
+        volaj(put("/api/profil/vykonnost"), Map.of("ftpW", 230, "maxTep", 174, "pokojovyTep", 50)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.vykonnost.ftpW").value(230))
+            .andExpect(jsonPath("$.vykonnost.ftpAutomaticky").value(false))
+            .andExpect(jsonPath("$.vykonnost.maxTepAutomaticky").value(true));
+        // späť na odhad
+        volaj(post("/api/profil/odhad"), Map.of("ftp", true, "maxTep", false)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.vykonnost.ftpW").value(247))
+            .andExpect(jsonPath("$.vykonnost.ftpAutomaticky").value(true));
+    }
+
+    @Test
+    void prepojenieOverujeStav() throws Exception {
+        token = odpoved(volaj(post("/api/auth/registracia"), Map.of("meno", "S", "priezvisko", "T",
+            "email", "stav@example.test", "heslo", "bezpecneHeslo")).andExpect(status().isCreated())).get("token").asText();
+        // bez nastaveného client-id beží ukážkový klient – autorizácia nie je potrebná, prepojí sa priamo
+        volaj(get("/api/prepojenia/platformy"), null).andExpect(status().isOk()).andExpect(jsonPath("$.STRAVA.rezim").value("UKAZKA"));
+        volaj(post("/api/prepojenia/STRAVA"), Map.of()).andExpect(status().isCreated());
+        volaj(post("/api/aktivity/synchronizacia/STRAVA"), null).andExpect(status().isOk()).andExpect(jsonPath("$.nove.length()").value(2));
+        volaj(post("/api/aktivity/synchronizacia/STRAVA"), null).andExpect(status().isOk()).andExpect(jsonPath("$.nove.length()").value(0));
+    }
+}
