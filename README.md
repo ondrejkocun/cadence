@@ -84,6 +84,7 @@ cd backend; .\mvnw.cmd test
 | `GARMIN_REZIM` | `push` | `push` = Garmin posiela aktivity na webhook (Starter), `pull` = sťahovanie (Enterprise) |
 | `GARMIN_PUSH_SECRET` | – | tajný segment adresy webhooku; prázdne = webhook vypnutý |
 | `OAUTH_REDIRECT` | `http://localhost:8080/` | návratová adresa po autorizácii |
+| `AUTO_SYNC_HODINY` | `3` | automatická synchronizácia Stravy po N hodinách (0 = vypnutá) |
 
 Premenné sa dajú zapísať aj do súboru `.env` v priečinku `cadence-app` (vzor je v `.env.example`). Načíta ho backend
 spustený cez Maven aj `docker compose`. Súbor `.env` je v `.gitignore`.
@@ -93,7 +94,7 @@ spustený cez Maven aj `docker compose`. Súbor `.env` je v `.gitignore`.
 Bez kľúčov beží **ukážkový klient**: po prepojení vráti dve vzorové jazdy, takže sa dá predviesť celý tok
 (prepojenie → synchronizácia → spárovanie s plánom → vyhodnotenie → úprava plánu).
 
-### Strava (synchronizácia na požiadanie)
+### Strava (synchronizácia tlačidlom aj automaticky)
 
 1. Na https://www.strava.com/settings/api vytvorte aplikáciu. **Authorization Callback Domain** = `localhost`.
 2. Do `.env` zapíšte `STRAVA_CLIENT_ID` a `STRAVA_CLIENT_SECRET` a reštartujte backend.
@@ -153,11 +154,36 @@ kontrole vynechaných jednotiek. Staršie tréningy (import histórie) plán nem
 
 ### Odhad výkonnostného profilu
 
-Z tréningov sa ukladá najvyšší tep udržaný 5 s a najlepší 20-minútový priemerný výkon. Odhad (karta v Profile,
-`GET/POST /api/profil/odhad`): FTP = 95 % najlepších 20 min za 90 dní (len jazdy s wattmetrom), max. tep = najvyšší
-za 12 mesiacov zo všetkých športov. Hodnoty zvolené z odhadu (alebo prázdne) sa po každom importe aktualizujú samé;
-ručne prepísaná hodnota ostáva, kým cyklista znova nezvolí odhad. Po zmene profilu sa prepočíta TSS tréningov za rok
-a s ním CTL/ATL/TSB. Pokojový tep sa zadáva ručne.
+Z tréningov sa ukladá najvyšší tep udržaný 5 s, najlepší 20-minútový priemerný výkon a pri jazdách aj najlepší
+20-minútový priemerný tep. Odhad (karta v Profile, `GET/POST /api/profil/odhad`):
+
+| Hodnota | Odhad | Zdroj |
+|---|---|---|
+| FTP | 95 % najlepších 20 min výkonu za 90 dní | jazdy s wattmetrom |
+| Prahový tep | 95 % najvyššieho 20-min priemeru tepu za 90 dní (Friel) | jazdy so snímačom tepu |
+| Max. tep | najvyšší tep udržaný 5 s za 12 mesiacov | všetky športy |
+| Pokojový tep | medián denných hodnôt za 14 dní | denné súhrny Garmin Connect |
+
+Hodnoty zvolené z odhadu (alebo prázdne) sa po každom importe aktualizujú samé; ručne prepísaná hodnota ostáva,
+kým cyklista znova nezvolí odhad. Po zmene profilu sa prepočíta TSS tréningov za rok a s ním CTL/ATL/TSB.
+TSS bez wattmetra (hrTSS) počíta s prahovým tepom; ak chýba, s 90 % max. tepu. Pri behu, posilňovni a iných
+športoch má prednosť RPE, ktoré sa dá k synchronizovanému tréningu doplniť v histórii (`PUT /api/aktivity/{id}/rpe`).
+
+### Presun vynechaného tréningu a história úprav
+
+Nočná kontrola označí neodjazdené jednotky ako vynechané. Vynechaný kľúčový tréning (intervaly, tempo, sila, dlhá
+jazda) presunie namiesto najbližšej ľahkej jednotky (vytrvalosť, regenerácia) do 4 dní, ak je pred ňou aj po nej deň bez
+náročného tréningu a do 2 dní nie sú preteky; trvanie sa prispôsobí časovej dostupnosti dňa. Každá zmena plánu –
+prispôsobenie intenzity, presun vynechaného, ručný presun (aj ťahaním v kalendári) a obnovenie – sa zapíše s dôvodom
+do histórie (`GET /api/plan/upravy`, stránka Plán). Kalendár ukazuje v poslednom stĺpci plánovaný a skutočný TSS týždňa.
+
+### Automatická synchronizácia a odber kalendára
+
+Každú hodinu sa synchronizujú prepojenia so sťahovaním (Strava), ktoré sa nesynchronizovali aspoň `AUTO_SYNC_HODINY`
+hodín; nové tréningy sa vyhodnotia a plán sa prispôsobí bez otvorenia aplikácie. Na stránke Plán sa dá vytvoriť tajná
+adresa `/api/ical/{token}.ics` s plánom a pretekmi na rok dopredu (RFC 5545) pre Google, Apple či Outlook kalendár.
+V databáze je len odtlačok tokenu, adresa sa ukáže iba pri vytvorení. Google Kalendár ju načíta len zo servera
+dostupného z internetu; lokálne stačí súbor .ics stiahnuť a importovať.
 
 ## Mapovanie na dokumentáciu
 
@@ -217,7 +243,7 @@ Do databázovej schémy (`V1__schema.sql`) pribudli stĺpce, ktoré si vyžiadal
 
 ## REST API (prehľad)
 
-Všetky adresy okrem `/api/auth/**` vyžadujú hlavičku `Authorization: Bearer <token>`.
+Všetky adresy okrem `/api/auth/**`, webhooku Garmin a odberu kalendára vyžadujú hlavičku `Authorization: Bearer <token>`.
 
 | Metóda a cesta | Účel |
 |---|---|
@@ -227,7 +253,10 @@ Všetky adresy okrem `/api/auth/**` vyžadujú hlavičku `Authorization: Bearer 
 | `GET/POST /api/sezony/{id}/preteky`, `PUT/DELETE /api/sezony/preteky/{id}`, `PUT …/vysledok` | preteky a výsledky |
 | `GET /api/plan?sezonaId=`, `POST /api/plan/navrh`, `POST /api/plan/{id}/potvrd`, `POST /api/plan/{id}/prepocitaj` | plán |
 | `GET /api/plan/jednotky?od=&do=`, `PUT …/{id}/presun`, `POST …/{id}/obnov` | tréningové jednotky |
-| `POST /api/aktivity/manualne/nahlad`, `POST /api/aktivity/subor/nahlad`, `POST /api/aktivity`, `GET /api/aktivity?od=&do=` | záznam tréningov |
+| `GET /api/plan/upravy?dni=` | história úprav plánu |
+| `GET/POST/DELETE /api/plan/ical`, `GET /api/ical/{token}.ics` | odber plánu v kalendári (iCal) |
+| `POST /api/aktivity/manualne/nahlad`, `POST /api/aktivity/subor/nahlad`, `POST /api/aktivity`, `GET /api/aktivity?od=&do=`, `PUT /api/aktivity/{id}/rpe` | záznam tréningov |
+| `GET/POST /api/profil/odhad` | odhad výkonnostného profilu z tréningov |
 | `POST /api/aktivity/synchronizacia/{STRAVA\|GARMIN}`, `GET/POST/DELETE /api/prepojenia/…`, `POST /api/prepojenia/{p}/autorizacia` | externé platformy |
 | `POST /api/garmin/push/{tajomstvo}` | webhook Garmin (bez prihlásenia, chránený tajným segmentom) |
 | `GET /api/statistiky?dni=`, `GET /api/prehlad` | štatistiky a úvodná obrazovka |
