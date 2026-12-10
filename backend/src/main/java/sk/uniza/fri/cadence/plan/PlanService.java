@@ -1,0 +1,174 @@
+package sk.uniza.fri.cadence.plan;
+
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.temporal.TemporalAdjusters;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.TreeMap;
+import org.springframework.context.event.EventListener;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import sk.uniza.fri.cadence.profil.ProfilService;
+import sk.uniza.fri.cadence.profil.VykonnostnyProfil;
+import sk.uniza.fri.cadence.sezona.CyklistickaSezona;
+import sk.uniza.fri.cadence.sezona.Preteky;
+import sk.uniza.fri.cadence.sezona.PretekyZmeneneEvent;
+import sk.uniza.fri.cadence.sezona.PrioritaPretekov;
+import sk.uniza.fri.cadence.sezona.SezonaService;
+import sk.uniza.fri.cadence.spolocne.NenajdeneException;
+import sk.uniza.fri.cadence.spolocne.KonfliktException;
+import sk.uniza.fri.cadence.spolocne.NeplatnaPoziadavkaException;
+
+/** Tvorba, potvrdenie a prepočet tréningového plánu (UC08 – UC10, FR-09 – FR-12). */
+@Service
+@Transactional
+public class PlanService {
+
+    private final TreningovyPlanRepository plany;
+    private final TreningovaJednotkaRepository jednotky;
+    private final SezonaService sezony;
+    private final ProfilService profil;
+
+    public PlanService(TreningovyPlanRepository plany, TreningovaJednotkaRepository jednotky, SezonaService sezony, ProfilService profil) {
+        this.plany = plany;
+        this.jednotky = jednotky;
+        this.sezony = sezony;
+        this.profil = profil;
+    }
+
+    /** UC08 – overí vstupy (scenár A1), zozbiera preteky a vytvorí návrh plánu od zadaného dňa. */
+    public TreningovyPlan navrhniPlan(Long cyklistaId, Long sezonaId, LocalDate dnes) {
+        CyklistickaSezona sezona = sezony.sezona(cyklistaId, sezonaId);
+        List<Preteky> preteky = sezony.preteky(cyklistaId, sezonaId);
+        Map<DayOfWeek, Integer> dostupnost = profil.dostupnostPodlaDna(cyklistaId);
+        VykonnostnyProfil vykonnost = profil.vykonnostnyProfil(cyklistaId);
+
+        LocalDate od = dnes.isAfter(sezona.getZaciatok()) ? dnes : sezona.getZaciatok();
+        List<String> chyby = new ArrayList<>();
+        if (vykonnost.getFtpW() == null) {
+            chyby.add("Doplňte FTP vo výkonnostnom profile.");
+        }
+        if (dostupnost.values().stream().noneMatch(m -> m >= 30)) {
+            chyby.add("Zadajte časovú dostupnosť – aspoň jeden deň s 30 a viac minútami.");
+        }
+        if (preteky.stream().noneMatch(p -> p.getPriorita() != PrioritaPretekov.C && !p.getDatum().isBefore(od))) {
+            chyby.add("Pridajte do sezóny aspoň jedny nadchádzajúce preteky s prioritou A alebo B.");
+        }
+        if (!od.isBefore(sezona.getKoniec())) {
+            chyby.add("Sezóna už skončila.");
+        }
+        if (!chyby.isEmpty()) {
+            throw new NeplatnaPoziadavkaException("Na vytvorenie plánu chýbajú údaje.", chyby);
+        }
+
+        Optional<TreningovyPlan> existujuci = plany.findBySezonaId(sezonaId);
+        if (existujuci.isPresent()) {
+            if (existujuci.get().getStav() == StavPlanu.POTVRDENY) {
+                throw new KonfliktException("Plán sezóny je už potvrdený – použite prepočet plánu.");
+            }
+            plany.delete(existujuci.get());
+            plany.flush();
+        }
+        TreningovyPlan plan = new TreningovyPlan(sezonaId);
+        plan.vytvorPeriodizaciu(od, sezona.getKoniec(), preteky, dostupnost);
+        return plany.save(plan);
+    }
+
+    public TreningovyPlan potvrd(Long cyklistaId, Long planId) {
+        TreningovyPlan plan = vlastnyPlan(cyklistaId, planId);
+        plan.potvrd();
+        return plan;
+    }
+
+    /** Prepočet plánu od zajtrajška – po zmene pretekov, dostupnosti alebo na žiadosť cyklistu. */
+    public TreningovyPlan prepocitaj(Long cyklistaId, Long planId, LocalDate od) {
+        TreningovyPlan plan = vlastnyPlan(cyklistaId, planId);
+        CyklistickaSezona sezona = sezony.sezona(cyklistaId, plan.getSezonaId());
+        LocalDate zaciatok = od.isBefore(sezona.getZaciatok()) ? sezona.getZaciatok() : od;
+        plan.prepocitaj(zaciatok, sezona.getKoniec(), sezony.preteky(cyklistaId, sezona.getId()), profil.dostupnostPodlaDna(cyklistaId));
+        return plan;
+    }
+
+    @EventListener
+    public void priZmenePretekov(PretekyZmeneneEvent udalost) {
+        plany.findBySezonaId(udalost.sezonaId()).ifPresent(plan -> {
+            LocalDate zajtra = LocalDate.now().plusDays(1);
+            if (plan.getStav() == StavPlanu.POTVRDENY) {
+                prepocitaj(udalost.cyklistaId(), plan.getId(), zajtra);
+            } else {
+                CyklistickaSezona s = sezony.sezona(udalost.cyklistaId(), plan.getSezonaId());
+                LocalDate od = plan.getObdobia().isEmpty() ? s.getZaciatok() : plan.getObdobia().get(0).getDatumOd();
+                plan.vytvorPeriodizaciu(od, s.getKoniec(), sezony.preteky(udalost.cyklistaId(), s.getId()),
+                    profil.dostupnostPodlaDna(udalost.cyklistaId()));
+            }
+        });
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<TreningovyPlan> planSezony(Long cyklistaId, Long sezonaId) {
+        sezony.sezona(cyklistaId, sezonaId);
+        return plany.findBySezonaId(sezonaId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<TreningovaJednotka> jednotky(Long cyklistaId, LocalDate od, LocalDate doDna) {
+        return jednotky.najdiVObdobi(cyklistaId, od, doDna);
+    }
+
+    @Transactional(readOnly = true)
+    public List<TreningovaJednotka> naParovanie(Long cyklistaId, LocalDate den) {
+        return jednotky.najdiNaParovanie(cyklistaId, den);
+    }
+
+    public TreningovaJednotka presun(Long cyklistaId, Long jednotkaId, LocalDate novyDatum) {
+        TreningovaJednotka j = vlastnaJednotka(cyklistaId, jednotkaId);
+        if (novyDatum.isBefore(LocalDate.now())) {
+            throw new NeplatnaPoziadavkaException("Tréning nemožno presunúť do minulosti.");
+        }
+        j.presun(novyDatum);
+        return j;
+    }
+
+    public TreningovaJednotka obnov(Long cyklistaId, Long jednotkaId) {
+        TreningovaJednotka j = vlastnaJednotka(cyklistaId, jednotkaId);
+        j.obnovPovodny();
+        return j;
+    }
+
+    @Transactional(readOnly = true)
+    public TreningovaJednotka vlastnaJednotka(Long cyklistaId, Long jednotkaId) {
+        return jednotky.najdiVlastnu(jednotkaId, cyklistaId).orElseThrow(() -> new NenajdeneException("Tréning neexistuje."));
+    }
+
+    /** Týždenný súhrn plánu – plánovaný TSS a hodiny po týždňoch (pondelok). */
+    public static List<TyzdenDTO> tyzdne(TreningovyPlan plan) {
+        Map<LocalDate, double[]> mapa = new TreeMap<>();
+        plan.getObdobia().forEach(o -> o.getJednotky().stream().filter(j -> j.getStav() != StavJednotky.ZRUSENA).forEach(j -> {
+            double[] s = mapa.computeIfAbsent(j.getDatum().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)), k -> new double[3]);
+            s[0] += j.getPlanovanyTSS();
+            s[1] += j.getPlanovaneTrvanieMin() / 60.0;
+            s[2] += j.getSkutocnyTSS() == null ? 0 : j.getSkutocnyTSS();
+        }));
+        List<TyzdenDTO> vysledok = new ArrayList<>();
+        mapa.forEach((pondelok, s) -> {
+            TypObdobia typ = plan.getObdobia().stream()
+                .filter(o -> !pondelok.plusDays(3).isBefore(o.getDatumOd()) && !pondelok.plusDays(3).isAfter(o.getDatumDo()))
+                .map(TreningoveObdobie::getTyp).findFirst().orElse(null);
+            vysledok.add(new TyzdenDTO(pondelok, Math.round(s[0] * 10) / 10.0, Math.round(s[1] * 10) / 10.0,
+                Math.round(s[2] * 10) / 10.0, typ));
+        });
+        return vysledok;
+    }
+
+    private TreningovyPlan vlastnyPlan(Long cyklistaId, Long planId) {
+        TreningovyPlan plan = plany.findById(planId).orElseThrow(() -> new NenajdeneException("Plán neexistuje."));
+        sezony.sezona(cyklistaId, plan.getSezonaId());
+        return plan;
+    }
+
+    public record TyzdenDTO(LocalDate pondelok, double planovanyTSS, double hodiny, double skutocnyTSS, TypObdobia obdobie) {
+    }
+}
