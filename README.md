@@ -177,6 +177,16 @@ náročného tréningu a do 2 dní nie sú preteky; trvanie sa prispôsobí čas
 prispôsobenie intenzity, presun vynechaného, ručný presun (aj ťahaním v kalendári) a obnovenie – sa zapíše s dôvodom
 do histórie (`GET /api/plan/upravy`, stránka Plán). Kalendár ukazuje v poslednom stĺpci plánovaný a skutočný TSS týždňa.
 
+### Úprava a mazanie v kalendári
+
+Kliknutím na položku v kalendári sa dá opraviť chyba. Naplánovaný tréning možno upraviť (typ, trvanie, intenzita, popis)
+alebo zrušiť; vynechaný odstrániť. Zmena sa zapíše do histórie úprav a plnenie plánu sa prepočíta. Absolvovaný
+tréning možno upraviť (čas, šport, trvanie, vzdialenosť, výkon, tep, RPE) alebo zmazať. Po zmazaní sa spárovaná
+jednotka vráti do stavu bez záznamu (v minulosti ako vynechaná, inak znova naplánovaná) a od dňa tréningu sa prepočíta
+kondícia, únava, forma a odhad profilu. Nadchádzajúce tréningy sa potom pružne prispôsobia novej záťaži. Pri zmene dňa
+sa tréning odpojí od pôvodnej jednotky a spáruje s voľnou jednotkou nového dňa. Zmazaná synchronizovaná aktivita
+sa zapamätá (`zmazana_aktivita`), takže ju ďalšia synchronizácia nevráti späť.
+
 ### Automatická synchronizácia a odber kalendára
 
 Každú hodinu sa synchronizujú prepojenia so sťahovaním (Strava), ktoré sa nesynchronizovali aspoň `AUTO_SYNC_HODINY`
@@ -252,10 +262,10 @@ Všetky adresy okrem `/api/auth/**`, webhooku Garmin a odberu kalendára vyžadu
 | `GET/POST /api/sezony`, `PUT /api/sezony/{id}` | sezóny |
 | `GET/POST /api/sezony/{id}/preteky`, `PUT/DELETE /api/sezony/preteky/{id}`, `PUT …/vysledok` | preteky a výsledky |
 | `GET /api/plan?sezonaId=`, `POST /api/plan/navrh`, `POST /api/plan/{id}/potvrd`, `POST /api/plan/{id}/prepocitaj` | plán |
-| `GET /api/plan/jednotky?od=&do=`, `PUT …/{id}/presun`, `POST …/{id}/obnov` | tréningové jednotky |
+| `GET /api/plan/jednotky?od=&do=`, `PUT …/{id}/presun`, `POST …/{id}/obnov`, `PUT`/`DELETE …/{id}` | tréningové jednotky |
 | `GET /api/plan/upravy?dni=` | história úprav plánu |
 | `GET/POST/DELETE /api/plan/ical`, `GET /api/ical/{token}.ics` | odber plánu v kalendári (iCal) |
-| `POST /api/aktivity/manualne/nahlad`, `POST /api/aktivity/subor/nahlad`, `POST /api/aktivity`, `GET /api/aktivity?od=&do=`, `PUT /api/aktivity/{id}/rpe` | záznam tréningov |
+| `POST /api/aktivity/manualne/nahlad`, `POST /api/aktivity/subor/nahlad`, `POST /api/aktivity`, `GET /api/aktivity?od=&do=`, `PUT /api/aktivity/{id}/rpe`, `PUT`/`DELETE /api/aktivity/{id}` | záznam tréningov |
 | `GET/POST /api/profil/odhad` | odhad výkonnostného profilu z tréningov |
 | `POST /api/aktivity/synchronizacia/{STRAVA\|GARMIN}`, `GET/POST/DELETE /api/prepojenia/…`, `POST /api/prepojenia/{p}/autorizacia` | externé platformy |
 | `POST /api/garmin/push/{tajomstvo}` | webhook Garmin (bez prihlásenia, chránený tajným segmentom) |
