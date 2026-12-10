@@ -406,3 +406,22 @@ input[type='checkbox'], input[type='radio'] { width: auto; accent-color: var(--o
 .uprava-presun_vynechaneho { background: color-mix(in srgb, var(--oranzova) 20%, transparent); }
 .uprava-presun, .uprava-obnova { background: color-mix(in srgb, var(--teal) 18%, transparent); }
 @media (max-width: 640px) { .historia-uprav li { grid-template-columns: 1fr; gap: 4px; } }
+
+/* Kalendár: týždenný súhrn plán vs. skutočnosť a presúvanie ťahaním */
+.kalendar { grid-template-columns: repeat(7, minmax(0, 1fr)) minmax(96px, 0.8fr); }
+.kalendar-tyzden { background: var(--plocha-2); font-size: 12px; justify-content: center; gap: 4px; }
+.kalendar-den-nazov.kalendar-tyzden { text-align: center; }
+.tyzden-hodnoty b { font-size: 15px; }
+.tyzden-pruh { position: relative; height: 6px; border-radius: 3px; background: var(--ciara); overflow: visible; }
+.tyzden-pruh i { display: block; height: 100%; border-radius: 3px; background: var(--teal); }
+.tyzden-plan { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--text-2); }
+.kalendar-tyzden.nad .tyzden-pruh i { background: var(--oranzova); }
+.kalendar-tyzden.pod .tyzden-pruh i { background: var(--text-mimo); }
+.udalost.jednotka[draggable="true"] { cursor: grab; }
+.udalost.jednotka.tahana { opacity: .45; }
+.kalendar-den.moze-ciel { outline: 1px dashed var(--ciara-silna); outline-offset: -3px; }
+.kalendar-den.ciel-tahania { outline: 2px solid var(--oranzova); outline-offset: -3px; background: color-mix(in srgb, var(--oranzova) 8%, transparent); }
+@media (max-width: 860px) {
+  .kalendar { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .kalendar-tyzden { display: none; }
+}
