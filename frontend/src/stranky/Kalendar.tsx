@@ -2,6 +2,7 @@ import { Fragment, useMemo, useState, type DragEvent, type FormEvent } from 'rea
 import { api, ApiChyba, type Aktivita, type Disciplina, type Jednotka, type Preteky, type Priorita, type Sezona } from '../api';
 import { Chyba, Hlavicka, Karta, Modal, Nacitavanie, StitokObdobia, StitokPriority, useNacitaj } from '../komponenty/spolocne';
 import { nacitajSezony } from '../komponenty/sezona';
+import { UpravaAktivity, UpravaJednotky } from '../komponenty/upravaTreningu';
 import { cas, cislo, datum, DISCIPLINY, DNI_SKRATKY, iso, MESIACE, minuty, pondelok, pridajDni, PRIORITY, SPORTY, STAVY, trvanie, TYPY, ZDROJE_AKTIVITY, zIso } from '../format';
 
 /** Kalendár sezóny – preteky (UC04–UC06), tréningové jednotky plánu (UC10, UC11) a absolvované tréningy (UC12–UC14). */
@@ -20,6 +21,8 @@ export default function Kalendar() {
 
   const [modal, setModal] = useState<{ typ: 'preteky'; preteky?: Preteky; datum?: string } | { typ: 'jednotka'; j: Jednotka } | { typ: 'sezona'; sezona?: Sezona } | { typ: 'aktivita'; a: Aktivita } | null>(null);
   const obnov = () => setVerzia((v) => v + 1);
+  const [sprava, setSprava] = useState<string | null>(null);
+  const poZmene = (s: string) => { setModal(null); setSprava(s); obnov(); };
   // presúvanie tréningov ťahaním myšou (na dotykových zariadeniach cez detail tréningu)
   const [tahana, setTahana] = useState<Jednotka | null>(null);
   const [nadDnom, setNadDnom] = useState<string | null>(null);
@@ -134,6 +137,7 @@ export default function Kalendar() {
             })}
           </div>
           <Chyba chyba={chybaPresunu} />
+          {sprava && <p className="uspech kalendar-sprava">{sprava}</p>}
           <div className="legenda">
             <span><i className="stav-ikona stav-naplanovana" /> naplánovaná</span>
             <span><i className="stav-ikona stav-upravena" /> upravená</span>
@@ -141,7 +145,7 @@ export default function Kalendar() {
             <span><i className="stav-ikona stav-ciastocne" /> čiastočne</span>
             <span><i className="stav-ikona stav-vynechana" /> vynechaná</span>
             <span><i className="legenda-aktivita" /> tréning mimo plánu</span>
-            <span className="napoveda">Tréning presuniete potiahnutím na iný deň. Dvojklik na deň pridá preteky.</span>
+            <span className="napoveda">Tréning presuniete potiahnutím na iný deň, kliknutím ho upravíte alebo zmažete. Dvojklik na deň pridá preteky.</span>
           </div>
         </Karta>
       )}
@@ -151,7 +155,7 @@ export default function Kalendar() {
         <PretekyModal sezona={sezona} preteky={modal.preteky} datumPredvoleny={modal.datum} zavri={() => setModal(null)} ulozene={() => { setModal(null); obnov(); }} />
       )}
       {modal?.typ === 'jednotka' && <JednotkaModal j={modal.j} aktivita={aktivity.data?.find((a) => a.jednotkaId === modal.j.id)}
-        zavri={() => setModal(null)} zmenene={() => { setModal(null); obnov(); }} />}
+        zavri={() => setModal(null)} zmenene={() => poZmene('Kalendár je aktualizovaný.')} poZmeneAktivity={poZmene} />}
       {modal?.typ === 'aktivita' && (
         <Modal nadpis={modal.a.nazov ?? SPORTY[modal.a.sport]} zavri={() => setModal(null)}>
           <p>{SPORTY[modal.a.sport]} · {datum(modal.a.zaciatok)} {cas(modal.a.zaciatok)}</p>
@@ -159,6 +163,7 @@ export default function Kalendar() {
           {modal.a.sport === 'CYKLISTIKA'
             ? <p className="napoveda">Jazda nie je spárovaná s plánom (v ten deň nebola voľná plánovaná jednotka). Započítala sa do záťaže a kondície.</p>
             : <p className="napoveda">Iné športy sa s cyklistickým plánom nepárujú, ale započítajú sa do celkovej záťaže a formy.</p>}
+          <UpravaAktivity a={modal.a} zmenene={poZmene} />
         </Modal>
       )}
     </>
@@ -308,7 +313,7 @@ function DetailAktivity({ a }: { a: Aktivita }) {
   );
 }
 
-function JednotkaModal({ j, aktivita, zavri, zmenene }: { j: Jednotka; aktivita?: Aktivita; zavri: () => void; zmenene: () => void }) {
+function JednotkaModal({ j, aktivita, zavri, zmenene, poZmeneAktivity }: { j: Jednotka; aktivita?: Aktivita; zavri: () => void; zmenene: () => void; poZmeneAktivity: (s: string) => void }) {
   const [novyDatum, setNovyDatum] = useState(j.datum);
   const [chyba, setChyba] = useState<ApiChyba | null>(null);
   const aktivna = j.stav === 'NAPLANOVANA' || j.stav === 'UPRAVENA';
@@ -344,10 +349,12 @@ function JednotkaModal({ j, aktivita, zavri, zmenene }: { j: Jednotka; aktivita?
         </p>
       )}
       {j.stav === 'UPRAVENA' && <button className="tlacidlo" onClick={obnov}>Obnoviť pôvodnú intenzitu</button>}
-      {aktivita && <><h3>Absolvovaný tréning · {cas(aktivita.zaciatok)}{aktivita.nazov ? ` · ${aktivita.nazov}` : ''}</h3><DetailAktivity a={aktivita} /></>}
+      {aktivita && <><h3>Absolvovaný tréning · {cas(aktivita.zaciatok)}{aktivita.nazov ? ` · ${aktivita.nazov}` : ''}</h3><DetailAktivity a={aktivita} />
+        <UpravaAktivity a={aktivita} zmenene={poZmeneAktivity} /></>}
       {!aktivita && !aktivna && j.stav !== 'VYNECHANA' && zIso(j.datum) <= new Date() && <p className="napoveda">Tréning je zaznamenaný – detail nájdete v histórii tréningov.</p>}
       {j.stav === 'VYNECHANA' && <p className="napoveda">Tréning bol vynechaný. Ak ste ho absolvovali, zaznamenajte ho v časti Tréningy.</p>}
       <Chyba chyba={chyba} />
+      <UpravaJednotky j={j} zmenene={zmenene} />
     </Modal>
   );
 }

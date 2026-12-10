@@ -428,3 +428,9 @@ input[type='checkbox'], input[type='radio'] { width: auto; accent-color: var(--o
 
 /* Odber plánu v kalendári */
 .ical-adresa input { flex: 1; min-width: 0; font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+
+/* úprava a mazanie tréningov v kalendári */
+.uprava-formular, .potvrdenie-zmazania { border-top: 1px solid var(--ciara); margin-top: 14px; padding-top: 10px; }
+.uprava-formular h3 { margin: 0 0 8px; font-size: 15px; }
+.potvrdenie-zmazania p { margin: 0 0 6px; }
+.kalendar-sprava { margin: 8px 0 0; }

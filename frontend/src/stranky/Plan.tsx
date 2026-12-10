@@ -161,6 +161,7 @@ export default function Plan() {
 
 const DRUHY_UPRAV: Record<DruhUpravy, string> = {
   INTENZITA: 'Intenzita', PRESUN_VYNECHANEHO: 'Presun vynechaného', PRESUN: 'Ručný presun', OBNOVA: 'Obnovenie',
+  UPRAVA: 'Ručná úprava', ZRUSENIE: 'Zrušenie',
 };
 
 /** Čo sa v pláne zmenilo, kedy a prečo – pružné prispôsobenie, presuny vynechaných tréningov aj ručné zmeny. */
