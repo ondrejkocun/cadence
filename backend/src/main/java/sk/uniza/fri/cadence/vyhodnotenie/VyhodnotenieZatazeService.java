@@ -19,6 +19,7 @@ import sk.uniza.fri.cadence.evidencia.VyhodnotenieAktivity;
 import sk.uniza.fri.cadence.evidencia.VysledokVyhodnotenia;
 import sk.uniza.fri.cadence.plan.PlanService;
 import sk.uniza.fri.cadence.plan.StavJednotky;
+import sk.uniza.fri.cadence.plan.DruhUpravy;
 import sk.uniza.fri.cadence.plan.TreningovaJednotka;
 import sk.uniza.fri.cadence.plan.TypJednotky;
 import sk.uniza.fri.cadence.profil.ProfilService;
@@ -41,8 +42,6 @@ public class VyhodnotenieZatazeService implements VyhodnotenieAktivity {
     static final double MAX_FAKTOR = 1.08;
     private static final Set<StavJednotky> VYRIESENE =
         EnumSet.of(StavJednotky.ABSOLVOVANA, StavJednotky.CIASTOCNE, StavJednotky.VYHODNOTENA, StavJednotky.VYNECHANA);
-    private static final Set<TypJednotky> NAROCNE =
-        EnumSet.of(TypJednotky.INTERVALY, TypJednotky.TEMPO, TypJednotky.SILA, TypJednotky.DLHA_JAZDA);
 
     private final StatistikaRepository statistiky;
     private final AktivitaRepository aktivity;
@@ -197,13 +196,36 @@ public class VyhodnotenieZatazeService implements VyhodnotenieAktivity {
         double forma = statistiky.findTopByCyklistaIdOrderByDatumDesc(cyklistaId).map(StatistikaVykonnosti::getForma).orElse(0.0);
         double faktor = faktorPrisposobenia(planovane, skutocne, forma);
 
+        String dovod = dovodPrisposobenia(planovane, skutocne, forma, faktor);
         int zmenene = 0;
         for (TreningovaJednotka j : plan.jednotky(cyklistaId, dnes.plusDays(1), dnes.plusDays(7))) {
+            double pred = j.getIntenzitaIF();
             if (j.getStav().jeAktivna() && j.prisposob(faktorJednotky(faktor, j.getTyp()))) {
                 zmenene++;
+                plan.zaznamenajUpravu(cyklistaId, j, DruhUpravy.INTENZITA, String.format(SK, "%s (%d. %d.): intenzita %.2f → %.2f",
+                    j.getPopis(), j.getDatum().getDayOfMonth(), j.getDatum().getMonthValue(), pred, j.getIntenzitaIF()), dovod);
             }
         }
         return zmenene;
+    }
+
+    private static final java.util.Locale SK = java.util.Locale.forLanguageTag("sk");
+
+    /** Zrozumiteľný dôvod úpravy do histórie. */
+    static String dovodPrisposobenia(double planovane7, double skutocne7, double formaTSB, double faktor) {
+        if (formaTSB < PRAH_UNAVY_TSB) {
+            return String.format(SK, "veľká únava – forma %.0f (pod %.0f)", formaTSB, PRAH_UNAVY_TSB);
+        }
+        String bilancia = planovane7 > 0
+            ? String.format(SK, "záťaž za 7 dní %.0f TSS oproti plánu %.0f (%+.0f %%)", skutocne7, planovane7, (skutocne7 / planovane7 - 1) * 100)
+            : String.format(SK, "záťaž za 7 dní %.0f TSS, bez plánovaných tréningov", skutocne7);
+        if (faktor < 1) {
+            return bilancia + " – tréningy sú ľahšie";
+        }
+        if (faktor > 1) {
+            return bilancia + String.format(SK, ", forma %+.0f – tréningy sú mierne náročnejšie", formaTSB);
+        }
+        return bilancia + " – v súlade s plánom, návrat k pôvodnej intenzite";
     }
 
     /**
@@ -240,7 +262,7 @@ public class VyhodnotenieZatazeService implements VyhodnotenieAktivity {
         if (typ == TypJednotky.PRETEKY || typ == TypJednotky.AKTIVACIA) {
             return 1.0;
         }
-        if (NAROCNE.contains(typ)) {
+        if (typ.jeNarocna()) {
             return faktor;
         }
         if (faktor > 1 && typ == TypJednotky.REGENERACIA) {

@@ -71,6 +71,11 @@ export interface Preteky {
   id: number; sezonaId: number; nazov: string; datum: string; disciplina: Disciplina; narocnost: number;
   priorita: Priorita; dlzkaKm: number | null; vysledok: Vysledok | null;
 }
+/** Záznam histórie úprav plánu (GET /plan/upravy). */
+export type DruhUpravy = 'INTENZITA' | 'PRESUN_VYNECHANEHO' | 'PRESUN' | 'OBNOVA';
+export interface UpravaPlanu {
+  id: number; vytvorena: string; jednotkaId: number | null; datumJednotky: string | null; druh: DruhUpravy; popis: string; dovod: string | null;
+}
 export interface Jednotka {
   id: number; datum: string; typ: TypJednotky; popis: string; planovaneTrvanieMin: number; intenzitaIF: number;
   planovanyTSS: number; povodnaIntenzitaIF: number | null; skutocnyTSS: number | null; stav: StavJednotky;

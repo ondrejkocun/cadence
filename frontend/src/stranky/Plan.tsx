@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { api, ApiChyba, type Plan as PlanDTO, type Preteky } from '../api';
+import { api, ApiChyba, type DruhUpravy, type Plan as PlanDTO, type Preteky, type UpravaPlanu } from '../api';
 import { Chyba, Hlavicka, Karta, Nacitavanie, StitokObdobia, StitokPriority, useNacitaj } from '../komponenty/spolocne';
 import { nacitajSezony } from '../komponenty/sezona';
 import { FARBY, StlpcovyGraf } from '../komponenty/Grafy';
-import { cislo, datum, datumKratko, denVTyzdni, iso, minuty, OBDOBIA, STAVY, TYPY, zIso } from '../format';
+import { cas, cislo, datum, datumKratko, denVTyzdni, iso, minuty, OBDOBIA, STAVY, TYPY, zIso } from '../format';
 
 /** UC08 Vytvorenie tréningového plánu, UC09 Potvrdenie, UC11 Prepočet. */
 export default function Plan() {
@@ -111,6 +111,8 @@ export default function Plan() {
             </div>
           </Karta>
 
+          <HistoriaUprav />
+
           <Karta nadpis="Tréningy po týždňoch">
             <div className="tyzdne">
               {p.tyzdne.map((t) => {
@@ -151,5 +153,39 @@ export default function Plan() {
         </>
       )}
     </>
+  );
+}
+
+const DRUHY_UPRAV: Record<DruhUpravy, string> = {
+  INTENZITA: 'Intenzita', PRESUN_VYNECHANEHO: 'Presun vynechaného', PRESUN: 'Ručný presun', OBNOVA: 'Obnovenie',
+};
+
+/** Čo sa v pláne zmenilo, kedy a prečo – pružné prispôsobenie, presuny vynechaných tréningov aj ručné zmeny. */
+function HistoriaUprav() {
+  const [dni, setDni] = useState(30);
+  const upravy = useNacitaj(() => api<UpravaPlanu[]>('/plan/upravy?dni=' + dni), [dni]);
+  return (
+    <Karta nadpis="História úprav plánu" akcia={
+      <select value={dni} onChange={(e) => setDni(Number(e.target.value))} aria-label="Obdobie histórie">
+        <option value={7}>7 dní</option><option value={30}>30 dní</option><option value={90}>90 dní</option>
+      </select>}>
+      {upravy.nacitava && !upravy.data ? <Nacitavanie /> : <Chyba chyba={upravy.chyba} />}
+      {upravy.data && (upravy.data.length === 0
+        ? <p className="prazdne">Plán sa za toto obdobie nemenil. Úpravy vznikajú po tréningoch (podľa záťaže a formy) a po vynechaní kľúčového tréningu.</p>
+        : (
+          <ul className="historia-uprav">
+            {upravy.data.map((u) => (
+              <li key={u.id}>
+                <span className={'stitok-upravy uprava-' + u.druh.toLowerCase()}>{DRUHY_UPRAV[u.druh]}</span>
+                <div>
+                  <div>{u.popis}</div>
+                  {u.dovod && <div className="napoveda">{u.dovod}</div>}
+                </div>
+                <span className="napoveda kedy">{datum(u.vytvorena)} {cas(u.vytvorena)}</span>
+              </li>
+            ))}
+          </ul>
+        ))}
+    </Karta>
   );
 }

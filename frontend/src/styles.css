@@ -395,3 +395,14 @@ input[type='checkbox'], input[type='radio'] { width: auto; accent-color: var(--o
 /* Doplnenie RPE pri synchronizovanom behu a posilňovni */
 .rpe-volba { display: block; margin: 4px 0 0 auto; padding: 1px 4px; font-size: 12px; border-radius: 6px; width: auto; background: var(--karta); color: var(--text); border: 1px solid var(--ciara-silna); }
 .rpe-volba.chyba-rpe { border-color: var(--oranzova); }
+
+/* História úprav plánu */
+.historia-uprav { list-style: none; margin: 0; padding: 0; }
+.historia-uprav li { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: start; padding: 10px 0; border-bottom: 1px solid var(--ciara); }
+.historia-uprav li:last-child { border-bottom: 0; }
+.historia-uprav .kedy { white-space: nowrap; }
+.stitok-upravy { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; background: var(--plocha); color: var(--text); }
+.uprava-intenzita { background: color-mix(in srgb, var(--fialova) 18%, transparent); }
+.uprava-presun_vynechaneho { background: color-mix(in srgb, var(--oranzova) 20%, transparent); }
+.uprava-presun, .uprava-obnova { background: color-mix(in srgb, var(--teal) 18%, transparent); }
+@media (max-width: 640px) { .historia-uprav li { grid-template-columns: 1fr; gap: 4px; } }

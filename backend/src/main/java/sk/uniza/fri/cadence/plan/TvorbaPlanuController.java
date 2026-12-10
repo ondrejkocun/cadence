@@ -71,6 +71,18 @@ public class TvorbaPlanuController {
         return JednotkaDTO.z(plan.obnov(JwtSluzba.cyklistaId(jwt), jednotkaId));
     }
 
+    /** História úprav plánu za posledné dni (predvolene 30). */
+    @GetMapping("/upravy")
+    public List<UpravaDTO> upravy(@AuthenticationPrincipal Jwt jwt, @RequestParam(defaultValue = "30") int dni) {
+        return plan.upravy(JwtSluzba.cyklistaId(jwt), Math.max(1, Math.min(365, dni))).stream()
+            .map(u -> new UpravaDTO(u.getId(), u.getVytvorena(), u.getJednotkaId(), u.getDatumJednotky(), u.getDruh(), u.getPopis(), u.getDovod()))
+            .toList();
+    }
+
+    public record UpravaDTO(Long id, LocalDateTime vytvorena, Long jednotkaId, LocalDate datumJednotky, DruhUpravy druh, String popis,
+                            String dovod) {
+    }
+
     public record NavrhDTO(@NotNull Long sezonaId) {
     }
 

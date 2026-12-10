@@ -31,6 +31,12 @@ public class PlanService {
     private final TreningovaJednotkaRepository jednotky;
     private final SezonaService sezony;
     private final ProfilService profil;
+    private UpravaPlanuRepository upravy;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setUpravy(UpravaPlanuRepository upravy) {
+        this.upravy = upravy;
+    }
 
     public PlanService(TreningovyPlanRepository plany, TreningovaJednotkaRepository jednotky, SezonaService sezony, ProfilService profil) {
         this.plany = plany;
@@ -128,13 +134,56 @@ public class PlanService {
         if (novyDatum.isBefore(LocalDate.now())) {
             throw new NeplatnaPoziadavkaException("Tréning nemožno presunúť do minulosti.");
         }
+        LocalDate povodny = j.getDatum();
         j.presun(novyDatum);
+        if (!povodny.equals(novyDatum)) {
+            zaznamenajUpravu(cyklistaId, j, DruhUpravy.PRESUN, j.getPopis() + ": presunuté z " + den(povodny) + " na " + den(novyDatum), null);
+        }
         return j;
+    }
+
+    /** Zápis do histórie úprav plánu. */
+    public void zaznamenajUpravu(Long cyklistaId, TreningovaJednotka j, DruhUpravy druh, String popis, String dovod) {
+        upravy.save(new UpravaPlanu(cyklistaId, j, druh, popis, dovod));
+    }
+
+    @Transactional(readOnly = true)
+    public List<UpravaPlanu> upravy(Long cyklistaId, int dni) {
+        return upravy.findByCyklistaIdAndVytvorenaGreaterThanEqualOrderByVytvorenaDescIdDesc(cyklistaId,
+            LocalDate.now().minusDays(dni).atStartOfDay());
+    }
+
+    /**
+     * Vynechaný náročný tréning sa presunie na najbližší vhodný deň namiesto ľahkej jednotky (pravidlá v PresunVynechaneho).
+     * @return jednotka, ktorá tréning prevzala
+     */
+    public Optional<TreningovaJednotka> presunVynechanu(Long cyklistaId, TreningovaJednotka vynechana, LocalDate dnes) {
+        List<TreningovaJednotka> okolie = jednotky.najdiVObdobi(cyklistaId, vynechana.getDatum().minusDays(1),
+            vynechana.getDatum().plusDays(PresunVynechaneho.DNI_DOPREDU + 3));
+        Optional<TreningovaJednotka> ciel = PresunVynechaneho.ciel(vynechana, okolie, dnes);
+        ciel.ifPresent(c -> {
+            String nahradena = c.getPopis();
+            int trvanie = PresunVynechaneho.trvanie(vynechana, c, profil.dostupnostPodlaDna(cyklistaId));
+            double intenzita = vynechana.getPovodnaIntenzitaIF() != null ? vynechana.getPovodnaIntenzitaIF() : vynechana.getIntenzitaIF();
+            c.nahrad(vynechana.getTyp(), vynechana.getPopis() + " (" + PresunVynechaneho.ZNACKA + den(vynechana.getDatum()) + ")",
+                trvanie, intenzita);
+            zaznamenajUpravu(cyklistaId, c, DruhUpravy.PRESUN_VYNECHANEHO,
+                vynechana.getPopis() + ": presunuté z " + den(vynechana.getDatum()) + " na " + den(c.getDatum()) + " namiesto „" + nahradena + "“",
+                "kľúčový tréning bol vynechaný – nahradil najbližší ľahký tréning s voľným dňom pred aj po ňom");
+        });
+        return ciel;
+    }
+
+    private static String den(LocalDate d) {
+        return d.getDayOfMonth() + ". " + d.getMonthValue() + ".";
     }
 
     public TreningovaJednotka obnov(Long cyklistaId, Long jednotkaId) {
         TreningovaJednotka j = vlastnaJednotka(cyklistaId, jednotkaId);
+        String pred = String.format(java.util.Locale.forLanguageTag("sk"), "%.2f", j.getIntenzitaIF());
         j.obnovPovodny();
+        zaznamenajUpravu(cyklistaId, j, DruhUpravy.OBNOVA, j.getPopis() + ": obnovená pôvodná intenzita " + pred + " → "
+            + String.format(java.util.Locale.forLanguageTag("sk"), "%.2f", j.getIntenzitaIF()), null);
         return j;
     }
 

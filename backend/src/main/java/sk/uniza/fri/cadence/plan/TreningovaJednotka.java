@@ -143,6 +143,18 @@ public class TreningovaJednotka {
         stav = StavJednotky.ZRUSENA;
     }
 
+    /** Ľahká jednotka ustúpi vynechanému náročnému tréningu (presun vynechaného) – prevezme jeho obsah. */
+    public void nahrad(TypJednotky novyTyp, String novyPopis, int trvanieMin, double intenzita) {
+        over(Set.of(StavJednotky.NAPLANOVANA, StavJednotky.UPRAVENA), "nahrad");
+        this.typ = novyTyp;
+        this.popis = novyPopis;
+        this.planovaneTrvanieMin = trvanieMin;
+        this.intenzitaIF = zaokruhli(intenzita, 2);
+        this.povodnaIntenzitaIF = null;
+        this.planovanyTSS = tss(trvanieMin, this.intenzitaIF);
+        this.stav = StavJednotky.NAPLANOVANA;
+    }
+
     public void presun(LocalDate novyDatum) {
         over(Set.of(StavJednotky.NAPLANOVANA, StavJednotky.UPRAVENA), "presun");
         this.datum = novyDatum;
