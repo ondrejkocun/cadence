@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import sk.uniza.fri.cadence.profil.Platforma;
+import sk.uniza.fri.cadence.profil.ProfilService;
 import sk.uniza.fri.cadence.profil.PrepojeniePlatformy;
 import sk.uniza.fri.cadence.profil.PrepojeniePlatformyRepository;
 
@@ -33,9 +34,14 @@ public class GarminWebhookController {
     private final String tajomstvo;
     private final PrepojeniePlatformyRepository prepojenia;
     private final ImportAktivit importAktivit;
+    private final ProfilService profil;
+    private final VyhodnotenieAktivity vyhodnotenie;
 
     public GarminWebhookController(@Value("${cadence.integracia.garmin.push-tajomstvo}") String tajomstvo,
-                                   PrepojeniePlatformyRepository prepojenia, ImportAktivit importAktivit) {
+                                   PrepojeniePlatformyRepository prepojenia, ImportAktivit importAktivit, ProfilService profil,
+                                   VyhodnotenieAktivity vyhodnotenie) {
+        this.profil = profil;
+        this.vyhodnotenie = vyhodnotenie;
         this.tajomstvo = tajomstvo;
         this.prepojenia = prepojenia;
         this.importAktivit = importAktivit;
@@ -70,6 +76,13 @@ public class GarminWebhookController {
             p.get(0).synchronizovane(LocalDateTime.now());
             LOG.info("Garmin push: cyklista {} – {} nových aktivít, {} duplicít.", p.get(0).getCyklistaId(), v.nove().size(), v.preskocene());
         });
+        // denné súhrny: pokojový tep (do profilu ide medián za 14 dní, ak ho cyklista neprepísal ručne)
+        GarminKlient.zPushPokojovyTep(telo).stream().collect(Collectors.groupingBy(GarminKlient.PrijatyTep::userId))
+            .forEach((userId, tepy) -> prepojenia.findByPlatformaAndExternyPouzivatelAndAktivneTrue(Platforma.GARMIN, userId).stream()
+                .findFirst().ifPresent(p -> {
+                    tepy.forEach(t -> profil.zaznamenajPokojovyTep(p.getCyklistaId(), t.tep().datum(), t.tep().tep()));
+                    vyhodnotenie.aktualizujOdhadVykonnosti(p.getCyklistaId());
+                }));
         return ResponseEntity.ok().build();
     }
 }

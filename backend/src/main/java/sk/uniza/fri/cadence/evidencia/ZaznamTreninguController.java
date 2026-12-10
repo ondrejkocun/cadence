@@ -7,9 +7,7 @@ import jakarta.validation.constraints.NotNull;
 import java.io.IOException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
@@ -29,14 +27,11 @@ import org.springframework.web.multipart.MultipartFile;
 import sk.uniza.fri.cadence.plan.PlanService;
 import sk.uniza.fri.cadence.plan.TreningovaJednotka;
 import sk.uniza.fri.cadence.profil.Platforma;
-import sk.uniza.fri.cadence.profil.PrepojeniePlatformy;
-import sk.uniza.fri.cadence.profil.PrepojeniePlatformyRepository;
 import sk.uniza.fri.cadence.spolocne.ExternaPlatformaException;
 import sk.uniza.fri.cadence.spolocne.JwtSluzba;
 import sk.uniza.fri.cadence.spolocne.KonfliktException;
 import sk.uniza.fri.cadence.spolocne.NenajdeneException;
 import sk.uniza.fri.cadence.spolocne.NeplatnaPoziadavkaException;
-import sk.uniza.fri.cadence.spolocne.TokenSifrovanie;
 
 /**
  * Riadiaci objekt «control» realizácie UC11 – UC14 (sekvenčný diagram SD2): výber spôsobu záznamu,
@@ -49,27 +44,22 @@ public class ZaznamTreninguController {
 
     private final AktivitaRepository aktivity;
     private final List<ParserSuboru> parsery;
-    private final Map<Platforma, ExternaPlatformaKlient> klienti;
     private final VyhodnotenieAktivity vyhodnotenie;
     private final PlanService plan;
-    private final PrepojeniePlatformyRepository prepojenia;
-    private final TokenSifrovanie sifrovanie;
     private final UloziskoSuborov ulozisko;
+    private final SynchronizaciaPlatformy synchronizacia;
     private final ImportAktivit importAktivit;
 
-    public ZaznamTreninguController(AktivitaRepository aktivity, List<ParserSuboru> parsery,
-                                    Map<Platforma, ExternaPlatformaKlient> klienti, VyhodnotenieAktivity vyhodnotenie,
-                                    PlanService plan, PrepojeniePlatformyRepository prepojenia, TokenSifrovanie sifrovanie,
-                                    UloziskoSuborov ulozisko, ImportAktivit importAktivit) {
+    public ZaznamTreninguController(AktivitaRepository aktivity, List<ParserSuboru> parsery, VyhodnotenieAktivity vyhodnotenie,
+                                    PlanService plan, UloziskoSuborov ulozisko, SynchronizaciaPlatformy synchronizacia,
+                                    ImportAktivit importAktivit) {
+        this.importAktivit = importAktivit;
         this.aktivity = aktivity;
         this.parsery = parsery;
-        this.klienti = klienti;
         this.vyhodnotenie = vyhodnotenie;
         this.plan = plan;
-        this.prepojenia = prepojenia;
-        this.sifrovanie = sifrovanie;
         this.ulozisko = ulozisko;
-        this.importAktivit = importAktivit;
+        this.synchronizacia = synchronizacia;
     }
 
     /** UC12 – manuálny záznam: vráti údaje na kontrolu s odhadom TSS a navrhnutou jednotkou. */
@@ -120,33 +110,13 @@ public class ZaznamTreninguController {
         return new ZaznamDTO(AktivitaDTO.z(a), v);
     }
 
-    /**
-     * UC14 – synchronizácia s externou platformou; nové aktivity sa uložia a vyhodnotia hneď.
-     * Obnovený token sa uloží aj vtedy, keď sťahovanie zlyhá (Strava pri obnove vydáva nový obnovovací token).
-     */
+    /** UC14 – synchronizácia s externou platformou; nové aktivity sa uložia a vyhodnotia hneď. */
     @PostMapping("/synchronizacia/{platforma}")
     @Transactional(noRollbackFor = {NeplatnaPoziadavkaException.class, ExternaPlatformaException.class})
     public SynchronizaciaDTO synchronizuj(@AuthenticationPrincipal Jwt jwt, @PathVariable Platforma platforma) {
-        Long cyklistaId = JwtSluzba.cyklistaId(jwt);
-        ExternaPlatformaKlient klient = klienti.get(platforma);
-        PrepojeniePlatformy p = prepojenia.findByCyklistaIdAndPlatforma(cyklistaId, platforma)
-            .filter(PrepojeniePlatformy::isAktivne)
-            .orElseThrow(() -> new NeplatnaPoziadavkaException("Najprv prepojte účet " + platforma + " v profile."));
-        if (klient == null) {
-            throw new NeplatnaPoziadavkaException("Platforma " + platforma + " nie je na serveri nakonfigurovaná.");
-        }
-        if (klient.rezim() == ExternaPlatformaKlient.Rezim.PUSH) {
-            return new SynchronizaciaDTO(platforma, List.of(), 0, false);
-        }
-        OAuthToken token = klient.obnov(sifrovanie.desifruj(p.getRefreshTokenEnc()));
-        p.obnovTokeny(sifrovanie.zasifruj(token.accessToken()), sifrovanie.zasifruj(token.refreshToken()));
-        prepojenia.saveAndFlush(p);
-        LocalDateTime od = p.getSynchronizovane() != null ? p.getSynchronizovane().minusDays(2) : LocalDateTime.now().minusDays(90);
-
-        ImportAktivit.Vysledok v = importAktivit.importuj(cyklistaId, klient.stiahniAktivity(token, od));
-        p.synchronizovane(LocalDateTime.now());
-        return new SynchronizaciaDTO(platforma, v.nove().stream().map(i -> new ZaznamDTO(AktivitaDTO.z(i.aktivita()), i.vyhodnotenie())).toList(),
-            v.preskocene(), klient.jeDemo());
+        SynchronizaciaPlatformy.Vysledok v = synchronizacia.synchronizuj(JwtSluzba.cyklistaId(jwt), platforma);
+        return new SynchronizaciaDTO(platforma, v.importu().nove().stream()
+            .map(i -> new ZaznamDTO(AktivitaDTO.z(i.aktivita()), i.vyhodnotenie())).toList(), v.importu().preskocene(), v.demo());
     }
 
     /** Doplnenie subjektívnej námahy RPE k uloženej aktivite (najmä synchronizovaná posilňovňa a beh) – TSS sa prepočíta. */

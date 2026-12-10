@@ -26,6 +26,12 @@ public class ProfilService {
     private final PrepojeniePlatformyRepository prepojenia;
     private final PasswordEncoder hesla;
     private final ApplicationEventPublisher udalosti;
+    private DennyPokojovyTepRepository pokojoveTepy;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setPokojoveTepy(DennyPokojovyTepRepository pokojoveTepy) {
+        this.pokojoveTepy = pokojoveTepy;
+    }
 
     public ProfilService(CyklistaRepository cyklisti, VykonnostnyProfilRepository profily, TreningovyCielRepository ciele,
                          CasovaDostupnostRepository dostupnost, PrepojeniePlatformyRepository prepojenia, PasswordEncoder hesla,
@@ -91,6 +97,12 @@ public class ProfilService {
         return p;
     }
 
+    /** Denný pokojový tep z platformy (Garmin); opakovaný súhrn toho istého dňa hodnotu prepíše. */
+    public void zaznamenajPokojovyTep(Long cyklistaId, LocalDate datum, int tep) {
+        pokojoveTepy.findByCyklistaIdAndDatum(cyklistaId, datum)
+            .ifPresentOrElse(d -> d.setTep(tep), () -> pokojoveTepy.save(new DennyPokojovyTep(cyklistaId, datum, tep)));
+    }
+
     public List<CasovaDostupnost> nastavDostupnost(Long cyklistaId, Map<Integer, Integer> minutyPodlaDna) {
         dostupnost.zmazVsetky(cyklistaId);
         dostupnost.flush();
@@ -130,7 +142,7 @@ public class ProfilService {
         VykonnostnyProfil p = profily.findByCyklistaId(cyklistaId).orElse(new VykonnostnyProfil(cyklistaId));
         return new ProfilDTO(c.getId(), c.getMeno(), c.getPriezvisko(), c.getEmail(), c.getDatumNarodenia(), c.getHmotnostKg(),
             new ProfilDTO.Vykonnost(p.getFtpW(), p.getMaxTep(), p.getPokojovyTep(), p.getAktualizovany(), p.vypocitajZony(),
-                p.isFtpAutomaticky(), p.isMaxTepAutomaticky(), p.getPrahovyTep(), p.isPrahovyTepAutomaticky(), p.odhadPrahovehoTepu()),
+                p.isFtpAutomaticky(), p.isMaxTepAutomaticky(), p.getPrahovyTep(), p.isPrahovyTepAutomaticky(), p.odhadPrahovehoTepu(), p.isPokojovyTepAutomaticky()),
             dostupnost.findByCyklistaIdOrderByDenVTyzdni(cyklistaId).stream()
                 .map(d -> new ProfilDTO.Dostupnost(d.getDenVTyzdni(), d.getMinuty())).toList(),
             ciele.findByCyklistaIdOrderByTerminAsc(cyklistaId).stream()
@@ -143,7 +155,8 @@ public class ProfilService {
                             Vykonnost vykonnost, List<Dostupnost> dostupnost, List<Ciel> ciele, List<Prepojenie> prepojenia) {
         public record Vykonnost(Integer ftpW, Integer maxTep, Integer pokojovyTep, LocalDateTime aktualizovany,
                                 List<VykonnostnyProfil.Zona> zony, boolean ftpAutomaticky, boolean maxTepAutomaticky,
-                                Integer prahovyTep, boolean prahovyTepAutomaticky, Integer pouzityPrahovyTep) {
+                                Integer prahovyTep, boolean prahovyTepAutomaticky, Integer pouzityPrahovyTep,
+                                boolean pokojovyTepAutomaticky) {
         }
 
         public record Dostupnost(Integer den, Integer minuty) {

@@ -48,4 +48,9 @@ public interface ExternaPlatformaKlient {
     }
 
     List<UdajeAktivity> stiahniAktivity(OAuthToken token, LocalDateTime od);
+
+    /** Denné hodnoty pokojového tepu od daného času (len platformy s dennými súhrnmi – Garmin). */
+    default List<DennyTep> stiahniPokojovyTep(OAuthToken token, LocalDateTime od) {
+        return List.of();
+    }
 }

@@ -100,7 +100,7 @@ function Vykonnost({ p, ulozene }: { p: ProfilDTO; ulozene: () => void }) {
         <div className="riadok">
           <label><span>FTP (W) {v.ftpAutomaticky && <span className="stav stav-upravena">z tréningov</span>}</span><input type="number" min={50} max={600} value={u.ftpW} onChange={(e) => setU({ ...u, ftpW: e.target.value })} /></label>
           <label><span>Max. tep {v.maxTepAutomaticky && <span className="stav stav-upravena">z tréningov</span>}</span><input type="number" min={100} max={230} value={u.maxTep} onChange={(e) => setU({ ...u, maxTep: e.target.value })} /></label>
-          <label>Pokojový tep<input type="number" min={30} max={100} value={u.pokojovyTep} onChange={(e) => setU({ ...u, pokojovyTep: e.target.value })} /></label>
+          <label><span>Pokojový tep {v.pokojovyTepAutomaticky && <span className="stav stav-upravena">z Garminu</span>}</span><input type="number" min={30} max={100} value={u.pokojovyTep} onChange={(e) => setU({ ...u, pokojovyTep: e.target.value })} /></label>
           <label><span>Prahový tep {v.prahovyTepAutomaticky && <span className="stav stav-upravena">z tréningov</span>}</span>
             <input type="number" min={80} max={220} value={u.prahovyTep} placeholder={v.pouzityPrahovyTep ? '≈ ' + v.pouzityPrahovyTep : ''}
               onChange={(e) => setU({ ...u, prahovyTep: e.target.value })} /></label>
@@ -128,17 +128,18 @@ function Vykonnost({ p, ulozene }: { p: ProfilDTO; ulozene: () => void }) {
 /** Odhad FTP a max. tepu zo zaznamenaných a synchronizovaných tréningov; použitie je na cyklistovi, hodnoty ostávajú upraviteľné. */
 function OdhadZTreningov({ p, zmenene }: { p: ProfilDTO; zmenene: () => void }) {
   const v = p.vykonnost;
-  const odhad = useNacitaj(() => api<OdhadVykonnosti>('/profil/odhad'), [v.ftpW, v.maxTep, v.prahovyTep, v.ftpAutomaticky, v.maxTepAutomaticky, v.prahovyTepAutomaticky]);
+  const odhad = useNacitaj(() => api<OdhadVykonnosti>('/profil/odhad'), [v.ftpW, v.maxTep, v.prahovyTep, v.pokojovyTep, v.ftpAutomaticky, v.maxTepAutomaticky, v.prahovyTepAutomaticky, v.pokojovyTepAutomaticky]);
   const [chyba, setChyba] = useState<ApiChyba | null>(null);
   const o = odhad.data;
   if (!o) return null;
-  async function pouzi(ftp: boolean, maxTep: boolean, prahovyTep = false) {
+  async function pouzi(ftp: boolean, maxTep: boolean, prahovyTep = false, pokojovyTep = false) {
     setChyba(null);
-    try { await api('/profil/odhad', { body: { ftp, maxTep, prahovyTep } }); zmenene(); } catch (e) { setChyba(e as ApiChyba); }
+    try { await api('/profil/odhad', { body: { ftp, maxTep, prahovyTep, pokojovyTep } }); zmenene(); } catch (e) { setChyba(e as ApiChyba); }
   }
   const ftpInak = o.ftpW !== null && (!v.ftpAutomaticky || o.ftpW !== v.ftpW);
   const tepInak = o.maxTep !== null && (!v.maxTepAutomaticky || o.maxTep !== v.maxTep);
   const prahInak = o.prahovyTep !== null && (!v.prahovyTepAutomaticky || o.prahovyTep !== v.prahovyTep);
+  const pokojInak = o.pokojovyTep !== null && (!v.pokojovyTepAutomaticky || o.pokojovyTep !== v.pokojovyTep);
   return (
     <div className="hlasenie info">
       <strong>Odhad z vašich tréningov</strong>
@@ -168,11 +169,19 @@ function OdhadZTreningov({ p, zmenene }: { p: ProfilDTO; zmenene: () => void }) 
             <td className="cislo">{v.prahovyTepAutomaticky && o.prahovyTep === v.prahovyTep ? <span className="napoveda">používa sa</span>
               : prahInak && <button className="tlacidlo male" onClick={() => pouzi(false, false, true)}>Použiť</button>}</td>
           </tr>
+          <tr>
+            <th>Pokojový tep</th>
+            <td>{o.pokojovyTep !== null
+              ? <><b>{o.pokojovyTep}</b> <span className="napoveda">medián denných hodnôt z Garmin Connect za 14 dní ({o.pokojovyTepDni} dní)</span></>
+              : <span className="napoveda">z tréningov sa určiť nedá – prepojte Garmin Connect alebo ho zmerajte ráno po prebudení</span>}</td>
+            <td className="cislo">{v.pokojovyTepAutomaticky && o.pokojovyTep === v.pokojovyTep ? <span className="napoveda">používa sa</span>
+              : pokojInak && <button className="tlacidlo male" onClick={() => pouzi(false, false, false, true)}>Použiť</button>}</td>
+          </tr>
         </tbody>
       </table>
       <p className="napoveda">
         Hodnoty označené „z tréningov“ sa po každej synchronizácii aktualizujú samé. Keď hodnotu prepíšete vo formulári, ostane
-        vaša, kým znova nezvolíte Použiť. Pokojový tep sa z tréningov určiť nedá – zmerajte ho ráno po prebudení.
+        vaša, kým znova nezvolíte Použiť. Pokojový tep prichádza z denných súhrnov Garmin Connect alebo ho zmerajte ráno po prebudení.
         Po zmene profilu sa prepočíta záťaž (TSS) tréningov aj kondícia.
       </p>
       <Chyba chyba={chyba} />

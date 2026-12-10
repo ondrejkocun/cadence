@@ -35,6 +35,8 @@ public class VykonnostnyProfil {
     private Integer prahovyTep;
     @Column(name = "prahovy_tep_automaticky")
     private boolean prahovyTepAutomaticky;
+    @Column(name = "pokojovy_tep_automaticky")
+    private boolean pokojovyTepAutomaticky;
 
     protected VykonnostnyProfil() {
     }
@@ -60,31 +62,37 @@ public class VykonnostnyProfil {
         if (!java.util.Objects.equals(this.maxTep, maxTep)) {
             maxTepAutomaticky = false;
         }
+        if (!java.util.Objects.equals(this.pokojovyTep, pokojovyTep)) {
+            pokojovyTepAutomaticky = false;
+        }
         this.ftpW = ftpW;
         this.maxTep = maxTep;
         this.pokojovyTep = pokojovyTep;
         this.aktualizovany = LocalDateTime.now();
     }
 
-    /** Hodnoty odhadnuté z tréningov; null ponechá pôvodnú hodnotu. */
-    public void nastavOdhad(Integer ftpOdhad, boolean ftpAuto, Integer maxTepOdhad, boolean maxTepAuto) {
-        nastavOdhad(ftpOdhad, ftpAuto, maxTepOdhad, maxTepAuto, null, prahovyTepAutomaticky);
-    }
-
-    public void nastavOdhad(Integer ftpOdhad, boolean ftpAuto, Integer maxTepOdhad, boolean maxTepAuto, Integer prahOdhad, boolean prahAuto) {
-        if (prahOdhad != null) {
-            this.prahovyTep = prahOdhad;
-        }
-        this.prahovyTepAutomaticky = prahAuto;
+    /**
+     * Prevzatie hodnôt odhadnutých z tréningov: každá zadaná (nie null) hodnota sa nastaví a označí ako automatická,
+     * t. j. ďalej sa bude aktualizovať po importe; null ponechá pôvodnú hodnotu aj jej označenie.
+     */
+    public void prevezmiOdhad(Integer ftpOdhad, Integer maxTepOdhad, Integer prahOdhad, Integer pokojOdhad) {
         if (ftpOdhad != null) {
-            this.ftpW = ftpOdhad;
+            ftpW = ftpOdhad;
+            ftpAutomaticky = true;
         }
         if (maxTepOdhad != null) {
-            this.maxTep = maxTepOdhad;
+            maxTep = maxTepOdhad;
+            maxTepAutomaticky = true;
         }
-        this.ftpAutomaticky = ftpAuto;
-        this.maxTepAutomaticky = maxTepAuto;
-        this.aktualizovany = LocalDateTime.now();
+        if (prahOdhad != null) {
+            prahovyTep = prahOdhad;
+            prahovyTepAutomaticky = true;
+        }
+        if (pokojOdhad != null) {
+            pokojovyTep = pokojOdhad;
+            pokojovyTepAutomaticky = true;
+        }
+        aktualizovany = LocalDateTime.now();
     }
 
     /** Výkonové zóny podľa Coggana (percentá FTP). */
@@ -123,4 +131,5 @@ public class VykonnostnyProfil {
     public boolean isMaxTepAutomaticky() { return maxTepAutomaticky; }
     public Integer getPrahovyTep() { return prahovyTep; }
     public boolean isPrahovyTepAutomaticky() { return prahovyTepAutomaticky; }
+    public boolean isPokojovyTepAutomaticky() { return pokojovyTepAutomaticky; }
 }

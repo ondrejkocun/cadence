@@ -36,6 +36,10 @@ public class GarminKlient implements ExternaPlatformaKlient {
     }
 
     /** Aktivita prijatá cez webhook spolu s id používateľa Garmin, ktorému patrí. */
+    /** Pokojový tep z denného súhrnu (dailies) prijatého cez webhook. */
+    public record PrijatyTep(String userId, DennyTep tep) {
+    }
+
     public record PrijataAktivita(String userId, UdajeAktivity udaje) {
     }
 
@@ -125,6 +129,58 @@ public class GarminKlient implements ExternaPlatformaKlient {
             }
         }
         return vysledok;
+    }
+
+    /** Režim Enterprise (ping/pull): denné súhrny (dailies) s pokojovým tepom po 24-hodinových oknách. */
+    @Override
+    public List<DennyTep> stiahniPokojovyTep(OAuthToken token, LocalDateTime od) {
+        if (n.push()) {
+            return List.of(); // denné súhrny prichádzajú cez webhook
+        }
+        List<DennyTep> vysledok = new ArrayList<>();
+        long teraz = Instant.now().getEpochSecond();
+        for (long okno = od.atZone(Cas.ZONA).toEpochSecond(); okno < teraz; okno += 86_400) {
+            long zaciatokOkna = okno;
+            long koniecOkna = Math.min(okno + 86_400, teraz);
+            List<Map<String, Object>> zoznam = volaj("Garmin", () -> http.get()
+                .uri(u -> u.path("/wellness-api/rest/dailies")
+                    .queryParam("uploadStartTimeInSeconds", zaciatokOkna).queryParam("uploadEndTimeInSeconds", koniecOkna).build())
+                .header("Authorization", "Bearer " + token.accessToken()).retrieve().body(ZOZNAM));
+            if (zoznam != null) {
+                zoznam.stream().map(GarminKlient::pokojovyTep).filter(t -> t != null).forEach(vysledok::add);
+            }
+        }
+        return vysledok;
+    }
+
+    /** Denné súhrny z notifikácie push (pole dailies) – pokojový tep podľa používateľa. */
+    @SuppressWarnings("unchecked")
+    public static List<PrijatyTep> zPushPokojovyTep(Map<String, Object> telo) {
+        List<PrijatyTep> vysledok = new ArrayList<>();
+        if (telo.get("dailies") instanceof List<?> zoznam) {
+            for (Object o : zoznam) {
+                if (o instanceof Map<?, ?> m && m.get("userId") != null) {
+                    DennyTep t = pokojovyTep((Map<String, Object>) m);
+                    if (t != null) {
+                        vysledok.add(new PrijatyTep(String.valueOf(m.get("userId")), t));
+                    }
+                }
+            }
+        }
+        return vysledok;
+    }
+
+    /** Denný súhrn → pokojový tep dňa; null, ak súhrn nemá dátum alebo platný pokojový tep. */
+    static DennyTep pokojovyTep(Map<String, Object> suhrn) {
+        if (!(suhrn.get("calendarDate") instanceof String den) || !(suhrn.get("restingHeartRateInBeatsPerMinute") instanceof Number t)
+            || !DennyTep.platny(t.intValue())) {
+            return null;
+        }
+        try {
+            return new DennyTep(java.time.LocalDate.parse(den), t.intValue());
+        } catch (java.time.format.DateTimeParseException e) {
+            return null;
+        }
     }
 
     /**

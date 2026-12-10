@@ -206,6 +206,18 @@ class CelyTokIntegracnyTest {
             .andExpect(jsonPath("$.vykonnost.maxTepAutomaticky").value(true))
             .andExpect(jsonPath("$.vykonnost.prahovyTepAutomaticky").value(true));
         volaj(get("/api/profil/odhad"), null).andExpect(status().isOk()).andExpect(jsonPath("$.najlepsich20MinW").value(260));
+
+        // denné súhrny Garminu: pokojový tep = medián posledných dní (54 je jednorazový výkyv)
+        java.util.List<Map<String, Object>> dni = new java.util.ArrayList<>();
+        int[] hodnoty = {49, 50, 54};
+        for (int i = 0; i < hodnoty.length; i++) {
+            dni.add(Map.of("userId", "g-odhad", "summaryId", "den-" + i, "calendarDate", LocalDate.now().minusDays(i).toString(),
+                "restingHeartRateInBeatsPerMinute", hodnoty[i]));
+        }
+        mvc.perform(post("/api/garmin/push/tajny-kluc-webhooku").contentType(MediaType.APPLICATION_JSON)
+            .content(json.writeValueAsString(Map.of("dailies", dni)))).andExpect(status().isOk());
+        volaj(get("/api/profil"), null).andExpect(jsonPath("$.vykonnost.pokojovyTep").value(50))
+            .andExpect(jsonPath("$.vykonnost.pokojovyTepAutomaticky").value(true));
         // záťaž sa prepočítala podľa nového FTP: 25 min pri IF 260/247 ≈ 46 TSS
         volaj(get("/api/aktivity?od=" + LocalDate.now().minusDays(5) + "&do=" + LocalDate.now()), null)
             .andExpect(jsonPath("$[0].tss").value(46.2));
@@ -214,7 +226,8 @@ class CelyTokIntegracnyTest {
         volaj(put("/api/profil/vykonnost"), Map.of("ftpW", 230, "maxTep", 174, "pokojovyTep", 50)).andExpect(status().isOk())
             .andExpect(jsonPath("$.vykonnost.ftpW").value(230))
             .andExpect(jsonPath("$.vykonnost.ftpAutomaticky").value(false))
-            .andExpect(jsonPath("$.vykonnost.maxTepAutomaticky").value(true));
+            .andExpect(jsonPath("$.vykonnost.maxTepAutomaticky").value(true))
+            .andExpect(jsonPath("$.vykonnost.pokojovyTepAutomaticky").value(true));
         // späť na odhad
         volaj(post("/api/profil/odhad"), Map.of("ftp", true, "maxTep", false)).andExpect(status().isOk())
             .andExpect(jsonPath("$.vykonnost.ftpW").value(247))

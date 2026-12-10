@@ -28,15 +28,15 @@ public class OdhadVykonnostiController {
         return odhad.odhad(JwtSluzba.cyklistaId(jwt));
     }
 
-    /** Telo {ftp, maxTep, prahovyTep: true/false} – ktoré hodnoty prevziať z odhadu a ďalej aktualizovať automaticky. */
+    /** Telo {ftp, maxTep, prahovyTep, pokojovyTep: true/false} – ktoré hodnoty prevziať z odhadu a ďalej aktualizovať automaticky. */
     @PostMapping
     public ProfilService.ProfilDTO pouzi(@AuthenticationPrincipal Jwt jwt, @RequestBody PouzitieDTO d) {
         Long id = JwtSluzba.cyklistaId(jwt);
         odhad.pouziOdhad(id, new OdhadVykonnosti.Volba(Boolean.TRUE.equals(d.ftp()), Boolean.TRUE.equals(d.maxTep()),
-            Boolean.TRUE.equals(d.prahovyTep())));
+            Boolean.TRUE.equals(d.prahovyTep()), Boolean.TRUE.equals(d.pokojovyTep())));
         return profil.profil(id);
     }
 
-    public record PouzitieDTO(Boolean ftp, Boolean maxTep, Boolean prahovyTep) {
+    public record PouzitieDTO(Boolean ftp, Boolean maxTep, Boolean prahovyTep, Boolean pokojovyTep) {
     }
 }

@@ -92,4 +92,16 @@ public class GarminKlientTest {
         assertThat(u.normalizovanyVykon()).isEqualTo(220);
         assertThat(u.priemernyTep()).isEqualTo(150);
     }
+
+    @Test
+    void pokojovyTepZDennychSuhrnov() {
+        Map<String, Object> telo = Map.of("dailies", List.of(
+            Map.of("userId", "g1", "summaryId", "d1", "calendarDate", "2026-12-08", "restingHeartRateInBeatsPerMinute", 48),
+            Map.of("userId", "g1", "summaryId", "d2", "calendarDate", "2026-12-09"), // bez pokojového tepu
+            Map.of("userId", "g2", "summaryId", "d3", "calendarDate", "2026-12-09", "restingHeartRateInBeatsPerMinute", 300)));
+        List<GarminKlient.PrijatyTep> tepy = GarminKlient.zPushPokojovyTep(telo);
+        assertThat(tepy).hasSize(1);
+        assertThat(tepy.get(0).userId()).isEqualTo("g1");
+        assertThat(tepy.get(0).tep()).isEqualTo(new DennyTep(java.time.LocalDate.of(2026, 12, 8), 48));
+    }
 }
