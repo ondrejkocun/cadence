@@ -1,0 +1,144 @@
+import { useState } from 'react';
+import { cislo, datumKratko, zIso } from '../format';
+
+/** Farby grafov sú CSS premenné, aby sa prispôsobili svetlému aj tmavému režimu (styles.css). V SVG ich preto treba dávať cez style, nie atribúty. */
+export const FARBY = { ctl: 'var(--graf-ctl)', atl: 'var(--graf-atl)', tsb: 'var(--graf-tsb)', plan: 'var(--graf-plan)', skutocnost: 'var(--graf-skutocnost)' };
+
+type Bod = { datum: string; ctl: number; atl: number; tsb: number };
+
+/** Graf kondície (CTL), únavy (ATL) a formy (TSB) – vlastné SVG bez knižníc. */
+export function GrafFormy({ data, vyska = 260, preteky = [] }: { data: Bod[]; vyska?: number; preteky?: { datum: string; nazov: string }[] }) {
+  const [hover, setHover] = useState<number | null>(null);
+  if (data.length < 2) return <p className="prazdne">Zatiaľ nie je dosť údajov na graf.</p>;
+  const sirka = 760;
+  const okraj = { l: 36, r: 12, t: 12, b: 26 };
+  const vnutroS = sirka - okraj.l - okraj.r;
+  const vnutroV = vyska - okraj.t - okraj.b;
+  const hodnoty = data.flatMap((d) => [d.ctl, d.atl, d.tsb]);
+  const max = Math.ceil(Math.max(...hodnoty, 10) / 10) * 10;
+  const min = Math.floor(Math.min(...hodnoty, 0) / 10) * 10;
+  const x = (i: number) => okraj.l + (i / (data.length - 1)) * vnutroS;
+  const y = (v: number) => okraj.t + ((max - v) / (max - min)) * vnutroV;
+  const ciara = (k: 'ctl' | 'atl' | 'tsb') => data.map((d, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(d[k]).toFixed(1)}`).join('');
+  const mriezka: number[] = [];
+  const krok = (max - min) / 10 > 6 ? 20 : 10;
+  for (let v = min; v <= max; v += krok) mriezka.push(v);
+  const mesiace = data.map((d, i) => ({ d, i })).filter(({ d }) => zIso(d.datum).getDate() === 1);
+  const od = zIso(data[0].datum).getTime();
+  const den = 86400000;
+  const h = hover !== null ? data[hover] : null;
+
+  return (
+    <div className="graf">
+      <svg viewBox={`0 0 ${sirka} ${vyska}`} onMouseLeave={() => setHover(null)}
+        onMouseMove={(e) => {
+          const r = (e.currentTarget as SVGSVGElement).getBoundingClientRect();
+          const px = ((e.clientX - r.left) / r.width) * sirka;
+          const i = Math.round(((px - okraj.l) / vnutroS) * (data.length - 1));
+          setHover(i >= 0 && i < data.length ? i : null);
+        }}>
+        {mriezka.map((v) => (
+          <g key={v}>
+            <line x1={okraj.l} x2={sirka - okraj.r} y1={y(v)} y2={y(v)} className={v === 0 ? 'os-nula' : 'mriezka'} />
+            <text x={okraj.l - 6} y={y(v) + 4} className="popis-osi" textAnchor="end">{v}</text>
+          </g>
+        ))}
+        {mesiace.map(({ d, i }) => (
+          <text key={d.datum} x={x(i)} y={vyska - 8} className="popis-osi" textAnchor="middle">{datumKratko(d.datum)}</text>
+        ))}
+        {preteky.map((p) => {
+          const i = (zIso(p.datum).getTime() - od) / den;
+          if (i < 0 || i > data.length - 1) return null;
+          return (
+            <g key={p.datum + p.nazov}>
+              <line x1={x(i)} x2={x(i)} y1={okraj.t} y2={vyska - okraj.b} className="ciara-pretekov" />
+              <title>{p.nazov}</title>
+            </g>
+          );
+        })}
+        <path d={`${ciara('tsb')}L${x(data.length - 1)},${y(0)}L${x(0)},${y(0)}Z`} style={{ fill: FARBY.tsb }} opacity={0.12} />
+        <path d={ciara('tsb')} style={{ stroke: FARBY.tsb }} strokeWidth={1.5} fill="none" />
+        <path d={ciara('atl')} style={{ stroke: FARBY.atl }} strokeWidth={2} fill="none" />
+        <path d={ciara('ctl')} style={{ stroke: FARBY.ctl }} strokeWidth={3} fill="none" />
+        {h && hover !== null && (
+          <g>
+            <line x1={x(hover)} x2={x(hover)} y1={okraj.t} y2={vyska - okraj.b} style={{ stroke: 'var(--text)' }} opacity={0.3} />
+            {(['ctl', 'atl', 'tsb'] as const).map((k) => (
+              <circle key={k} cx={x(hover)} cy={y(h[k])} r={4} style={{ fill: FARBY[k], stroke: 'var(--karta)' }} strokeWidth={1.5} />
+            ))}
+          </g>
+        )}
+      </svg>
+      <div className="legenda">
+        {h ? (
+          <>
+            <strong>{datumKratko(h.datum)}</strong>
+            <span style={{ color: FARBY.ctl }}>Kondícia CTL {cislo(h.ctl, 1)}</span>
+            <span style={{ color: FARBY.atl }}>Únava ATL {cislo(h.atl, 1)}</span>
+            <span style={{ color: FARBY.tsb }}>Forma TSB {cislo(h.tsb, 1)}</span>
+          </>
+        ) : (
+          <>
+            <span><i style={{ background: FARBY.ctl }} /> Kondícia (CTL)</span>
+            <span><i style={{ background: FARBY.atl }} /> Únava (ATL)</span>
+            <span><i style={{ background: FARBY.tsb }} /> Forma (TSB)</span>
+            {preteky.length > 0 && <span><i className="ciarkovana" /> Preteky</span>}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Stĺpcový graf – plán vs. skutočnosť alebo jedna rada hodnôt. */
+export function StlpcovyGraf({ polozky, vyska = 180, jednotka = '' }: {
+  polozky: { popis: string; hodnota: number; plan?: number; farba?: string; titulok?: string }[]; vyska?: number; jednotka?: string;
+}) {
+  const max = Math.max(1, ...polozky.flatMap((p) => [p.hodnota, p.plan ?? 0]));
+  const sirka = 760;
+  const okrajB = 22;
+  const s = sirka / polozky.length;
+  const v = (h: number) => (h / max) * (vyska - okrajB - 16);
+  return (
+    <svg viewBox={`0 0 ${sirka} ${vyska}`} className="graf-stlpce">
+      {polozky.map((p, i) => {
+        const x = i * s;
+        const sirkaStlpca = Math.min(44, s * 0.55);
+        return (
+          <g key={i}>
+            <title>{p.titulok ?? `${p.popis}: ${cislo(p.hodnota)} ${jednotka}`}</title>
+            {p.plan !== undefined && (
+              <rect x={x + (s - sirkaStlpca) / 2 - 4} y={vyska - okrajB - v(p.plan)} width={sirkaStlpca + 8} height={v(p.plan)} style={{ fill: FARBY.plan }} rx={3} />
+            )}
+            <rect x={x + (s - sirkaStlpca) / 2} y={vyska - okrajB - v(p.hodnota)} width={sirkaStlpca} height={v(p.hodnota)}
+              style={{ fill: p.farba ?? FARBY.ctl }} rx={3} />
+            {p.hodnota > 0 && polozky.length <= 16 && (
+              <text x={x + s / 2} y={vyska - okrajB - v(Math.max(p.hodnota, p.plan ?? 0)) - 4} textAnchor="middle" className="popis-hodnoty">
+                {cislo(p.hodnota)}
+              </text>
+            )}
+            <text x={x + s / 2} y={vyska - 6} textAnchor="middle" className="popis-osi">{p.popis}</text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+/** Kruhový ukazovateľ percent (plnenie plánu). */
+export function Prstenec({ pct, popis }: { pct: number | null; popis: string }) {
+  const r = 42;
+  const obvod = 2 * Math.PI * r;
+  const p = Math.max(0, Math.min(100, pct ?? 0));
+  return (
+    <div className="prstenec">
+      <svg viewBox="0 0 100 100">
+        <circle cx={50} cy={50} r={r} fill="none" style={{ stroke: 'var(--pruh)' }} strokeWidth={10} />
+        <circle cx={50} cy={50} r={r} fill="none" style={{ stroke: p >= 80 ? FARBY.ctl : FARBY.atl }} strokeWidth={10} strokeLinecap="round"
+          strokeDasharray={`${(p / 100) * obvod} ${obvod}`} transform="rotate(-90 50 50)" />
+        <text x={50} y={55} textAnchor="middle" className="prstenec-text">{pct === null ? '–' : `${Math.round(p)} %`}</text>
+      </svg>
+      <div className="prstenec-popis">{popis}</div>
+    </div>
+  );
+}

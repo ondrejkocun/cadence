@@ -1,0 +1,10 @@
+{
+  "name": "Cadence – plánovanie cyklistickej sezóny",
+  "short_name": "Cadence",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f3ee",
+  "theme_color": "#18212b",
+  "lang": "sk",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

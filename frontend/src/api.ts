@@ -1,0 +1,131 @@
+// Komunikácia s REST API aplikačného servera (HTTPS + token JWT, NFR-03).
+
+const KLUC_TOKENU = 'cadence.token';
+const KLUC_MENA = 'cadence.meno';
+
+export class ApiChyba extends Error {
+  constructor(sprava: string, public detaily: string[] = [], public status = 0) {
+    super(sprava);
+  }
+}
+
+export const relacia = {
+  token: () => localStorage.getItem(KLUC_TOKENU),
+  meno: () => localStorage.getItem(KLUC_MENA) ?? '',
+  uloz(token: string, meno: string) {
+    localStorage.setItem(KLUC_TOKENU, token);
+    localStorage.setItem(KLUC_MENA, meno);
+  },
+  odhlas() {
+    localStorage.removeItem(KLUC_TOKENU);
+    localStorage.removeItem(KLUC_MENA);
+    window.dispatchEvent(new Event('cadence-odhlasenie'));
+  },
+};
+
+type Volby = { method?: string; body?: unknown; form?: FormData };
+
+export async function api<T>(cesta: string, volby: Volby = {}): Promise<T> {
+  const hlavicky: Record<string, string> = {};
+  const token = relacia.token();
+  if (token) hlavicky.Authorization = 'Bearer ' + token;
+  let telo: BodyInit | undefined;
+  if (volby.form) telo = volby.form;
+  else if (volby.body !== undefined) {
+    hlavicky['Content-Type'] = 'application/json';
+    telo = JSON.stringify(volby.body);
+  }
+  let odpoved: Response;
+  try {
+    odpoved = await fetch('/api' + cesta, { method: volby.method ?? (telo ? 'POST' : 'GET'), headers: hlavicky, body: telo });
+  } catch {
+    throw new ApiChyba('Server je nedostupný – skontrolujte pripojenie.');
+  }
+  if (odpoved.status === 401 && !cesta.startsWith('/auth')) {
+    relacia.odhlas();
+    throw new ApiChyba('Prihlásenie vypršalo, prihláste sa znova.', [], 401);
+  }
+  if (odpoved.status === 204) return undefined as T;
+  const text = await odpoved.text();
+  const data = text ? JSON.parse(text) : undefined;
+  if (!odpoved.ok) throw new ApiChyba(data?.chyba ?? `Chyba servera (${odpoved.status})`, data?.detaily ?? [], odpoved.status);
+  return data as T;
+}
+
+// ---- typy prenosových objektov (zodpovedajú DTO na serveri) ----
+
+export type Priorita = 'A' | 'B' | 'C';
+export type Disciplina = 'CESTA' | 'CASOVKA' | 'KRITERIUM' | 'XCO' | 'XCM' | 'GRAVEL' | 'CX';
+export type TypObdobia = 'ZAKLADNE' | 'BUDOVANIE' | 'VRCHOL' | 'REGENERACIA';
+export type StavJednotky = 'NAPLANOVANA' | 'UPRAVENA' | 'ABSOLVOVANA' | 'CIASTOCNE' | 'VYNECHANA' | 'VYHODNOTENA' | 'ZRUSENA';
+export type TypJednotky = 'VYTRVALOST' | 'DLHA_JAZDA' | 'TEMPO' | 'INTERVALY' | 'SILA' | 'REGENERACIA' | 'AKTIVACIA' | 'PRETEKY';
+export type Zdroj = 'MANUALNE' | 'SUBOR' | 'SYNCHRONIZACIA';
+export type Platforma = 'STRAVA' | 'GARMIN';
+
+export type RezimPlatformy = 'UKAZKA' | 'STAHOVANIE' | 'PUSH';
+export type InfoPlatforiem = Partial<Record<Platforma, { rezim: RezimPlatformy; demo: boolean }>>;
+
+export interface Sezona { id: number; nazov: string; zaciatok: string; koniec: string }
+export interface Vysledok { umiestnenie: number | null; casS: number | null; poznamka: string | null }
+export interface Preteky {
+  id: number; sezonaId: number; nazov: string; datum: string; disciplina: Disciplina; narocnost: number;
+  priorita: Priorita; dlzkaKm: number | null; vysledok: Vysledok | null;
+}
+export interface Jednotka {
+  id: number; datum: string; typ: TypJednotky; popis: string; planovaneTrvanieMin: number; intenzitaIF: number;
+  planovanyTSS: number; povodnaIntenzitaIF: number | null; skutocnyTSS: number | null; stav: StavJednotky;
+  obdobie: TypObdobia; splnena: boolean;
+}
+export interface Obdobie { id: number; typ: TypObdobia; datumOd: string; datumDo: string; cielPretekyId: number | null; objemHodTyzden: number }
+export interface TyzdenPlanu { pondelok: string; planovanyTSS: number; hodiny: number; skutocnyTSS: number; obdobie: TypObdobia | null }
+export interface Plan {
+  id: number; sezonaId: number; stav: 'NAVRH' | 'POTVRDENY'; tyzdennyTSS: number; vytvoreny: string; potvrdeny: string | null;
+  obdobia: Obdobie[]; tyzdne: TyzdenPlanu[]; jednotky: Jednotka[];
+}
+export type DruhSportu = 'CYKLISTIKA' | 'BEH' | 'POSILNOVNA' | 'INE';
+export interface Aktivita {
+  id: number; zaciatok: string; trvanieS: number; vzdialenostM: number | null; prevysenieM: number | null; normVykonW: number | null;
+  priemTep: number | null; rpe: number | null; tss: number | null; zdroj: Zdroj; externeId: string | null;
+  jednotkaId: number | null; jednotkaPopis: string | null; sport: DruhSportu; nazov: string | null;
+}
+export interface Nahlad {
+  zdroj: Zdroj; zaciatok: string; trvanieS: number; vzdialenostM: number | null; prevysenieM: number | null; normVykonW: number | null;
+  priemTep: number | null; rpe: number | null; odhadTSS: number; duplicita: boolean;
+  jednotka: { id: number; datum: string; popis: string; planovaneTrvanieMin: number; planovanyTSS: number } | null;
+  suborToken: string | null;
+}
+export interface Vyhodnotenie { skutocnyTSS: number; planovanyTSS: number | null; odchylkaPct: number | null; formaTSB: number; upravenychJednotiek: number }
+export interface Zaznam { aktivita: Aktivita; vyhodnotenie: Vyhodnotenie }
+export interface Synchronizacia { platforma: Platforma; nove: Zaznam[]; preskocene: number; demo: boolean }
+
+export interface Prehlad {
+  meno: string; dnes: string; sezona: { id: number; nazov: string } | null;
+  obdobie: { typ: TypObdobia; tyzden: number; od: string; doDna: string } | null;
+  forma: { ctl: number; atl: number; tsb: number; ctlZmena7: number | null; atlZmena7: number | null };
+  plneniePlanuPct: number | null; dnesneTreningy: Jednotka[];
+  najblizsiePreteky: { id: number; nazov: string; datum: string; priorita: Priorita; disciplina: Disciplina; dni: number }[];
+  dniDoAPretekov: number | null; hlavnePreteky: string | null; tyzden: { datum: string; planovanyTSS: number; skutocnyTSS: number | null }[];
+  poslednyTrening: string | null;
+}
+
+export interface Statistiky {
+  aktualne: { ctl: number; atl: number; tsb: number; tyzdennyTSS: number; plneniePlanuPct: number | null };
+  priebeh: { datum: string; ctl: number; atl: number; tsb: number; tss: number }[];
+  tyzdne: { pondelok: string; hodiny: number; km: number; tss: number; pocet: number; planovanyTSS: number; plneniePct: number | null }[];
+  vysledky: { pretekyId: number; nazov: string; datum: string; disciplina: Disciplina; priorita: Priorita; umiestnenie: number | null; casS: number | null }[];
+  ciele: { id: number; popis: string; metrika: string; cielovaHodnota: number; aktualnaHodnota: number | null; termin: string | null; splneny: boolean }[];
+}
+
+/** Odhad výkonnostného profilu z tréningov (GET /profil/odhad). */
+export interface OdhadVykonnosti {
+  ftpW: number | null; najlepsich20MinW: number | null; ftpDatum: string | null; ftpTrening: string | null;
+  maxTep: number | null; maxTepDatum: string | null; maxTepTrening: string | null; aktivitSVykonom: number; aktivitSTepom: number;
+}
+export interface Profil {
+  id: number; meno: string; priezvisko: string; email: string; datumNarodenia: string | null; hmotnostKg: number | null;
+  vykonnost: { ftpW: number | null; maxTep: number | null; pokojovyTep: number | null; aktualizovany: string; zony: { nazov: string; odW: number; doW: number | null }[];
+    ftpAutomaticky: boolean; maxTepAutomaticky: boolean };
+  dostupnost: { den: number; minuty: number }[];
+  ciele: { id: number; popis: string; metrika: string; cielovaHodnota: number; termin: string | null }[];
+  prepojenia: { platforma: Platforma; aktivne: boolean; synchronizovane: string | null }[];
+}
