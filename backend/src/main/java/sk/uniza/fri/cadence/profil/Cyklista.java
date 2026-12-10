@@ -1,0 +1,53 @@
+package sk.uniza.fri.cadence.profil;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import java.time.LocalDate;
+
+/** Používateľ systému a vlastník všetkých údajov. */
+@Entity
+@Table(name = "cyklista")
+public class Cyklista {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    private String meno;
+    private String priezvisko;
+    private String email;
+    @Column(name = "heslo_hash")
+    private String hesloHash;
+    @Column(name = "datum_narodenia")
+    private LocalDate datumNarodenia;
+    @Column(name = "hmotnost_kg")
+    private Double hmotnostKg;
+
+    protected Cyklista() {
+    }
+
+    public Cyklista(String meno, String priezvisko, String email, String hesloHash) {
+        this.meno = meno;
+        this.priezvisko = priezvisko;
+        this.email = email;
+        this.hesloHash = hesloHash;
+    }
+
+    public void upravProfil(String meno, String priezvisko, LocalDate datumNarodenia, Double hmotnostKg) {
+        this.meno = meno;
+        this.priezvisko = priezvisko;
+        this.datumNarodenia = datumNarodenia;
+        this.hmotnostKg = hmotnostKg;
+    }
+
+    public Long getId() { return id; }
+    public String getMeno() { return meno; }
+    public String getPriezvisko() { return priezvisko; }
+    public String getEmail() { return email; }
+    public String getHesloHash() { return hesloHash; }
+    public LocalDate getDatumNarodenia() { return datumNarodenia; }
+    public Double getHmotnostKg() { return hmotnostKg; }
+}
