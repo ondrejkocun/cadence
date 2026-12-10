@@ -1,7 +1,6 @@
 # Cadence – implementácia
 
-Webová aplikácia na plánovanie cyklistickej sezóny pre amatérskych cyklistov. Je to implementácia návrhu
-z dokumentácie `Cadence_dokumentacia_v2.pdf` (Softvérové inžinierstvo, FRI UNIZA).
+Webová aplikácia na plánovanie cyklistickej sezóny pre amatérskych cyklistov.
 
 | Vrstva | Technológia (podľa kap. 7 – architektúra) |
 |---|---|
