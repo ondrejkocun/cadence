@@ -25,7 +25,7 @@ class IcalKalendarTest {
         assertThat(ics).contains("DTSTART;VALUE=DATE:20270112\r\n", "DTEND;VALUE=DATE:20270113\r\n", "DTSTAMP:20270110T070000Z\r\n",
             "SUMMARY:Intervaly · 60 min\r\n");
         String rozvinute = ics.replace("\r\n ", "");
-        assertThat(rozvinute).contains("Intervaly 4 × 8 min\\; kadencia 95\\, regenerácia").contains("\\n60 min · IF 0\\,80 · 64 TSS");
+        assertThat(rozvinute).contains("Intervaly 4 × 8 min\\; kadencia 95\\, regenerácia").contains("\\n60 min · IF 0\\,80 · 64 TSS\\nStav: naplánovaná");
         for (String riadok : ics.split("\r\n")) {
             assertThat(riadok.getBytes(StandardCharsets.UTF_8).length).isLessThanOrEqualTo(75);
         }

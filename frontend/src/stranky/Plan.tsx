@@ -169,7 +169,7 @@ function HistoriaUprav() {
   const upravy = useNacitaj(() => api<UpravaPlanu[]>('/plan/upravy?dni=' + dni), [dni]);
   return (
     <Karta nadpis="História úprav plánu" akcia={
-      <select value={dni} onChange={(e) => setDni(Number(e.target.value))} aria-label="Obdobie histórie">
+      <select value={dni} style={{ width: 'auto' }} onChange={(e) => setDni(Number(e.target.value))} aria-label="Obdobie histórie">
         <option value={7}>7 dní</option><option value={30}>30 dní</option><option value={90}>90 dní</option>
       </select>}>
       {upravy.nacitava && !upravy.data ? <Nacitavanie /> : <Chyba chyba={upravy.chyba} />}

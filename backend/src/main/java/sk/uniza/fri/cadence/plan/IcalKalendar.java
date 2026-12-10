@@ -31,7 +31,7 @@ public final class IcalKalendar {
         String stamp = teraz.withZoneSameInstant(ZoneOffset.UTC).format(CAS_UTC);
         for (TreningovaJednotka j : jednotky) {
             String popis = String.format(SK, "%s%n%d min · IF %.2f · %.0f TSS%nStav: %s", j.getPopis(), j.getPlanovaneTrvanieMin(),
-                j.getIntenzitaIF(), j.getPlanovanyTSS(), j.getStav().name().toLowerCase(SK));
+                j.getIntenzitaIF(), j.getPlanovanyTSS(), stav(j.getStav()));
             udalost(sb, "jednotka-" + j.getId() + "@cadence", stamp, j.getDatum(), typ(j.getTyp()) + " · " + j.getPlanovaneTrvanieMin() + " min",
                 popis, j.getStav() == StavJednotky.VYNECHANA ? "CANCELLED" : "CONFIRMED");
         }
@@ -55,6 +55,17 @@ public final class IcalKalendar {
         riadok(sb, "STATUS:" + stav);
         riadok(sb, "TRANSP:TRANSPARENT");
         riadok(sb, "END:VEVENT");
+    }
+
+    static String stav(StavJednotky s) {
+        return switch (s) {
+            case NAPLANOVANA -> "naplánovaná";
+            case UPRAVENA -> "upravená podľa záťaže";
+            case ABSOLVOVANA, VYHODNOTENA -> "absolvovaná";
+            case CIASTOCNE -> "čiastočne absolvovaná";
+            case VYNECHANA -> "vynechaná";
+            case ZRUSENA -> "zrušená";
+        };
     }
 
     static String typ(TypJednotky t) {

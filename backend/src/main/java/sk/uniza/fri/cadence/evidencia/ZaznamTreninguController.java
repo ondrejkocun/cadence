@@ -125,7 +125,8 @@ public class ZaznamTreninguController {
         TreningovaAktivita a = aktivity.findByIdAndCyklistaId(id, JwtSluzba.cyklistaId(jwt))
             .orElseThrow(() -> new NenajdeneException("Aktivita neexistuje."));
         a.setRpe(d.rpe());
-        return new ZaznamDTO(AktivitaDTO.z(a), vyhodnotenie.prehodnot(a));
+        VysledokVyhodnotenia v = vyhodnotenie.prehodnot(a); // najprv prepočet, až potom DTO s novým TSS
+        return new ZaznamDTO(AktivitaDTO.z(a), v);
     }
 
     public record RpeDTO(@Min(1) @Max(10) Integer rpe) {

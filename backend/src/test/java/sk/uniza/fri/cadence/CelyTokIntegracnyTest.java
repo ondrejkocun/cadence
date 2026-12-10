@@ -235,6 +235,27 @@ class CelyTokIntegracnyTest {
     }
 
     @Test
+    void rpeKSynchronizovanejPosilnovniPrepocitaZataz() throws Exception {
+        JsonNode reg = odpoved(volaj(post("/api/auth/registracia"), Map.of("meno", "Rita", "priezvisko", "Rpe",
+            "email", "rpe@example.test", "heslo", "bezpecneHeslo")).andExpect(status().isCreated()));
+        token = reg.get("token").asText();
+        sk.uniza.fri.cadence.profil.PrepojeniePlatformy p = new sk.uniza.fri.cadence.profil.PrepojeniePlatformy(reg.get("id").asLong(),
+            sk.uniza.fri.cadence.profil.Platforma.GARMIN, "x", "y");
+        p.nastavExternehoPouzivatela("g-rpe");
+        prepojenia.save(p);
+        long start = java.time.Instant.now().minus(java.time.Duration.ofDays(1)).getEpochSecond();
+        String telo = json.writeValueAsString(Map.of("activities", java.util.List.of(Map.of("userId", "g-rpe", "summaryId", "777",
+            "activityType", "STRENGTH_TRAINING", "startTimeInSeconds", start, "durationInSeconds", 3600))));
+        mvc.perform(post("/api/garmin/push/tajny-kluc-webhooku").contentType(MediaType.APPLICATION_JSON).content(telo)).andExpect(status().isOk());
+        JsonNode a = odpoved(volaj(get("/api/aktivity?od=" + LocalDate.now().minusDays(3) + "&do=" + LocalDate.now()), null)).get(0);
+        assertThat(a.get("tss").asDouble()).isEqualTo(36.0); // bez tepu a RPE: predpokladaná intenzita posilňovne
+        // RPE 8 → IF 0,88 → 77,4 TSS; odpoveď už obsahuje prepočítanú hodnotu
+        volaj(put("/api/aktivity/" + a.get("id").asLong() + "/rpe"), Map.of("rpe", 8)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.aktivita.tss").value(77.4)).andExpect(jsonPath("$.aktivita.rpe").value(8));
+        volaj(put("/api/aktivity/" + a.get("id").asLong() + "/rpe"), Map.of("rpe", 11)).andExpect(status().isBadRequest());
+    }
+
+    @Test
     void odberKalendaraCezTajnuAdresu() throws Exception {
         JsonNode reg = odpoved(volaj(post("/api/auth/registracia"), Map.of("meno", "Ivana", "priezvisko", "Ical",
             "email", "ical@example.test", "heslo", "bezpecneHeslo")).andExpect(status().isCreated()));
