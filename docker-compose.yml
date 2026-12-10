@@ -1,0 +1,47 @@
+# Cadence – databázový server (PostgreSQL 16) a aplikačný server (Spring Boot).
+# Vývoj:   docker compose up -d db      (len databáza, aplikácia sa spúšťa cez mvnw)
+# Celé:    docker compose up --build    (databáza + aplikácia na http://localhost:8080)
+services:
+  db:
+    image: postgres:16
+    container_name: cadence-db
+    environment:
+      POSTGRES_DB: cadence_db
+      POSTGRES_USER: cadence
+      POSTGRES_PASSWORD: cadence
+    ports:
+      - "5432:5432"
+    volumes:
+      - cadence-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cadence -d cadence_db"]
+      interval: 5s
+      retries: 10
+
+  app:
+    build: .
+    container_name: cadence-app
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/cadence_db
+      DB_USER: cadence
+      DB_PASSWORD: cadence
+      ULOZISKO: /data/subory
+      # kľúče API sa načítajú zo súboru .env vedľa tohto súboru (pozri .env.example)
+      STRAVA_CLIENT_ID: ${STRAVA_CLIENT_ID:-}
+      STRAVA_CLIENT_SECRET: ${STRAVA_CLIENT_SECRET:-}
+      GARMIN_CLIENT_ID: ${GARMIN_CLIENT_ID:-}
+      GARMIN_CLIENT_SECRET: ${GARMIN_CLIENT_SECRET:-}
+      GARMIN_REZIM: ${GARMIN_REZIM:-push}
+      GARMIN_PUSH_SECRET: ${GARMIN_PUSH_SECRET:-}
+      OAUTH_REDIRECT: ${OAUTH_REDIRECT:-http://localhost:8080/}
+    ports:
+      - "8080:8080"
+    volumes:
+      - cadence-subory:/data/subory
+
+volumes:
+  cadence-data:
+  cadence-subory:

@@ -1,0 +1,12 @@
+node_modules/
+target/
+data/
+backend/src/main/resources/static/
+.claude/
+*.log
+.env
+.env.*
+!.env.example
+.idea/
+.vscode/
+*.iml

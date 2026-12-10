@@ -1,0 +1,241 @@
+# Cadence – implementácia
+
+Webová aplikácia na plánovanie cyklistickej sezóny pre amatérskych cyklistov. Je to implementácia návrhu
+z dokumentácie `Cadence_dokumentacia_v2.pdf` (Softvérové inžinierstvo, FRI UNIZA).
+
+| Vrstva | Technológia (podľa kap. 7 – architektúra) |
+|---|---|
+| Webový klient (SPA, PWA) | React 19 + TypeScript, Vite, vlastné SVG grafy |
+| Aplikačný server | Java 17, Spring Boot 3.5 (Web, Data JPA, Security, Validation) |
+| Databáza | PostgreSQL 16, schéma cez migrácie Flyway |
+| Komunikácia | REST/JSON, autentifikácia tokenom JWT (HS256), heslá BCrypt |
+| Externé platformy | Strava API v3, Garmin Activity API (OAuth 2.0); bez kľúčov sa použije ukážkový klient |
+
+## Spustenie
+
+### Najjednoduchšie – Docker
+
+```powershell
+docker compose up --build
+```
+
+Aplikácia beží na <http://localhost:8080>. Databáza aj nahraté súbory sa ukladajú do zväzkov Dockeru.
+Nová databáza od nuly: `docker compose down -v`.
+
+### Vývoj
+
+Potrebné: JDK 17, Node.js 20+ a Docker (pre databázu a testy).
+
+```powershell
+docker compose up -d db
+```
+
+```powershell
+cd frontend; npm install; npm run build
+```
+
+```powershell
+cd backend; .\mvnw.cmd spring-boot:run
+```
+
+`npm run build` zostaví klienta do `backend/src/main/resources/static`, takže ho servíruje priamo Spring Boot.
+Pri vývoji klienta je pohodlnejšie `npm run dev` (Vite na <http://localhost:5173>, požiadavky na `/api`
+sa presmerujú na server na porte 8080).
+
+### Ukážkový účet
+
+Pri prvom štarte (ak `DEMO_DATA` nie je `false`) sa vytvorí účet s pripravenou sezónou:
+
+- e-mail: `demo@cadence.sk`
+- heslo: `cadence-demo`
+
+Obsahuje 5 pretekov (dvoje s prioritou A), potvrdený plán, osem týždňov zaznamenaných tréningov a prepojenie
+na Stravu v ukážkovom režime. Dátumy sa počítajú od dňa prvého spustenia, takže ukážka je vždy aktuálna.
+V časti **Tréningy → Synchronizácia** sa dajú „stiahnuť“ dve vzorové jazdy z predošlých dní, ktoré sa
+automaticky spárujú s plánom a vyhodnotia.
+
+### Testy
+
+```powershell
+cd backend; .\mvnw.cmd test
+```
+
+26 testov:
+
+- **jednotkové:**
+  - algoritmus periodizácie;
+  - prechody stavov tréningovej jednotky;
+  - výpočet TSS, CTL, ATL a TSB;
+  - parsery FIT a GPX (súbor FIT sa skladá priamo v teste, GPX test overuje aj ochranu pred XXE);
+- **integračný:** celý hlavný scenár nad skutočným PostgreSQL v Testcontainers. Postupnosť: registrácia →
+  profil → sezóna a preteky → návrh a potvrdenie plánu → import FIT → ručný záznam → štatistiky a prehľad.
+  Vyžaduje bežiaci Docker.
+
+## Konfigurácia (premenné prostredia)
+
+| Premenná | Predvolená hodnota | Význam |
+|---|---|---|
+| `DB_URL`, `DB_USER`, `DB_PASSWORD` | `jdbc:postgresql://localhost:5432/cadence_db`, `cadence`, `cadence` | databáza |
+| `JWT_SECRET` | vývojový kľúč | podpis tokenov – **v produkcii zmeniť** |
+| `TOKEN_KEY` | vývojový kľúč | šifrovanie tokenov Strava/Garmin (AES-GCM) – **v produkcii zmeniť** |
+| `ULOZISKO` | `./data/subory` | originály nahratých súborov FIT/GPX |
+| `DEMO_DATA` | `true` | vytvorenie ukážkového účtu |
+| `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET` | – | skutočné napojenie na Stravu |
+| `GARMIN_CLIENT_ID`, `GARMIN_CLIENT_SECRET` | – | skutočné napojenie na Garmin Connect |
+| `GARMIN_REZIM` | `push` | `push` = Garmin posiela aktivity na webhook (Starter), `pull` = sťahovanie (Enterprise) |
+| `GARMIN_PUSH_SECRET` | – | tajný segment adresy webhooku; prázdne = webhook vypnutý |
+| `OAUTH_REDIRECT` | `http://localhost:8080/` | návratová adresa po autorizácii |
+
+Premenné sa dajú zapísať aj do súboru `.env` v priečinku `cadence-app` (vzor je v `.env.example`). Načíta ho backend
+spustený cez Maven aj `docker compose`. Súbor `.env` je v `.gitignore`.
+
+## Napojenie na Stravu a Garmin Connect
+
+Bez kľúčov beží **ukážkový klient**: po prepojení vráti dve vzorové jazdy, takže sa dá predviesť celý tok
+(prepojenie → synchronizácia → spárovanie s plánom → vyhodnotenie → úprava plánu).
+
+### Strava (synchronizácia na požiadanie)
+
+1. Na https://www.strava.com/settings/api vytvorte aplikáciu. **Authorization Callback Domain** = `localhost`.
+2. Do `.env` zapíšte `STRAVA_CLIENT_ID` a `STRAVA_CLIENT_SECRET` a reštartujte backend.
+3. V aplikácii: **Profil → Prepojiť (Strava)**. Na Strave ponechajte povolené „Zobraziť údaje o vašich aktivitách“.
+4. **Tréningy → Synchronizovať** stiahne pri prvej synchronizácii jazdy za posledných 90 dní (aby sa dala hneď vypočítať kondícia CTL), ďalej len od poslednej synchronizácie.
+
+Čo sa číta: zoznam aktivít (`/athlete/activities`, po 100 na stranu) a pri jazdách s wattmetrom alebo pulzomerom
+sekundové záznamy (`/activities/{id}/streams`). Z nich sa NP a TSS počítajú rovnako ako z FIT súboru.
+Importujú sa aj iné športy: **beh**, **posilňovňa** (WeightTraining, Workout, Crossfit…) a **ostatné** (chôdza,
+turistika…). Započítajú sa do záťaže (CTL, ATL, forma) – TSS sa im počíta z priemerného tepu, inak z predpokladanej
+intenzity športu. S plánom sa párujú len jazdy a do najazdených kilometrov sa rátajú len jazdy. Duplicity sa rozpoznajú podľa id Stravy, podľa obsahu záznamu aj podľa času (pozri nižšie „Strava aj Garmin naraz“).
+
+Obmedzenia:
+- Nová aplikácia na Strave má limit 1 športovca (dá sa zvýšiť na 10).
+- Limit je 100 čítaní za 15 minút, preto sa sekundové záznamy stiahnu najviac pre 30 jázd naraz. Pri prekročení
+  aplikácia zobrazí hlásenie, že treba chvíľu počkať.
+- Od roku 2026 Strava pre vývojárov vyžaduje predplatné Strava na účte, ktorý aplikáciu vytvára.
+
+### Garmin Connect (automaticky cez webhook)
+
+Garmin API je dostupné len pre aplikácie schválené v **Garmin Connect Developer Program**. Úroveň Starter podporuje
+iba push: Garmin po uložení jazdy sám pošle údaje na adresu servera.
+
+1. Po schválení zapíšte do `.env` `GARMIN_CLIENT_ID`, `GARMIN_CLIENT_SECRET` a dlhý náhodný `GARMIN_PUSH_SECRET`.
+2. Server musí byť dostupný z internetu cez HTTPS. Na lokálne skúšanie stačí tunel, napr.
+   `cloudflared tunnel --url http://localhost:8080` alebo `ngrok http 8080`.
+3. V portáli Garmin nastavte endpoint pre **Activity Details** (a **Activities**, **Deregistrations**) na
+   `https://<verejna-adresa>/api/garmin/push/<GARMIN_PUSH_SECRET>`.
+4. V aplikácii: **Profil → Prepojiť (Garmin Connect)**. Prihlásenie prebieha cez OAuth 2.0 s PKCE.
+   Server si uloží Garmin userId, podľa ktorého potom priraďuje prichádzajúce jazdy.
+5. Každá nová jazda sa po synchronizácii hodiniek naimportuje, spáruje s plánom a vyhodnotí bez kliknutia.
+
+Pri úrovni Enterprise nastavte `GARMIN_REZIM=pull`; potom funguje tlačidlo **Synchronizovať** ako pri Strave.
+Ak používateľ zruší prístup priamo v Garmin Connect, Garmin pošle *deregistration* a prepojenie sa deaktivuje.
+
+> Garmin API sa nedá vyskúšať bez schváleného prístupu. Formát notifikácií je preto overený testami podľa verejného
+> popisu Activity API (`GarminKlientTest`, `CelyTokIntegracnyTest`). Po získaní prístupu odporúčame porovnať názvy
+> polí so skutočnou notifikáciou. Celé telo notifikácie sa vypíše do logu
+> pri `LOGGING_LEVEL_SK_UNIZA_FRI_CADENCE_EVIDENCIA=DEBUG`.
+
+### Strava aj Garmin naraz
+
+Ak sú prepojené obe platformy (Garmin navyše často posiela jazdy aj na Stravu), ten istý tréning príde dvakrát
+a s rozdielnymi číslami: Strava ráta čas v pohybe, Garmin celkový čas, vzdialenosť sa mierne líši. Aplikácia ho preto
+rozpozná podľa času: ak sa začiatky líšia najviac o 10 minút a záznamy sa prekrývajú aspoň z polovice kratšieho
+z nich, ide o ten istý tréning (dva tréningy naraz sa absolvovať nedajú). Uloží sa ten, ktorý prišiel skôr, druhý sa
+započíta medzi „preskočené duplicity“. To isté platí pri importe súboru FIT/GPX a ručnom zázname.
+
+### Pružná úprava plánu po tréningu
+
+Po každom novom tréningu (aj synchronizovanom behu či posilňovni) sa porovná skutočná záťaž za posledných 7 dní
+s plánovanou a intenzita jednotiek na najbližších 7 dní sa nastaví od pôvodnej hodnoty (úpravy sa nesčítavajú):
+o viac ako 20 % nad plánom → ľahšie úmerne prebytku (najviac −15 %), forma TSB pod −30 → −15 %, o viac ako 20 % pod
+plánom a TSB nad −10 → mierne náročnejšie (najviac +8 %), inak pôvodný plán. Náročné jednotky sa menia naplno, ľahké
+polovičným krokom, regenerácia sa nesťažuje, preteky a aktivácia sa nemenia. Rovnako sa plán prispôsobí po nočnej
+kontrole vynechaných jednotiek. Staršie tréningy (import histórie) plán nemenia.
+
+### Odhad výkonnostného profilu
+
+Z tréningov sa ukladá najvyšší tep udržaný 5 s a najlepší 20-minútový priemerný výkon. Odhad (karta v Profile,
+`GET/POST /api/profil/odhad`): FTP = 95 % najlepších 20 min za 90 dní (len jazdy s wattmetrom), max. tep = najvyšší
+za 12 mesiacov zo všetkých športov. Hodnoty zvolené z odhadu (alebo prázdne) sa po každom importe aktualizujú samé;
+ručne prepísaná hodnota ostáva, kým cyklista znova nezvolí odhad. Po zmene profilu sa prepočíta TSS tréningov za rok
+a s ním CTL/ATL/TSB. Pokojový tep sa zadáva ručne.
+
+## Mapovanie na dokumentáciu
+
+### Balíky (kap. 10 – diagram balíkov)
+
+Závislosti medzi balíkmi sú acyklické. Poradie je `spolocne` ← `profil` ← `sezona` ← `plan` ← `evidencia` ← `vyhodnotenie`.
+
+| Balík | Obsah | Prípady použitia |
+|---|---|---|
+| `spolocne` | bezpečnosť (JWT, BCrypt), spracovanie chýb, šifrovanie tokenov | NFR-03 |
+| `profil` | `Cyklista`, `VykonnostnyProfil` (zóny výkonu), `TreningovyCiel`, `CasovaDostupnost`, `PrepojeniePlatformy` | UC01–UC03 |
+| `sezona` | `CyklistickaSezona`, `Preteky`, `VysledokPretekov` | UC04–UC07 |
+| `plan` | `TreningovyPlan`, `TreningoveObdobie`, `TreningovaJednotka` (stavový diagram), algoritmus `Periodizacia` | UC08–UC11 |
+| `evidencia` | `TreningovaAktivita`, parsery `FitParser`/`GpxParser`, klienti `StravaKlient`/`GarminKlient`/`DemoKlient` | UC12–UC14 |
+| `vyhodnotenie` | `VyhodnotenieZatazeService` (TSS, CTL/ATL/TSB, úprava plánu), `StatistikaVykonnosti`, nočná kontrola vynechaných tréningov | UC15–UC18 |
+| `demo` | ukážkové dáta | – |
+
+Dve miesta, kde by vznikol cyklus, sú vyriešené takto:
+
+- **Udalosť** `PretekyZmeneneEvent`: `sezona` ju vyšle a `plan` na ňu reaguje prepočtom plánu.
+- **Obrátenie závislosti:** rozhranie `VyhodnotenieAktivity` je v balíku `evidencia`, implementácia
+  `VyhodnotenieZatazeService` je v balíku `vyhodnotenie`.
+
+### Sekvenčné diagramy a stavový diagram
+
+- **Tvorba plánu (UC08):** `TvorbaPlanuController` → `PlanService.navrhniPlan`.
+  - Najprv kontroly A1: chýba FTP, chýba dostupnosť alebo nie sú nadchádzajúce preteky A/B. Vtedy server vráti 422
+    so zoznamom chýb.
+  - Potom `TreningovyPlan.vytvorPeriodizaciu`, plán čaká v stave NAVRH, nasleduje `potvrd()`.
+- **Záznam tréningu (UC12–UC15):** `ZaznamTreninguController`:
+  - náhľad;
+  - kontrola duplicity (hash záznamu);
+  - párovanie s jednotkou;
+  - `VyhodnotenieZatazeService.vyhodnot`, ktorá vypočíta TSS, zmení stav jednotky a aktualizuje štatistiky.
+    Pri odchýlke nad 20 % alebo pri TSB < −30 upraví intenzitu na 7 dní.
+- **Stavový diagram jednotky:**
+  - prechody sú metódy triedy `TreningovaJednotka`, nepovolený prechod vyhodí výnimku;
+  - časovú udalosť `when(datum < dnes)` rieši `KontrolaVynechanychJob` (každú noc o 0:05 a pri štarte).
+
+### Vzorce
+
+- `IF = NP / FTP`, `TSS = t[s] · NP · IF / (FTP · 3600) · 100`
+- Bez výkonu sa TSS odhadne z tepu (podľa prahového tepu) alebo z RPE.
+- Plánovaný `TSS = hodiny · IF² · 100`.
+- `CTL += (TSS − CTL) / 42`, `ATL += (TSS − ATL) / 7`, `TSB = CTL − ATL`.
+- Jednotka je absolvovaná, ak skutočný TSS ≥ 80 % plánovaného, inak je čiastočne absolvovaná.
+
+### Odchýlky od ERD
+
+Do databázovej schémy (`V1__schema.sql`) pribudli stĺpce, ktoré si vyžiadala implementácia:
+
+- `treningova_jednotka.popis`: textový popis tréningu (napr. „Intervaly 4 × 8 min v Z4“);
+- `treningova_jednotka.povodna_intenzita_if`: pôvodná intenzita pred automatickou úpravou, potrebná pre „obnoviť pôvodný“;
+- `treningova_jednotka.skutocny_tss`: na rozhodnutie Absolvovaná / Čiastočne bez spájania s aktivitou;
+- `treningova_aktivita.subor`: cesta k uloženému originálu FIT/GPX;
+- `statistika_vykonnosti.tss_dna`: denný súčet TSS, z ktorého sa počíta CTL a ATL.
+
+## REST API (prehľad)
+
+Všetky adresy okrem `/api/auth/**` vyžadujú hlavičku `Authorization: Bearer <token>`.
+
+| Metóda a cesta | Účel |
+|---|---|
+| `POST /api/auth/registracia`, `POST /api/auth/prihlasenie` | účet, vráti token |
+| `GET/PUT /api/profil`, `PUT /api/profil/vykonnost`, `PUT /api/profil/dostupnost`, `POST/DELETE /api/profil/ciele` | profil a ciele |
+| `GET/POST /api/sezony`, `PUT /api/sezony/{id}` | sezóny |
+| `GET/POST /api/sezony/{id}/preteky`, `PUT/DELETE /api/sezony/preteky/{id}`, `PUT …/vysledok` | preteky a výsledky |
+| `GET /api/plan?sezonaId=`, `POST /api/plan/navrh`, `POST /api/plan/{id}/potvrd`, `POST /api/plan/{id}/prepocitaj` | plán |
+| `GET /api/plan/jednotky?od=&do=`, `PUT …/{id}/presun`, `POST …/{id}/obnov` | tréningové jednotky |
+| `POST /api/aktivity/manualne/nahlad`, `POST /api/aktivity/subor/nahlad`, `POST /api/aktivity`, `GET /api/aktivity?od=&do=` | záznam tréningov |
+| `POST /api/aktivity/synchronizacia/{STRAVA\|GARMIN}`, `GET/POST/DELETE /api/prepojenia/…`, `POST /api/prepojenia/{p}/autorizacia` | externé platformy |
+| `POST /api/garmin/push/{tajomstvo}` | webhook Garmin (bez prihlásenia, chránený tajným segmentom) |
+| `GET /api/statistiky?dni=`, `GET /api/prehlad` | štatistiky a úvodná obrazovka |
+
+## Riešenie problémov
+
+- **`Unable to establish loopback connection` pri štarte na Windows.** Java nevie vytvoriť pomocný soket
+  v dočasnom priečinku. Pomôže spustiť ju s
+  `-Djdk.net.unixdomain.tmpdir=C:\Users\Public`, napr. `java -Djdk.net.unixdomain.tmpdir=C:\Users\Public -jar target\cadence-1.0.0.jar`.
+- **`java -version` ukazuje Javu 8.** Nastavte `JAVA_HOME` na JDK 17. `mvnw` používa `JAVA_HOME`.
