@@ -166,6 +166,7 @@ input[type='range'] { padding: 0; accent-color: var(--oranzova); border: none; }
 input[type='checkbox'], input[type='radio'] { width: auto; accent-color: var(--oranzova); }
 .riadok { display: flex; gap: 12px; align-items: flex-end; }
 .riadok.koniec { justify-content: flex-end; align-items: center; }
+.riadok.medzi { justify-content: space-between; align-items: center; flex-wrap: wrap; }
 .zaskrtavacie { flex-direction: row; align-items: center; gap: 10px; font-weight: 500; color: var(--text); }
 .napoveda { color: var(--text-2); font-size: 13px; font-weight: 400; }
 .stred { text-align: center; }
@@ -437,3 +438,12 @@ input[type='checkbox'], input[type='radio'] { width: auto; accent-color: var(--o
 .uprava-formular h3 { margin: 0 0 8px; font-size: 15px; }
 .potvrdenie-zmazania p { margin: 0 0 6px; }
 .kalendar-sprava { margin: 8px 0 0; }
+
+/* účet a súkromie */
+.oddelovac { border: none; border-top: 1px solid var(--ciara, rgba(127, 127, 127, .25)); margin: 18px 0; }
+.akcie-zoznam { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+.potvrdenie-mazania { border: 1px solid var(--cervena); border-radius: 10px; padding: 14px 16px; margin-top: 8px; }
+.samostatna-stranka { max-width: 860px; margin: 0 auto; padding: 32px 20px 48px; }
+.sukromie section h2 { font-size: 17px; margin: 22px 0 6px; }
+.sukromie section p { margin: 0 0 8px; line-height: 1.55; }
+.sukromie .hlavicka .akcie .prepinac-temy { margin: 0; width: 110px; }

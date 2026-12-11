@@ -394,6 +394,71 @@ export const EN: Record<string, string> = {
   ' · posledné údaje {0}': ' · latest data {0}',
   ' (ukážkový klient platformy)': ' (demo platform client)',
 
+  // ---- účet, obnova hesla, súkromie ----
+  'Prihlasovacie údaje': 'Login details',
+  'Súkromie a údaje': 'Privacy & data',
+  'E-mail je zmenený.': 'The e-mail is changed.',
+  'Súčasné heslo': 'Current password',
+  'Zmeniť e-mail': 'Change e-mail',
+  'Heslá sa nezhodujú.': 'The passwords do not match.',
+  'Heslo je zmenené. Na ostatných zariadeniach sa treba prihlásiť znova.': 'The password is changed. You need to log in again on other devices.',
+  'Nové heslo': 'New password',
+  'Nové heslo znova': 'Repeat new password',
+  'Zmeniť heslo': 'Change password',
+  'Všetky vaše údaje si môžete stiahnuť v strojovo čitateľnom formáte JSON alebo účet natrvalo zmazať.':
+    'You can download all your data in machine-readable JSON format or delete your account permanently.',
+  'Ochrana osobných údajov': 'Privacy policy',
+  'Stiahnuť moje údaje': 'Download my data',
+  'Odhlásiť zo všetkých zariadení': 'Log out on all devices',
+  'Zmazať účet…': 'Delete account…',
+  'Účet a všetky údaje sa natrvalo zmažú: profil, sezóny, plány, tréningy aj nahraté súbory. Prepojenia so Stravou a Garminom sa zrušia. Zmazanie sa nedá vrátiť.':
+    'The account and all data will be permanently deleted: profile, seasons, plans, workouts and uploaded files. Strava and Garmin connections will be revoked. This cannot be undone.',
+  'Pre potvrdenie zadajte heslo': 'Enter your password to confirm',
+  'Natrvalo zmazať účet': 'Delete account permanently',
+  'Ak je e-mail zaregistrovaný, poslali sme naň odkaz na nastavenie nového hesla. Odkaz platí 1 hodinu.':
+    'If the e-mail is registered, we have sent it a link to set a new password. The link is valid for 1 hour.',
+  'Poslať odkaz': 'Send link',
+  'Nastaviť heslo': 'Set password',
+  'Zabudnuté heslo': 'Forgotten password',
+  'Pošleme vám odkaz, cez ktorý si nastavíte nové heslo.': 'We will send you a link to set a new password.',
+  'Zabudli ste heslo?': 'Forgot your password?',
+  '← Späť na prihlásenie': '← Back to login',
+  'Aké údaje spracúvame': 'What data we process',
+  'Účet: meno, priezvisko, e-mail a odtlačok hesla (samotné heslo sa neukladá).': 'Account: first name, last name, e-mail and a password hash (the password itself is not stored).',
+  'Profil: dátum narodenia, hmotnosť, výkonnostné údaje (FTP, tep), časová dostupnosť a ciele.': 'Profile: date of birth, weight, performance data (FTP, heart rate), time availability and goals.',
+  'Sezóny, preteky a ich výsledky, tréningový plán a jeho história úprav.': 'Seasons, races and their results, the training plan and its change history.',
+  'Tréningy: čas, trvanie, vzdialenosť, výkon, tep a nahraté súbory FIT/GPX. Pri prepojení so Stravou alebo Garmin Connect aj aktivity a denný pokojový tep z týchto platforiem.':
+    'Workouts: time, duration, distance, power, heart rate and uploaded FIT/GPX files. When connected to Strava or Garmin Connect, also activities and daily resting heart rate from these platforms.',
+  'Na čo ich používame': 'What we use it for',
+  'Výhradne na poskytovanie aplikácie: tvorbu a úpravu tréningového plánu, výpočet záťaže, kondície a formy a štatistiky. Údaje nepredávame, nepoužívame na reklamu a neposielame tretím stranám.':
+    'Solely to provide the application: creating and adapting the training plan, calculating load, fitness and form, and statistics. We do not sell the data, use it for advertising or pass it to third parties.',
+  'Právnym základom je plnenie zmluvy – používanie aplikácie, o ktoré ste požiadali registráciou (GDPR čl. 6 ods. 1 písm. b).':
+    'The legal basis is the performance of a contract – the use of the application you requested by signing up (GDPR Art. 6(1)(b)).',
+  'Prepojenie so Stravou a Garmin Connect': 'Strava and Garmin Connect connection',
+  'Prepojenie je dobrovoľné. Aplikácia dostane len oprávnenie čítať aktivity, ktoré ste na platforme povolili, a nikdy nevidí vaše heslo. Prístupové tokeny sú uložené šifrované. Zrušením prepojenia sa prístup odvolá aj na platforme.':
+    'Connecting is optional. The application only gets permission to read the activities you allowed on the platform and never sees your password. Access tokens are stored encrypted. Disconnecting also revokes access on the platform.',
+  'Ako dlho ich uchovávame': 'How long we keep it',
+  'Kým máte účet. Po zmazaní účtu sa všetky údaje vrátane nahratých súborov okamžite odstránia; v zálohách databázy zaniknú najneskôr po 14 dňoch.':
+    'As long as you have an account. When you delete the account, all data including uploaded files is removed immediately; database backups expire within 14 days.',
+  'Vaše práva': 'Your rights',
+  'Údaje si môžete kedykoľvek stiahnuť (Profil a ciele → Stiahnuť moje údaje), opraviť v profile alebo účet so všetkými údajmi zmazať (Profil a ciele → Zmazať účet).':
+    'You can download your data at any time (Profile & goals → Download my data), correct it in your profile, or delete the account with all data (Profile & goals → Delete account).',
+  'Máte tiež právo namietať, obmedziť spracúvanie a podať sťažnosť na Úrad na ochranu osobných údajov Slovenskej republiky (dataprotection.gov.sk).':
+    'You also have the right to object, to restrict processing and to lodge a complaint with the Office for Personal Data Protection of the Slovak Republic (dataprotection.gov.sk).',
+  'Zabezpečenie': 'Security',
+  'Komunikácia prebieha šifrovane (HTTPS), heslá sú uložené ako odtlačok bcrypt a databáza nie je dostupná z internetu. Prihlásenie sa po zmene hesla alebo odhlásení zo všetkých zariadení zruší na všetkých zariadeniach.':
+    'Communication is encrypted (HTTPS), passwords are stored as bcrypt hashes and the database is not reachable from the internet. Changing the password or logging out on all devices ends the session on every device.',
+  'Prevádzkovateľ:': 'Controller:',
+  'nie je uvedený – pred verejným spustením ho doplňte v súbore Sukromie.tsx.': 'not specified – fill it in in Sukromie.tsx before going public.',
+  // hlásenia servera
+  'Heslo nie je správne.': 'The password is incorrect.',
+  'Obnova hesla e-mailom nie je na serveri nastavená.': 'Password reset by e-mail is not configured on the server.',
+  'Odkaz na obnovu hesla je neplatný alebo vypršal. Požiadajte o nový.': 'The password reset link is invalid or has expired. Request a new one.',
+  'Súbory sa nepodarilo zmazať.': 'The files could not be deleted.',
+  'Príliš veľa neúspešných pokusov o prihlásenie.': 'Too many failed login attempts.',
+  'Príliš veľa registrácií z tejto adresy.': 'Too many sign-ups from this address.',
+  'Príliš veľa žiadostí o obnovu hesla.': 'Too many password reset requests.',
+
   // ---- texty zo servera: popisy tréningov a zón ----
   'Aktivácia pred pretekmi, 3 × 1 min': 'Pre-race activation, 3 × 1 min',
   'Regeneračná jazda po pretekoch': 'Post-race recovery ride',
@@ -508,6 +573,7 @@ export const VZORY: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^veľká únava – forma (\S+) \(pod (\S+)\)$/, (m) => `high fatigue – form ${m[1]} (below ${m[2]})`],
   [/^záťaž za 7 dní /, (m) => bilancia(m.input ?? '')],
   // chybové hlásenia s názvom platformy alebo číslom
+  [/^(.+) Skúste to znova o (\d+) min\.$/, (m) => `${p(m[1])} Try again in ${m[2]} min.`],
   [/^Platforma (.+) nie je na serveri nakonfigurovaná\.$/, (m) => `Platform ${m[1]} is not configured on the server.`],
   [/^Najprv prepojte účet (.+) v profile\.$/, (m) => `First connect your ${m[1]} account in the profile.`],
   [/^(.+) odmietla prístup – prístup bol odvolaný alebo vypršal\. Zrušte prepojenie v profile a prepojte účet znova\.$/,

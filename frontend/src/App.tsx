@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { relacia } from './api';
+import { odhlasSa, relacia } from './api';
 import { aplikujTemu, nastavRezim, ulozenyRezim, type RezimTemy } from './tema';
 import Prihlasenie from './stranky/Prihlasenie';
 import Prehlad from './stranky/Prehlad';
@@ -8,6 +8,7 @@ import Plan from './stranky/Plan';
 import Treningy from './stranky/Treningy';
 import Statistiky from './stranky/Statistiky';
 import Profil from './stranky/Profil';
+import Sukromie from './stranky/Sukromie';
 import { t } from './jazyk';
 import { PrepinacJazyka } from './komponenty/spolocne';
 
@@ -51,7 +52,7 @@ function PrepinacTemy() {
 
 function aktualnaCesta(): string {
   const h = window.location.hash.replace(/^#\/?/, '').split('?')[0];
-  return MENU.some((m) => m.cesta === h) ? h : 'prehlad';
+  return MENU.some((m) => m.cesta === h) || h === 'sukromie' ? h : 'prehlad';
 }
 
 export function prejdi(cesta: string) {
@@ -84,7 +85,11 @@ export default function App() {
     };
   }, []);
 
-  if (!prihlaseny) return <Prihlasenie onPrihlaseny={() => setPrihlaseny(true)} />;
+  if (!prihlaseny) {
+    return cesta === 'sukromie'
+      ? <div className="samostatna-stranka"><Sukromie /></div>
+      : <Prihlasenie onPrihlaseny={() => setPrihlaseny(true)} />;
+  }
 
   const stranka = {
     prehlad: <Prehlad />,
@@ -93,6 +98,7 @@ export default function App() {
     treningy: <Treningy />,
     statistiky: <Statistiky />,
     profil: <Profil />,
+    sukromie: <Sukromie />,
   }[cesta];
 
   return (
@@ -116,7 +122,7 @@ export default function App() {
           <div className="avatar">{relacia.meno().slice(0, 1)}</div>
           <div>
             <div>{relacia.meno()}</div>
-            <button className="odkaz" onClick={() => relacia.odhlas()}>{t('Odhlásiť sa')}</button>
+            <button className="odkaz" onClick={() => odhlasSa()}>{t('Odhlásiť sa')}</button>
           </div>
         </div>
       </aside>

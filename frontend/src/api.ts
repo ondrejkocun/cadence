@@ -24,6 +24,33 @@ export const relacia = {
   },
 };
 
+/** Odhlásenie: token sa zneplatní aj na serveri, potom sa zabudne v prehliadači. */
+export async function odhlasSa() {
+  try {
+    await api('/ucet/odhlasenie', { method: 'POST' });
+  } catch {
+    // server nedostupný alebo token už neplatí – lokálne odhlásenie stačí
+  }
+  relacia.odhlas();
+}
+
+/** Stiahnutie súboru z API (s prihlasovacím tokenom) – uloží ho do priečinka stiahnutých súborov. */
+export async function stiahni(cesta: string, nazovSuboru: string) {
+  const token = relacia.token();
+  const odpoved = await fetch('/api' + cesta, { headers: { 'Accept-Language': jazyk, ...(token ? { Authorization: 'Bearer ' + token } : {}) } })
+    .catch(() => { throw new ApiChyba(t('Server je nedostupný – skontrolujte pripojenie.')); });
+  if (!odpoved.ok) {
+    const data = await odpoved.json().catch(() => undefined);
+    throw new ApiChyba(data?.chyba ? tr(data.chyba) : t('Chyba servera ({0})', odpoved.status), [], odpoved.status);
+  }
+  const url = URL.createObjectURL(await odpoved.blob());
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = nazovSuboru;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 type Volby = { method?: string; body?: unknown; form?: FormData };
 
 export async function api<T>(cesta: string, volby: Volby = {}): Promise<T> {

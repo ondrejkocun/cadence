@@ -213,6 +213,23 @@ plánu a nové tréningy sa pružne prispôsobia aktuálnej forme. Kalendár sa 
 presunúť aj potiahnutím na iný deň sezóny (`PUT /api/sezony/preteky/{id}/presun`), rovnako ako tréningy; plán sa
 prepočíta podľa nového termínu.
 
+### Účet, prihlásenie a súkromie
+
+- **Obmedzenie pokusov:** po 5 neúspešných prihláseniach na jeden e-mail (alebo 30 z jednej adresy) za 15 minút
+  server ďalšie pokusy odmietne (HTTP 429 s hlavičkou `Retry-After`). Registrácie sú obmedzené na 10 za hodinu
+  z jednej adresy. Limity sa dajú zmeniť v `cadence.limity.*`.
+- **Odhlásenie naozaj platí:** token nesie identifikátor a verziu prihlásenia. Odhlásenie token zneplatní na serveri,
+  zmena hesla a „Odhlásiť zo všetkých zariadení“ zvýšia verziu – staršie tokeny prestanú platiť. Platnosť tokenu je
+  8 hodín (`JWT_PLATNOST_HODIN`).
+- **Zmena e-mailu a hesla** v profile (vyžaduje súčasné heslo).
+- **Zabudnuté heslo:** odkaz na obnovu (platí 1 hodinu, jednorazový) príde e-mailom. Server SMTP sa nastaví
+  premennými `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASSWORD`, `MAIL_FROM` a adresa aplikácie `VEREJNA_ADRESA`.
+  Bez pošty sa pri vývoji odkaz vypíše do logu servera; v produkcii je obnova bez pošty vypnutá.
+- **GDPR:** v profile si cyklista stiahne všetky svoje údaje (JSON, bez hesla a prístupových tokenov) alebo zmaže účet –
+  zruší sa prepojenie so Stravou a Garminom, zmažú sa nahraté súbory a všetky záznamy v databáze. Stránka
+  `#/sukromie` so zásadami ochrany osobných údajov je dostupná aj bez prihlásenia; **pred verejným spustením doplňte
+  prevádzkovateľa** v `frontend/src/stranky/Sukromie.tsx`.
+
 ### Jazyk rozhrania (slovenčina / angličtina)
 
 Predvolená je slovenčina; prepínač **SK / EN** v bočnom menu (aj na prihlasovacej obrazovke) zapne angličtinu a voľba

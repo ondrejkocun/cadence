@@ -32,6 +32,12 @@ services:
       JWT_SECRET: ${JWT_SECRET:?Nastavte JWT_SECRET v .env.prod}
       TOKEN_KEY: ${TOKEN_KEY:?Nastavte TOKEN_KEY v .env.prod}
       OAUTH_REDIRECT: https://${DOMENA:?Nastavte DOMENA v .env.prod}/
+      VEREJNA_ADRESA: https://${DOMENA}
+      MAIL_HOST: ${MAIL_HOST:-}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USER: ${MAIL_USER:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-}
       ULOZISKO: /data/subory
       STRAVA_CLIENT_ID: ${STRAVA_CLIENT_ID:-}
       STRAVA_CLIENT_SECRET: ${STRAVA_CLIENT_SECRET:-}
