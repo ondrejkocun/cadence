@@ -2,6 +2,7 @@ package sk.uniza.fri.cadence.vyhodnotenie;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.List;
@@ -99,6 +100,44 @@ public class StatistikyController {
             priebeh, objem, vysledkyDTO, ciele(c, dnesna));
     }
 
+    /**
+     * Porovnanie sezón: súčty každej sezóny a kumulatívny priebeh podľa týždňa sezóny (1. týždeň = prvých 7 dní od
+     * začiatku), aby sa dali porovnať sezóny s rôznym dátumom začiatku. Prebiehajúca sezóna sa počíta len po dnešok.
+     */
+    @GetMapping("/sezony")
+    public List<SezonaDTO> sezony(@AuthenticationPrincipal Jwt jwt) {
+        Long c = JwtSluzba.cyklistaId(jwt);
+        LocalDate dnes = LocalDate.now();
+        List<SezonaDTO> vysledok = new ArrayList<>();
+        for (CyklistickaSezona s : sezony.sezony(c).stream().filter(s -> !s.getZaciatok().isAfter(dnes)).limit(6).toList()) {
+            LocalDate doDna = s.getKoniec().isBefore(dnes) ? s.getKoniec() : dnes;
+            int tyzdnov = (int) (ChronoUnit.DAYS.between(s.getZaciatok(), doDna) / 7) + 1;
+            double[][] t = new double[tyzdnov][3];
+            int pocet = 0;
+            for (TreningovaAktivita a : aktivity.najdiVObdobi(c, s.getZaciatok(), doDna)) {
+                int i = (int) (ChronoUnit.DAYS.between(s.getZaciatok(), a.getZaciatok().toLocalDate()) / 7);
+                t[i][0] += a.getTrvanieS() / 3600.0;
+                t[i][1] += a.jeCyklistika() && a.getVzdialenostM() != null ? a.getVzdialenostM() / 1000.0 : 0;
+                t[i][2] += a.getTss() == null ? 0 : a.getTss();
+                pocet++;
+            }
+            List<KumulativDTO> priebeh = new ArrayList<>();
+            double h = 0, km = 0, tss = 0;
+            for (int i = 0; i < tyzdnov; i++) {
+                h += t[i][0];
+                km += t[i][1];
+                tss += t[i][2];
+                priebeh.add(new KumulativDTO(i + 1, r(h), r(km), Math.round(tss)));
+            }
+            List<Preteky> preteky = sezony.preteky(c, s.getId());
+            long odjazdene = preteky.stream().filter(p -> !p.getDatum().isAfter(dnes)).count();
+            boolean prebieha = !s.getKoniec().isBefore(dnes);
+            vysledok.add(new SezonaDTO(s.getId(), s.getNazov(), s.getZaciatok(), s.getKoniec(), prebieha, tyzdnov, r(h), r(km),
+                Math.round(tss), pocet, (int) odjazdene, preteky.size(), priebeh));
+        }
+        return vysledok;
+    }
+
     private List<CielDTO> ciele(Long c, StatistikaVykonnosti dnesna) {
         VykonnostnyProfil p = profil.vykonnostnyProfil(c);
         LocalDate dnes = LocalDate.now();
@@ -120,6 +159,15 @@ public class StatistikyController {
 
     private static double r(double h) {
         return Math.round(h * 10) / 10.0;
+    }
+
+    public record SezonaDTO(Long id, String nazov, LocalDate zaciatok, LocalDate koniec, boolean prebieha, int tyzdnov,
+                            double hodiny, double km, long tss, int treningov, int odjazdenychPretekov, int pretekov,
+                            List<KumulativDTO> priebeh) {
+    }
+
+    /** Súčty od začiatku sezóny po koniec daného týždňa sezóny. */
+    public record KumulativDTO(int tyzden, double hodiny, double km, long tss) {
     }
 
     public record DenDTO(LocalDate datum, Double ctl, Double atl, Double tsb, Double tss) {

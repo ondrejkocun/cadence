@@ -91,6 +91,66 @@ export function GrafFormy({ data, vyska = 260, preteky = [] }: { data: Bod[]; vy
   );
 }
 
+/** Farby sezón v porovnaní – najnovšia sezóna má farbu kondície, staršie postupne tlmenejšie. */
+export const FARBY_SEZON = [FARBY.ctl, FARBY.atl, FARBY.tsb, 'var(--graf-plan)', 'var(--text-2)', 'var(--ciara)'];
+
+/** Kumulatívny priebeh sezón podľa týždňa sezóny (porovnanie sezón). */
+export function GrafSezon({ rady, jednotka, vyska = 240 }: {
+  rady: { nazov: string; farba: string; hrubka?: number; body: { tyzden: number; hodnota: number }[] }[]; jednotka: string; vyska?: number;
+}) {
+  const [hover, setHover] = useState<number | null>(null);
+  const tyzdnov = Math.max(2, ...rady.flatMap((r) => r.body.map((b) => b.tyzden)));
+  const maxH = Math.max(1, ...rady.flatMap((r) => r.body.map((b) => b.hodnota)));
+  const rad = 10 ** Math.floor(Math.log10(maxH));
+  const krok = maxH / rad > 5 ? rad : maxH / rad > 2 ? rad / 2 : rad / 5;
+  const max = Math.ceil(maxH / krok) * krok;
+  const sirka = 760;
+  const okraj = { l: 52, r: 12, t: 12, b: 26 };
+  const x = (ty: number) => okraj.l + ((ty - 1) / (tyzdnov - 1)) * (sirka - okraj.l - okraj.r);
+  const y = (v: number) => okraj.t + ((max - v) / max) * (vyska - okraj.t - okraj.b);
+  const mriezka: number[] = [];
+  for (let v = 0; v <= max + krok / 2; v += krok) mriezka.push(v);
+  const popisy = Array.from({ length: tyzdnov }, (_, i) => i + 1).filter((ty) => ty === 1 || ty % (tyzdnov > 26 ? 8 : 4) === 0);
+
+  return (
+    <div className="graf">
+      <svg viewBox={`0 0 ${sirka} ${vyska}`} onMouseLeave={() => setHover(null)}
+        onMouseMove={(e) => {
+          const r = (e.currentTarget as SVGSVGElement).getBoundingClientRect();
+          const px = ((e.clientX - r.left) / r.width) * sirka;
+          const ty = Math.round(((px - okraj.l) / (sirka - okraj.l - okraj.r)) * (tyzdnov - 1)) + 1;
+          setHover(ty >= 1 && ty <= tyzdnov ? ty : null);
+        }}>
+        {mriezka.map((v) => (
+          <g key={v}>
+            <line x1={okraj.l} x2={sirka - okraj.r} y1={y(v)} y2={y(v)} className={v === 0 ? 'os-nula' : 'mriezka'} />
+            <text x={okraj.l - 6} y={y(v) + 4} className="popis-osi" textAnchor="end">{cislo(v)}</text>
+          </g>
+        ))}
+        {popisy.map((ty) => <text key={ty} x={x(ty)} y={vyska - 8} className="popis-osi" textAnchor="middle">{t('{0}. týž.', ty)}</text>)}
+        {[...rady].reverse().map((r) => (
+          <path key={r.nazov} d={r.body.map((b, i) => `${i ? 'L' : 'M'}${x(b.tyzden).toFixed(1)},${y(b.hodnota).toFixed(1)}`).join('')}
+            style={{ stroke: r.farba }} strokeWidth={r.hrubka ?? 2} fill="none" strokeLinejoin="round" />
+        ))}
+        {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={okraj.t} y2={vyska - okraj.b} style={{ stroke: 'var(--text)' }} opacity={0.3} />}
+        {hover !== null && rady.map((r) => {
+          const b = r.body.find((b) => b.tyzden === hover);
+          return b && <circle key={r.nazov} cx={x(hover)} cy={y(b.hodnota)} r={4} style={{ fill: r.farba, stroke: 'var(--karta)' }} strokeWidth={1.5} />;
+        })}
+      </svg>
+      <div className="legenda">
+        {hover !== null && <strong>{t('{0}. týždeň', hover)}</strong>}
+        {rady.map((r) => {
+          const b = hover !== null ? r.body.find((b) => b.tyzden === hover) : undefined;
+          return (
+            <span key={r.nazov}><i style={{ background: r.farba }} /> {r.nazov}{hover !== null && <> · {b ? `${cislo(b.hodnota)} ${jednotka}` : '–'}</>}</span>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 /** Stĺpcový graf – plán vs. skutočnosť alebo jedna rada hodnôt. */
 export function StlpcovyGraf({ polozky, vyska = 180, jednotka = '' }: {
   polozky: { popis: string; hodnota: number; plan?: number; farba?: string; titulok?: string }[]; vyska?: number; jednotka?: string;

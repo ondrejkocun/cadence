@@ -537,6 +537,16 @@ export const EN: Record<string, string> = {
   'Pokojový tep sa nedá odhadnúť – chýbajú denné súhrny z Garmin Connect.': 'Resting HR cannot be estimated – daily summaries from Garmin Connect are missing.',
   'Odhadnutý prahový tep nie je medzi pokojovým a maximálnym tepom v profile.': 'The estimated threshold HR is not between the resting and max. HR in the profile.',
   'Súbor sa nepodarilo uložiť.': 'The file could not be saved.',
+  // ---- porovnanie sezón ----
+  'Porovnanie sezón': 'Season comparison',
+  'Sezóna': 'Season',
+  '3 mesiace': '3 months',
+  '6 mesiacov': '6 months',
+  'rok': 'year',
+  '{0}. týž.': 'wk {0}',
+  '{0} k {1}. týždňu': '{0} by week {1}',
+  'prebieha, {0}. týždeň': 'in progress, week {0}',
+  'Po skončení tejto sezóny a založení ďalšej tu uvidíte, ako sa sezóny líšia týždeň po týždni.': 'Once this season ends and you create the next one, you will see here how the seasons differ week by week.',
 };
 
 const MES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

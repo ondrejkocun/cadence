@@ -137,6 +137,18 @@ class CelyTokIntegracnyTest {
         assertThat(statistiky.get("aktualne").get("ctl").asDouble()).isPositive();
         assertThat(statistiky.get("priebeh").size()).isGreaterThanOrEqualTo(1);
 
+        // porovnanie sezón: prebiehajúca sezóna (začala pred 20 dňami) má 3 týždne; jazda z FIT súboru (2024) do nej nepatrí
+        JsonNode porovnanie = odpoved(volaj(get("/api/statistiky/sezony"), null).andExpect(status().isOk()));
+        assertThat(porovnanie.size()).isEqualTo(1);
+        JsonNode s1 = porovnanie.get(0);
+        assertThat(s1.get("prebieha").asBoolean()).isTrue();
+        assertThat(s1.get("tyzdnov").asInt()).isEqualTo(3);
+        assertThat(s1.get("treningov").asInt()).isEqualTo(1);
+        assertThat(s1.get("km").asDouble()).isEqualTo(30.0);
+        assertThat(s1.get("priebeh").get(2).get("hodiny").asDouble()).isEqualTo(s1.get("hodiny").asDouble());
+        assertThat(s1.get("pretekov").asInt()).isEqualTo(1);
+        assertThat(s1.get("odjazdenychPretekov").asInt()).isZero();
+
         volaj(get("/api/prehlad"), null).andExpect(status().isOk()).andExpect(jsonPath("$.najblizsiePreteky[0].nazov").value("Hlavné preteky"))
             .andExpect(jsonPath("$.obdobie.typ").value("ZAKLADNE"));
         volaj(get("/api/aktivity?od=2020-01-01&do=" + dnes), null).andExpect(status().isOk())

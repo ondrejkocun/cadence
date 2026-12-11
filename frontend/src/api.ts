@@ -151,6 +151,13 @@ export interface Statistiky {
   ciele: { id: number; popis: string; metrika: string; cielovaHodnota: number; aktualnaHodnota: number | null; termin: string | null; splneny: boolean }[];
 }
 
+/** Porovnanie sezón (GET /statistiky/sezony): súčty a kumulatívny priebeh podľa týždňa sezóny. */
+export interface SezonaPorovnanie {
+  id: number; nazov: string; zaciatok: string; koniec: string; prebieha: boolean; tyzdnov: number;
+  hodiny: number; km: number; tss: number; treningov: number; odjazdenychPretekov: number; pretekov: number;
+  priebeh: { tyzden: number; hodiny: number; km: number; tss: number }[];
+}
+
 /** Odhad výkonnostného profilu z tréningov (GET /profil/odhad). */
 export interface OdhadVykonnosti {
   ftpW: number | null; najlepsich20MinW: number | null; ftpDatum: string | null; ftpTrening: string | null;

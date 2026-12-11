@@ -1,13 +1,14 @@
 import { useState } from 'react';
-import { api, type Preteky, type Statistiky as StatistikyDTO } from '../api';
+import { api, type Preteky, type SezonaPorovnanie, type Statistiky as StatistikyDTO } from '../api';
 import { Chyba, Hlavicka, Karta, Nacitavanie, StitokPriority, Ukazovatel, useNacitaj } from '../komponenty/spolocne';
-import { FARBY, GrafFormy, StlpcovyGraf } from '../komponenty/Grafy';
+import { FARBY, FARBY_SEZON, GrafFormy, GrafSezon, StlpcovyGraf } from '../komponenty/Grafy';
 import { nacitajSezony } from '../komponenty/sezona';
 import { cislo, datum, datumKratko, DISCIPLINY, popisFormy, znamienko } from '../format';
 import { t } from '../jazyk';
 
-const OBDOBIA = [{ dni: 42, nazov: t('6 týždňov') }, { dni: 90, nazov: '3 mesiace' }, { dni: 180, nazov: '6 mesiacov' }, { dni: 365, nazov: 'rok' }];
+const OBDOBIA = [{ dni: 42, nazov: t('6 týždňov') }, { dni: 90, nazov: t('3 mesiace') }, { dni: 180, nazov: t('6 mesiacov') }, { dni: 365, nazov: t('rok') }];
 const METRIKY = { hodiny: t('Hodiny'), km: t('Kilometre'), tss: 'TSS' } as const;
+const JEDNOTKY = { hodiny: 'h', km: 'km', tss: 'TSS' } as const;
 const CIELE: Record<string, string> = { FTP: 'W', CTL: 'CTL', OBJEM_KM: 'km', UMIESTNENIE: '. miesto', INE: '' };
 
 /** UC17 Prehľad štatistík a progresu, UC18 Vyhodnotenie cieľov. */
@@ -65,6 +66,8 @@ export default function Statistiky() {
         </Karta>
       </div>
 
+      <PorovnanieSezon />
+
       <div className="mriezka-2">
         <Karta nadpis={t('Ciele')} akcia={<a href="#/profil" className="odkaz">{t('Upraviť →')}</a>}>
           {data.ciele.length === 0 ? <p className="prazdne">{t('Nemáte nastavené ciele.')}</p> : (
@@ -108,5 +111,55 @@ export default function Statistiky() {
         </Karta>
       </div>
     </>
+  );
+}
+
+/** Porovnanie sezón – kumulatívny objem podľa týždňa sezóny a súčty; staršie sezóny aj k rovnakému týždňu ako prebiehajúca. */
+function PorovnanieSezon() {
+  const [metrika, setMetrika] = useState<keyof typeof METRIKY>('hodiny');
+  const { data, chyba } = useNacitaj(() => api<SezonaPorovnanie[]>('/statistiky/sezony'));
+  if (!data) return chyba ? <Chyba chyba={chyba} /> : null;
+  if (data.length === 0) return null;
+  const prebiehajuca = data.find((s) => s.prebieha);
+  const tyzden = prebiehajuca?.tyzdnov;
+  const kTyzdnu = (s: SezonaPorovnanie) => tyzden === undefined ? null : s.priebeh[Math.min(tyzden, s.priebeh.length) - 1]?.[metrika] ?? 0;
+  const hodnota = (v: number) => metrika === 'hodiny' ? cislo(v, 1) : cislo(v);
+
+  return (
+    <Karta nadpis={t('Porovnanie sezón')} akcia={
+      <div className="prepinac male">
+        {(Object.keys(METRIKY) as (keyof typeof METRIKY)[]).map((m) => <button key={m} className={metrika === m ? 'aktivna' : ''} onClick={() => setMetrika(m)}>{METRIKY[m]}</button>)}
+      </div>}>
+      <GrafSezon jednotka={JEDNOTKY[metrika]} rady={data.map((s, i) => ({
+        nazov: s.nazov, farba: FARBY_SEZON[i % FARBY_SEZON.length], hrubka: i === 0 ? 3 : 2,
+        body: s.priebeh.map((b) => ({ tyzden: b.tyzden, hodnota: b[metrika] })),
+      }))} />
+      {data.length < 2 && <p className="napoveda">{t('Po skončení tejto sezóny a založení ďalšej tu uvidíte, ako sa sezóny líšia týždeň po týždni.')}</p>}
+      <table className="tabulka">
+        <thead>
+          <tr>
+            <th>{t('Sezóna')}</th><th className="cislo">{t('Hodiny')}</th><th className="cislo">km</th><th className="cislo">TSS</th>
+            <th className="cislo">{t('Tréningy')}</th><th className="cislo">{t('Preteky')}</th>
+            {tyzden !== undefined && data.length > 1 && <th className="cislo">{t('{0} k {1}. týždňu', METRIKY[metrika], tyzden)}</th>}
+          </tr>
+        </thead>
+        <tbody>
+          {data.map((s, i) => (
+            <tr key={s.id}>
+              <td>
+                <span className="bodka-sezony" style={{ background: FARBY_SEZON[i % FARBY_SEZON.length] }} />{s.nazov}
+                <div className="napoveda">{datum(s.zaciatok)} – {datum(s.koniec)}{s.prebieha && <> · {t('prebieha, {0}. týždeň', s.tyzdnov)}</>}</div>
+              </td>
+              <td className="cislo">{cislo(s.hodiny, 1)}</td>
+              <td className="cislo">{cislo(s.km)}</td>
+              <td className="cislo">{cislo(s.tss)}</td>
+              <td className="cislo">{s.treningov}</td>
+              <td className="cislo">{s.prebieha ? `${s.odjazdenychPretekov} / ${s.pretekov}` : s.odjazdenychPretekov}</td>
+              {tyzden !== undefined && data.length > 1 && <td className="cislo">{hodnota(kTyzdnu(s) ?? 0)}</td>}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Karta>
   );
 }
