@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { odhlasSa, relacia } from './api';
-import { spustiPripomienky } from './pripomienky';
+import { spustiPripomienky, UDALOST_PRIPOMIENKY, type Pripomienka } from './pripomienky';
 import { aplikujTemu, nastavRezim, ulozenyRezim, type RezimTemy } from './tema';
 import Prihlasenie from './stranky/Prihlasenie';
 import Prehlad from './stranky/Prehlad';
@@ -66,7 +66,14 @@ export default function App() {
   const [online, setOnline] = useState(navigator.onLine);
   const [menuOtvorene, setMenuOtvorene] = useState(false);
 
-  useEffect(() => (prihlaseny ? spustiPripomienky() : undefined), [prihlaseny]);
+  const [pripomienka, setPripomienka] = useState<Pripomienka | null>(null);
+  useEffect(() => {
+    if (!prihlaseny) return undefined;
+    const zobraz = (e: Event) => setPripomienka((e as CustomEvent<Pripomienka>).detail);
+    window.addEventListener(UDALOST_PRIPOMIENKY, zobraz);
+    const zastav = spustiPripomienky();
+    return () => { window.removeEventListener(UDALOST_PRIPOMIENKY, zobraz); zastav(); };
+  }, [prihlaseny]);
 
   useEffect(() => {
     const zmena = () => {
@@ -132,6 +139,13 @@ export default function App() {
       <div className="obsah">
         <button className="hamburger" onClick={() => setMenuOtvorene(!menuOtvorene)} aria-label={t('Menu')}>☰</button>
         {!online && <div className="offline">{t('Ste offline – zobrazujú sa naposledy načítané údaje, zmeny sa neuložia.')}</div>}
+        {pripomienka && (
+          <div className="hlasenie info pripomienka" role="status">
+            <div className="rast"><strong>{pripomienka.nadpis}</strong><div className="pripomienka-text">{pripomienka.text}</div></div>
+            <a href="#/kalendar" className="odkaz" onClick={() => setPripomienka(null)}>{t('Kalendár →')}</a>
+            <button className="zavriet-hlasenie" aria-label={t('Zavrieť')} onClick={() => setPripomienka(null)}>×</button>
+          </div>
+        )}
         {stranka}
       </div>
     </div>

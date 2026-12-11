@@ -251,7 +251,8 @@ prepočíta podľa nového termínu.
 - **Pripomienky tréningov** (Profil → Pripomienky tréningov): oznámenie prehliadača s dnešnými naplánovanými
   tréningmi v zvolenom čase, najviac raz za deň. Server nemá push službu, takže oznámenie príde, keď je aplikácia
   otvorená (aj na pozadí alebo ako nainštalovaná PWA). Ak v tom čase otvorená nebola, pripomenie sa pri najbližšom
-  otvorení v ten deň. Kliknutie na oznámenie otvorí kalendár.
+  otvorení v ten deň. Kliknutie na oznámenie otvorí kalendár. Ak prehliadač oznámenia nepovolí (zablokované alebo
+  zamietnuté), pripomienky sa dajú zapnúť aj tak a pripomienka sa ukáže ako hlásenie priamo v aplikácii.
 - **Porovnanie sezón** (Štatistiky): kumulatívne hodiny, kilometre alebo TSS podľa týždňa sezóny. Sezóny s rôznym
   začiatkom sa tak dajú porovnať týždeň po týždni. Tabuľka ukazuje súčty, počet tréningov a pretekov a pri
   prebiehajúcej sezóne aj hodnotu starších sezón k rovnakému týždňu (`GET /api/statistiky/sezony`).

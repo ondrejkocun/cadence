@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Jednotka } from '../api';
-import { skontroluj, textPripomienky } from '../pripomienky';
+import { skontroluj, textPripomienky, UDALOST_PRIPOMIENKY, type Pripomienka } from '../pripomienky';
 
 const jednotka = (c: Partial<Jednotka>) => ({
   id: 1, datum: '2026-12-14', typ: 'VYTRVALOST', popis: 'Vytrvalostná jazda v Z2', planovaneTrvanieMin: 90, stav: 'NAPLANOVANA', ...c,
@@ -41,9 +41,23 @@ describe('pripomienky tréningov', () => {
     expect(zobrazene).toHaveLength(2);
   });
 
-  it('bez povolenia alebo po vypnutí nič nezobrazí', async () => {
+  it('po vypnutí nič nezobrazí', async () => {
     localStorage.removeItem('cadence.pripomienky');
     expect(await skontroluj(new Date(2026, 11, 14, 9, 0))).toBe(false);
     expect(zobrazene).toHaveLength(0);
+  });
+
+  it('keď prehliadač oznámenia blokuje, pripomienka príde ako hlásenie v aplikácii', async () => {
+    (Notification as unknown as { permission: NotificationPermission }).permission = 'denied';
+    const vAplikacii: Pripomienka[] = [];
+    const zachyt = (e: Event) => vAplikacii.push((e as CustomEvent<Pripomienka>).detail);
+    window.addEventListener(UDALOST_PRIPOMIENKY, zachyt);
+    try {
+      expect(await skontroluj(new Date(2026, 11, 14, 7, 5))).toBe(true);
+    } finally {
+      window.removeEventListener(UDALOST_PRIPOMIENKY, zachyt);
+    }
+    expect(zobrazene).toHaveLength(0);
+    expect(vAplikacii).toEqual([{ nadpis: 'Dnešný tréning', text: 'Vytrvalosť · 1 h 30 min – Vytrvalostná jazda v Z2' }]);
   });
 });

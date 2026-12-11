@@ -482,3 +482,7 @@ input[type='checkbox'], input[type='radio'] { width: auto; accent-color: var(--o
 /* export tréningu pre Zwift a Garmin */
 .export-treningu { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 12px; }
 .export-treningu .napoveda { flex-basis: 100%; }
+.hlasenie.pripomienka { display: flex; align-items: flex-start; gap: 12px; }
+.pripomienka-text { white-space: pre-line; margin-top: 2px; }
+.zavriet-hlasenie { border: none; background: none; color: inherit; font-size: 20px; line-height: 1; cursor: pointer; padding: 0 2px; }
+.hlasenie.info .tlacidlo { margin-left: 6px; }
