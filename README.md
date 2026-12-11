@@ -190,7 +190,9 @@ sa zapamätá (`zmazana_aktivita`), takže ju ďalšia synchronizácia nevráti 
 Pridanie, úprava alebo odstránenie pretekov (aj zmena termínov sezóny) prepočíta potvrdený plán od zajtra. Vzniknú nové
 tréningové obdobia s ladením formy na A a B preteky, deň pretekov, aktivácia deň pred nimi a regenerácia deň po nich.
 Prepočet sa zapíše do histórie úprav plánu (`PREPOCET` s dôvodom, napr. „pridané preteky …“). Potom sa prepočíta plnenie
-plánu a nové tréningy sa pružne prispôsobia aktuálnej forme. Kalendár sa obnoví a ukáže hlásenie.
+plánu a nové tréningy sa pružne prispôsobia aktuálnej forme. Kalendár sa obnoví a ukáže hlásenie. Budúce preteky sa dajú
+presunúť aj potiahnutím na iný deň sezóny (`PUT /api/sezony/preteky/{id}/presun`), rovnako ako tréningy; plán sa
+prepočíta podľa nového termínu.
 
 ### Automatická synchronizácia a odber kalendára
 
