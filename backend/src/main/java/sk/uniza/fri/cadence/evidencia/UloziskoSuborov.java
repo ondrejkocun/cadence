@@ -8,6 +8,7 @@ import java.nio.file.StandardCopyOption;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /** Úložisko originálov súborov FIT/GPX na aplikačnom serveri. */
@@ -21,11 +22,14 @@ public class UloziskoSuborov {
         this.koren = Path.of(koren).toAbsolutePath().normalize();
     }
 
-    /** Uloží nahratý súbor do dočasného priečinka do potvrdenia záznamu; vráti token súboru. */
-    public String ulozDocasne(byte[] data, String pripona) {
+    /**
+     * Uloží nahratý súbor do dočasného priečinka cyklistu do potvrdenia záznamu; vráti token súboru. Token platí len
+     * pre toho istého cyklistu a nepotvrdené súbory sa po dni zmažú.
+     */
+    public String ulozDocasne(byte[] data, String pripona, Long cyklistaId) {
         String token = UUID.randomUUID() + "." + pripona.toLowerCase();
         try {
-            Path tmp = koren.resolve("tmp");
+            Path tmp = koren.resolve("tmp").resolve("c" + cyklistaId);
             Files.createDirectories(tmp);
             Files.write(tmp.resolve(token), data);
             return token;
@@ -40,7 +44,7 @@ public class UloziskoSuborov {
             return null;
         }
         try {
-            Path zdroj = koren.resolve("tmp").resolve(token);
+            Path zdroj = koren.resolve("tmp").resolve("c" + cyklistaId).resolve(token);
             if (!Files.exists(zdroj)) {
                 return null;
             }
@@ -65,6 +69,33 @@ public class UloziskoSuborov {
             }
         } catch (IOException e) {
             throw new UncheckedIOException("Súbory sa nepodarilo zmazať.", e);
+        }
+    }
+
+    /** Raz za hodinu zmaže nepotvrdené dočasné súbory staršie ako deň (náhľad bez uloženia záznamu). */
+    @Scheduled(fixedDelay = 3_600_000, initialDelay = 60_000)
+    void upracDocasne() {
+        Path tmp = koren.resolve("tmp");
+        if (!Files.isDirectory(tmp)) {
+            return;
+        }
+        java.time.Instant hranica = java.time.Instant.now().minus(java.time.Duration.ofDays(1));
+        try (java.util.stream.Stream<Path> subory = Files.walk(tmp)) {
+            subory.filter(Files::isRegularFile).filter(p -> {
+                try {
+                    return Files.getLastModifiedTime(p).toInstant().isBefore(hranica);
+                } catch (IOException e) {
+                    return false;
+                }
+            }).forEach(p -> {
+                try {
+                    Files.deleteIfExists(p);
+                } catch (IOException e) {
+                    // pokus sa zopakuje pri ďalšom upratovaní
+                }
+            });
+        } catch (IOException | UncheckedIOException e) {
+            // priečinok sa práve mení – upratovanie počká na ďalší beh
         }
     }
 }

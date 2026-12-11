@@ -7,15 +7,7 @@
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <title>Cadence – plánovanie cyklistickej sezóny</title>
-    <script>
-      // téma ešte pred vykreslením, aby stránka neblikla svetlou (rovnaká logika ako src/tema.ts)
-      try {
-        var r = localStorage.getItem('cadence.tema');
-        var t = r === 'tmava' || (r !== 'svetla' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'tmava' : 'svetla';
-        document.documentElement.dataset.tema = t;
-        if (t === 'tmava') document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0b1218');
-      } catch (e) {}
-    </script>
+    <script src="/tema-start.js"></script>
   </head>
   <body>
     <div id="root"></div>

@@ -1,8 +1,8 @@
 // Service worker Cadence: aplikácia a posledný načítaný kalendár sú dostupné aj bez pripojenia (NFR-02).
-const CACHE = 'cadence-v2';
+const CACHE = 'cadence-v3';
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/', '/index.html', '/icon.svg', '/manifest.webmanifest'])));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/', '/index.html', '/tema-start.js', '/icon.svg', '/manifest.webmanifest'])));
   self.skipWaiting();
 });
 

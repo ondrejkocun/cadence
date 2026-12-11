@@ -24,6 +24,7 @@ import sk.uniza.fri.cadence.profil.PrepojeniePlatformyRepository;
 import sk.uniza.fri.cadence.spolocne.KonfliktException;
 import sk.uniza.fri.cadence.spolocne.NenajdeneException;
 import sk.uniza.fri.cadence.spolocne.NeplatnaPoziadavkaException;
+import sk.uniza.fri.cadence.spolocne.ObmedzeniePokusov;
 
 /**
  * Správa účtu: zmena hesla a e-mailu, odhlásenie, obnova zabudnutého hesla e-mailom a práva podľa GDPR
@@ -46,10 +47,12 @@ public class UcetService {
     private final UloziskoSuborov ulozisko;
     private final String verejnaAdresa;
     private final boolean vypisatOdkaz;
+    private final ObmedzeniePokusov pokusy;
     private final SecureRandom nahoda = new SecureRandom();
 
     public UcetService(CyklistaRepository cyklisti, PasswordEncoder hesla, JdbcTemplate db, Relacie relacie, PostovaSluzba posta,
                        PrepojeniePlatformyRepository prepojenia, OdpojeniePlatforiem odpojenie, UloziskoSuborov ulozisko,
+                       ObmedzeniePokusov pokusy,
                        @Value("${cadence.verejna-adresa}") String verejnaAdresa,
                        @Value("${cadence.mail.vypisat-odkaz-bez-posty:false}") boolean vypisatOdkaz) {
         this.cyklisti = cyklisti;
@@ -60,6 +63,7 @@ public class UcetService {
         this.prepojenia = prepojenia;
         this.odpojenie = odpojenie;
         this.ulozisko = ulozisko;
+        this.pokusy = pokusy;
         this.verejnaAdresa = verejnaAdresa.replaceAll("/+$", "");
         this.vypisatOdkaz = vypisatOdkaz;
     }
@@ -190,9 +194,17 @@ public class UcetService {
         return cyklisti.findById(id).orElseThrow(() -> new NenajdeneException("Cyklista neexistuje."));
     }
 
+    /**
+     * Overenie súčasného hesla pred citlivou zmenou. Po 5 nesprávnych pokusoch za 15 minút sa ďalšie odmietnu, aby sa
+     * heslo nedalo hádať ani s ukradnutým tokenom.
+     */
     private void overHeslo(Cyklista c, String heslo) {
+        String kluc = "heslo:" + c.getId();
+        pokusy.over(kluc, 5, Duration.ofMinutes(15), "Príliš veľa nesprávnych hesiel.");
         if (heslo == null || !hesla.matches(heslo, c.getHesloHash())) {
+            pokusy.zaznamenaj(kluc);
             throw new NeplatnaPoziadavkaException("Heslo nie je správne.");
         }
+        pokusy.vymaz(kluc);
     }
 }

@@ -88,7 +88,7 @@ public class ZaznamTreninguController {
             .orElseThrow(() -> new NeplatnaPoziadavkaException("Podporované sú len súbory FIT a GPX."));
         byte[] data = subor.getBytes();
         UdajeAktivity u = parser.parsuj(data);
-        return nahlad(cyklistaId, u, ZdrojAktivity.SUBOR, null, ulozisko.ulozDocasne(data, pripona));
+        return nahlad(cyklistaId, u, ZdrojAktivity.SUBOR, null, ulozisko.ulozDocasne(data, pripona, cyklistaId));
     }
 
     /** Uloženie skontrolovanej a potvrdenej aktivity a jej vyhodnotenie (UC11, UC15, UC16). */

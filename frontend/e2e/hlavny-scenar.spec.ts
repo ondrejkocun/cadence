@@ -1,5 +1,19 @@
 import { expect, test, type Page } from '@playwright/test';
 
+/** Prehliadač nesmie nič zablokovať podľa Content-Security-Policy (napr. vložený skript). */
+let porusenia: string[] = [];
+test.beforeEach(({ page }) => {
+  porusenia = [];
+  page.on('console', (s) => { if (s.type() === 'error' && /Content Security Policy/i.test(s.text())) porusenia.push(s.text()); });
+});
+test.afterEach(() => expect(porusenia).toEqual([]));
+
+test('server posiela Content-Security-Policy a stránka nemá vložené skripty', async ({ request }) => {
+  const r = await request.get('/');
+  expect(r.headers()['content-security-policy']).toContain("script-src 'self'");
+  expect(await r.text()).not.toContain('<script>');
+});
+
 /** ISO dátum o n dní od dnes. */
 const den = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
 

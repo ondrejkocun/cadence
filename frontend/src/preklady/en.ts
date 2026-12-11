@@ -565,6 +565,7 @@ export const EN: Record<string, string> = {
   'Oznámenia sú v prehliadači zablokované – povoľte ich v nastaveniach stránky a skúste to znova.': 'Notifications are blocked in the browser – allow them in the site settings and try again.',
   'Oznámenie príde, keď je Cadence otvorená alebo nainštalovaná ako aplikácia; ak v tom čase otvorená nebola, pripomenie sa pri najbližšom otvorení v ten deň.': 'The notification arrives while Cadence is open or installed as an app; if it was not open at that time, you will be reminded the next time you open it that day.',
   'Dnes sú preteky': 'Race day today',
+  'Príliš veľa nesprávnych hesiel.': 'Too many incorrect passwords.',
   // ---- export tréningu ----
   'Stiahnuť tréning s intervalmi a výkonom v % FTP:': 'Download the workout with intervals and power in % FTP:',
   'Súbor .zwo skopírujte do priečinka Documents/Zwift/Workouts/<ID>': 'Copy the .zwo file to the Documents/Zwift/Workouts/<ID> folder',

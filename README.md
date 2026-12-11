@@ -293,6 +293,41 @@ má `?jazyk=en`.
   `#/sukromie` so zásadami ochrany osobných údajov je dostupná aj bez prihlásenia; **pred verejným spustením doplňte
   prevádzkovateľa** v `frontend/src/stranky/Sukromie.tsx`.
 
+### Bezpečnosť
+
+Prehľad ochrany (kontrolované v kóde a pokryté testami):
+
+- **Prístup k údajom:** každá operácia s ID (sezóna, preteky, plán, jednotka, aktivita, cieľ) hľadá záznam spolu
+  s ID prihláseného cyklistu. Cudzí záznam vráti 404.
+- **Heslá:**
+  - hashované cez BCrypt;
+  - prihlásenie, registrácia a obnova hesla majú limity pokusov;
+  - overenie súčasného hesla (zmena hesla či e-mailu, zmazanie účtu) sa po 5 chybách za 15 minút zablokuje.
+- **Tokeny:**
+  - JWT s platnosťou 8 h a možnosťou zneplatnenia;
+  - tokeny Stravy a Garminu sú v databáze šifrované (AES-GCM);
+  - odkaz na obnovu hesla aj token odberu kalendára sú uložené len ako odtlačok.
+- **OAuth so Stravou a Garminom:** parameter `state` je viazaný na cyklistu a platformu, jednorazový a s PKCE.
+  Webhook Garminu je chránený tajným segmentom cesty, ktorý sa porovnáva v konštantnom čase.
+- **Nahrávanie súborov:**
+  - FIT a GPX do 25 MB, GPX parser bez externých entít (XXE);
+  - dočasný súbor patrí len cyklistovi, ktorý ho nahral;
+  - nepotvrdené súbory sa po dni zmažú;
+  - cesta k súboru sa skladá len z overeného tokenu (bez path traversal).
+- **Prehliadač:** server posiela `Content-Security-Policy` (len vlastné skripty, bez vložených), `X-Frame-Options: DENY`
+  a `Referrer-Policy`. Caddy pridáva HSTS. End-to-end testy overujú, že CSP nič v aplikácii neblokuje.
+- **Prevádzka:**
+  - kontajner beží pod neprivilegovaným používateľom;
+  - databáza a metriky nie sú dostupné zvonka;
+  - produkčný profil odmietne štart s vývojovými kľúčmi;
+  - `npm audit` je bez nálezov.
+
+Odporúčania pred ostrým nasadením:
+
+- pravidelne aktualizovať závislosti (napr. Dependabot);
+- zálohy kopírovať mimo servera;
+- pri viacerých inštanciách presunúť limity pokusov z pamäte do zdieľaného úložiska (Redis).
+
 ### Jazyk rozhrania (slovenčina / angličtina)
 
 Predvolená je slovenčina; prepínač **SK / EN** v bočnom menu (aj na prihlasovacej obrazovke) zapne angličtinu a voľba

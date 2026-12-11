@@ -413,6 +413,20 @@ class CelyTokIntegracnyTest {
     }
 
     @Test
+    void sucasneHesloSaNedaHadat() throws Exception {
+        token = odpoved(volaj(post("/api/auth/registracia"), Map.of("meno", "H", "priezvisko", "T",
+            "email", "hadanie@example.test", "heslo", "spravneHeslo1")).andExpect(status().isCreated())).get("token").asText();
+        for (int i = 0; i < 5; i++) {
+            volaj(put("/api/ucet/heslo"), Map.of("stareHeslo", "zleHeslo" + i, "noveHeslo", "noveHeslo123"))
+                .andExpect(status().isUnprocessableEntity());
+        }
+        // ani správne heslo už neprejde, kým neuplynie okno
+        volaj(put("/api/ucet/heslo"), Map.of("stareHeslo", "spravneHeslo1", "noveHeslo", "noveHeslo123"))
+            .andExpect(status().isTooManyRequests()).andExpect(header().exists("Retry-After"));
+        volaj(post("/api/ucet/zmazanie"), Map.of("heslo", "spravneHeslo1")).andExpect(status().isTooManyRequests());
+    }
+
+    @Test
     void prepojenieOverujeStav() throws Exception {
         token = odpoved(volaj(post("/api/auth/registracia"), Map.of("meno", "S", "priezvisko", "T",
             "email", "stav@example.test", "heslo", "bezpecneHeslo")).andExpect(status().isCreated())).get("token").asText();
