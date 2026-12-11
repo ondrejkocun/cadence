@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const SRC = fileURLToPath(new URL('../src/', import.meta.url));
 const subory = (d) => readdirSync(d, { withFileTypes: true })
-  .flatMap((e) => (e.isDirectory() ? (e.name === 'preklady' ? [] : subory(join(d, e.name))) : [join(d, e.name)]));
+  .flatMap((e) => (e.isDirectory() ? (e.name === 'preklady' || e.name === 'testy' ? [] : subory(join(d, e.name))) : [join(d, e.name)]));
 const odescapuj = (s) => s.replace(/\\(.)/g, '$1');
 
 const kluce = new Set();

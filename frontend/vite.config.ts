@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
@@ -7,6 +8,11 @@ export default defineConfig({
   build: {
     outDir: '../backend/src/main/resources/static',
     emptyOutDir: true,
+  },
+  // testy (npm test): logika formátov, prekladov a obrazovky prihlásenia v simulovanom prehliadači
+  test: {
+    environment: 'jsdom',
+    include: ['src/**/*.test.{ts,tsx}'],
   },
   server: {
     port: 5173,

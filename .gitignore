@@ -14,3 +14,7 @@ backend/src/main/resources/static/
 
 # zálohy produkčnej databázy
 zalohy/
+
+# výsledky end-to-end testov
+frontend/test-results/
+frontend/playwright-report/
