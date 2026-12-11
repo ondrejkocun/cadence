@@ -1,0 +1,74 @@
+# Cadence – produkčné nasadenie: Caddy (HTTPS) → aplikačný server → PostgreSQL vo vnútornej sieti.
+# Príprava: cp .env.prod.example .env.prod a doplniť hodnoty (súbor sa necommituje).
+# Spustenie: docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+# Navonok sú otvorené len porty 80 a 443 (Caddy); databáza ani aplikácia nemajú zverejnený port.
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: cadence_db
+      POSTGRES_USER: cadence
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Nastavte DB_PASSWORD v .env.prod}
+    volumes:
+      - cadence-data:/var/lib/postgresql/data
+    networks: [vnutorna]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cadence -d cadence_db"]
+      interval: 5s
+      retries: 10
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:postgresql://db:5432/cadence_db
+      DB_USER: cadence
+      DB_PASSWORD: ${DB_PASSWORD:?Nastavte DB_PASSWORD v .env.prod}
+      JWT_SECRET: ${JWT_SECRET:?Nastavte JWT_SECRET v .env.prod}
+      TOKEN_KEY: ${TOKEN_KEY:?Nastavte TOKEN_KEY v .env.prod}
+      OAUTH_REDIRECT: https://${DOMENA:?Nastavte DOMENA v .env.prod}/
+      ULOZISKO: /data/subory
+      STRAVA_CLIENT_ID: ${STRAVA_CLIENT_ID:-}
+      STRAVA_CLIENT_SECRET: ${STRAVA_CLIENT_SECRET:-}
+      GARMIN_CLIENT_ID: ${GARMIN_CLIENT_ID:-}
+      GARMIN_CLIENT_SECRET: ${GARMIN_CLIENT_SECRET:-}
+      GARMIN_REZIM: ${GARMIN_REZIM:-push}
+      GARMIN_PUSH_SECRET: ${GARMIN_PUSH_SECRET:-}
+    expose:
+      - "8080"
+    volumes:
+      - cadence-subory:/data/subory
+    networks: [vnutorna, verejna]
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [app]
+    environment:
+      DOMENA: ${DOMENA:?Nastavte DOMENA v .env.prod}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks: [verejna]
+
+networks:
+  # databáza je len vo vnútornej sieti bez prístupu von
+  vnutorna:
+    internal: true
+  verejna:
+
+volumes:
+  cadence-data:
+  cadence-subory:
+  caddy-data:
+  caddy-config:

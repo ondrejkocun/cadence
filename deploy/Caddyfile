@@ -1,0 +1,22 @@
+# Reverse proxy pre produkciu: HTTPS s automatickým certifikátom Let's Encrypt (doména musí smerovať na server,
+# porty 80 a 443 musia byť otvorené). Aplikácia a databáza nie sú z internetu priamo dostupné.
+{$DOMENA} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "geolocation=(), camera=(), microphone=()"
+		Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src 'self'; font-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://www.strava.com https://connect.garmin.com"
+		-Server
+	}
+
+	# nahrávanie súborov FIT/GPX (limit aplikácie 25 MB)
+	request_body {
+		max_size 26MB
+	}
+
+	reverse_proxy app:8080
+}

@@ -10,7 +10,7 @@ services:
       POSTGRES_USER: cadence
       POSTGRES_PASSWORD: cadence
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - cadence-data:/var/lib/postgresql/data
     healthcheck:
@@ -38,7 +38,7 @@ services:
       GARMIN_PUSH_SECRET: ${GARMIN_PUSH_SECRET:-}
       OAUTH_REDIRECT: ${OAUTH_REDIRECT:-http://localhost:8080/}
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     volumes:
       - cadence-subory:/data/subory
 
