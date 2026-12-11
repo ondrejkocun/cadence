@@ -87,6 +87,26 @@ public class SezonaService {
         return p;
     }
 
+    /** Presun pretekov na iný deň (ťahaním v kalendári); plán sa prepočíta – ladenie formy, aktivácia a regenerácia. */
+    public Preteky presunPreteky(Long cyklistaId, Long pretekyId, LocalDate novyDatum) {
+        Preteky p = vlastnePreteky(cyklistaId, pretekyId);
+        if (p.getDatum().isBefore(LocalDate.now())) {
+            throw new NeplatnaPoziadavkaException("Preteky, ktoré už prebehli, nemožno presunúť.");
+        }
+        if (novyDatum.isBefore(LocalDate.now())) {
+            throw new NeplatnaPoziadavkaException("Preteky nemožno presunúť do minulosti.");
+        }
+        over(sezona(cyklistaId, p.getSezonaId()), novyDatum, p.getNarocnost());
+        if (novyDatum.equals(p.getDatum())) {
+            return p;
+        }
+        String povodny = p.getDatum().format(java.time.format.DateTimeFormatter.ofPattern("d. M. yyyy"));
+        p.uprav(p.getNazov(), novyDatum, p.getDisciplina(), p.getNarocnost(), p.getPriorita(), p.getDlzkaKm());
+        udalosti.publishEvent(new PretekyZmeneneEvent(cyklistaId, p.getSezonaId(),
+            "presunuté preteky " + popis(p) + ", pôvodne " + povodny));
+        return p;
+    }
+
     public void zmazPreteky(Long cyklistaId, Long pretekyId) {
         Preteky p = vlastnePreteky(cyklistaId, pretekyId);
         preteky.delete(p);

@@ -71,6 +71,14 @@ public class SezonaController {
             d.narocnost(), d.priorita(), d.dlzkaKm()), null);
     }
 
+    @PutMapping("/preteky/{pretekyId}/presun")
+    public PretekyDTO presunPreteky(@AuthenticationPrincipal Jwt jwt, @PathVariable Long pretekyId, @Valid @RequestBody PresunDTO d) {
+        return PretekyDTO.z(sluzba.presunPreteky(JwtSluzba.cyklistaId(jwt), pretekyId, d.datum()), null);
+    }
+
+    public record PresunDTO(@NotNull LocalDate datum) {
+    }
+
     @DeleteMapping("/preteky/{pretekyId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void zmazPreteky(@AuthenticationPrincipal Jwt jwt, @PathVariable Long pretekyId) {

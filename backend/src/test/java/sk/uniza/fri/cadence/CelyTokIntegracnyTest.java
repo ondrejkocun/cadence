@@ -305,6 +305,16 @@ class CelyTokIntegracnyTest {
         JsonNode okolie = odpoved(volaj(get("/api/plan/jednotky?od=" + denPretekov.minusDays(1) + "&do=" + denPretekov), null));
         assertThat(okolie.findValuesAsText("typ")).contains("PRETEKY", "AKTIVACIA");
         assertThat(odpoved(volaj(get("/api/plan/upravy?dni=1"), null)).findValuesAsText("druh")).contains("PREPOCET");
+        // presun pretekov ťahaním o týždeň neskôr – plán nasleduje nový termín
+        LocalDate novyDen = denPretekov.plusDays(7);
+        volaj(put("/api/sezony/preteky/" + pid + "/presun"), Map.of("datum", novyDen.toString())).andExpect(status().isOk())
+            .andExpect(jsonPath("$.datum").value(novyDen.toString()));
+        assertThat(odpoved(volaj(get("/api/plan/jednotky?od=" + denPretekov + "&do=" + denPretekov), null)).findValuesAsText("typ"))
+            .doesNotContain("PRETEKY");
+        assertThat(odpoved(volaj(get("/api/plan/jednotky?od=" + novyDen.minusDays(1) + "&do=" + novyDen), null)).findValuesAsText("typ"))
+            .contains("PRETEKY", "AKTIVACIA");
+        volaj(put("/api/sezony/preteky/" + pid + "/presun"), Map.of("datum", dnes.minusDays(1).toString())).andExpect(status().isUnprocessableEntity());
+        denPretekov = novyDen;
         volaj(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/sezony/preteky/" + pid), null)
             .andExpect(status().is2xxSuccessful());
         assertThat(odpoved(volaj(get("/api/plan/jednotky?od=" + denPretekov + "&do=" + denPretekov), null)).findValuesAsText("typ"))
