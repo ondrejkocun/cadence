@@ -11,6 +11,22 @@ server:
     include-stacktrace: never
     include-exception: false
 
+# Monitoring na samostatnom porte 8081 – nie je zverejnený cez Caddy (okrem /zdravie). Metriky pre Prometheus
+# na /actuator/prometheus sú dostupné len vo vnútornej sieti.
+management:
+  server:
+    port: 8081
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+
+# Štruktúrované logy (JSON, Elastic Common Schema) – pre zber logov (Loki, Elasticsearch, docker logs | jq).
+logging:
+  structured:
+    format:
+      console: ecs
+
 cadence:
   jwt-secret: ${JWT_SECRET:}
   token-kluc: ${TOKEN_KEY:}

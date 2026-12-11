@@ -47,14 +47,42 @@ services:
       GARMIN_PUSH_SECRET: ${GARMIN_PUSH_SECRET:-}
     expose:
       - "8080"
+      - "8081"
     volumes:
       - cadence-subory:/data/subory
     networks: [vnutorna, verejna]
+    # stav aplikácie a databázy (Spring Boot Actuator na porte 8081); obraz nemá curl, stačí bash
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8081 && printf 'GET /actuator/health HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
+
+  # denná záloha databázy a nahratých súborov do ./zalohy (uchováva sa 14 dní)
+  zaloha:
+    image: postgres:16
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "/zaloha.sh"]
+    environment:
+      PGPASSWORD: ${DB_PASSWORD:?Nastavte DB_PASSWORD v .env.prod}
+      ZALOHA_DNI: ${ZALOHA_DNI:-14}
+      TZ: Europe/Bratislava
+    volumes:
+      - ./deploy/zaloha.sh:/zaloha.sh:ro
+      - ./zalohy:/zalohy
+      - cadence-subory:/data/subory:ro
+    networks: [vnutorna]
 
   caddy:
     image: caddy:2
     restart: unless-stopped
-    depends_on: [app]
+    depends_on:
+      app:
+        condition: service_healthy
     environment:
       DOMENA: ${DOMENA:?Nastavte DOMENA v .env.prod}
     ports:

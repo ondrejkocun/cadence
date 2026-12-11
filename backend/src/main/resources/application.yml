@@ -29,6 +29,16 @@ spring:
 server:
   port: ${PORT:8080}
 
+# Monitoring: stav aplikácie a databázy na /actuator/health (v produkcii na samostatnom porte, pozri application-prod.yml).
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
 cadence:
   # Kľúč na podpis JWT tokenov (HS256) – v produkcii nastaviť cez premennú prostredia.
   jwt-secret: ${JWT_SECRET:cadence-vyvojovy-kluc-na-podpis-tokenov-min-32-znakov}

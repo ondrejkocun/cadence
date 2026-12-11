@@ -11,3 +11,6 @@ backend/src/main/resources/static/
 .idea/
 .vscode/
 *.iml
+
+# zálohy produkčnej databázy
+zalohy/

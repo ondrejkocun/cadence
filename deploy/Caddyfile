@@ -18,5 +18,13 @@
 		max_size 26MB
 	}
 
-	reverse_proxy app:8080
+	# stav aplikácie pre externý monitoring dostupnosti (napr. UptimeRobot): vracia {"status":"UP"}
+	handle /zdravie {
+		rewrite * /actuator/health
+		reverse_proxy app:8081
+	}
+
+	handle {
+		reverse_proxy app:8080
+	}
 }

@@ -89,6 +89,33 @@ V profile `prod` sa server nespustí, kým nie sú splnené tieto podmienky:
 
 Vývojový `docker-compose.yml` sprístupní databázu aj aplikáciu len na `127.0.0.1`.
 
+#### Zálohy a obnova
+
+Služba `zaloha` v `docker-compose.prod.yml` raz denne uloží databázu (`pg_dump`) a nahraté súbory FIT/GPX
+do priečinka `zalohy/` vedľa compose súboru a zálohy staršie ako 14 dní zmaže (`ZALOHA_DNI`). Priečinok
+odporúčame kopírovať aj mimo servera (napr. `rclone` alebo `rsync` na iný stroj).
+
+```bash
+# ručná záloha hneď
+docker compose -f docker-compose.prod.yml --env-file .env.prod run --rm -e ZALOHA_JEDNORAZOVO=1 zaloha
+# obnova databázy zo zálohy (prepíše aktuálne údaje)
+docker compose -f docker-compose.prod.yml --env-file .env.prod exec -T db \
+  pg_restore -U cadence -d cadence_db --clean --if-exists --no-owner < zalohy/databaza-2026-12-11_0300.dump
+# obnova nahratých súborov
+docker compose -f docker-compose.prod.yml --env-file .env.prod run --rm -v "$PWD/zalohy:/zalohy" --entrypoint sh app \
+  -c 'tar -xzf /zalohy/subory-2026-12-11_0300.tar.gz -C /data'
+```
+
+#### Monitoring
+
+- `https://<doména>/zdravie` vracia `{"status":"UP"}`, keď beží aplikácia aj databáza – vhodné pre externý
+  monitoring dostupnosti (UptimeRobot, Uptime Kuma). Docker podľa neho reštartuje nefunkčný kontajner a Caddy
+  spustí až zdravú aplikáciu.
+- Metriky pre Prometheus (`/actuator/prometheus`: požiadavky, chyby, odozva, JVM, databázový pool) sú na porte
+  8081 len vo vnútornej sieti Dockeru – navonok nie sú dostupné.
+- Logy sú v produkcii štruktúrované (JSON, Elastic Common Schema): `docker compose logs app`, prípadne zber
+  do Loki/Elasticsearch.
+
 ## Konfigurácia (premenné prostredia)
 
 | Premenná | Predvolená hodnota | Význam |

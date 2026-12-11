@@ -1,0 +1,2 @@
+# skripty pre kontajnery (Linux) musia mať konce riadkov LF
+*.sh text eol=lf
