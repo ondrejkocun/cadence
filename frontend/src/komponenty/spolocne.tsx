@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { ApiChyba } from '../api';
+import { jazyk, nastavJazyk, t } from '../jazyk';
 
 /** Načítanie údajov z API so stavom načítavania a chyby. */
 export function useNacitaj<T>(nacitaj: () => Promise<T>, zavislosti: unknown[] = []) {
@@ -66,7 +67,7 @@ export function Chyba({ chyba }: { chyba: ApiChyba | null }) {
 }
 
 export function Nacitavanie() {
-  return <div className="nacitavanie">Načítavam…</div>;
+  return <div className="nacitavanie">{t('Načítavam…')}</div>;
 }
 
 export function Modal({ nadpis, children, zavri }: { nadpis: string; children: ReactNode; zavri: () => void }) {
@@ -80,7 +81,7 @@ export function Modal({ nadpis, children, zavri }: { nadpis: string; children: R
       <div className="modal" role="dialog" aria-label={nadpis}>
         <div className="modal-hlavicka">
           <h2>{nadpis}</h2>
-          <button className="zavriet" onClick={zavri} aria-label="Zavrieť">×</button>
+          <button className="zavriet" onClick={zavri} aria-label={t('Zavrieť')}>×</button>
         </div>
         {children}
       </div>
@@ -102,10 +103,24 @@ export function Ukazovatel({ nazov, hodnota, jednotka, poznamka, farba }: { nazo
 }
 
 export function StitokObdobia({ typ }: { typ: string }) {
-  const nazvy: Record<string, string> = { ZAKLADNE: 'Základné', BUDOVANIE: 'Budovanie', VRCHOL: 'Vrchol', REGENERACIA: 'Regenerácia' };
+  const nazvy: Record<string, string> = { ZAKLADNE: t('Základné'), BUDOVANIE: t('Budovanie'), VRCHOL: t('Vrchol'), REGENERACIA: t('Regenerácia') };
   return <span className={'stitok obdobie-' + typ.toLowerCase()}>{nazvy[typ] ?? typ}</span>;
 }
 
 export function StitokPriority({ p }: { p: string }) {
   return <span className={'priorita priorita-' + p.toLowerCase()}>{p}</span>;
+}
+
+/** Prepínač jazyka rozhrania (slovenčina / angličtina); voľba sa uloží v prehliadači. */
+export function PrepinacJazyka() {
+  return (
+    <div className="prepinac-temy prepinac-jazyka" role="group" aria-label={t('Jazyk')}>
+      {(['sk', 'en'] as const).map((j) => (
+        <button key={j} type="button" lang={j} title={j === 'sk' ? 'Slovenčina' : 'English'} aria-pressed={jazyk === j}
+          className={jazyk === j ? 'aktivna' : ''} onClick={() => jazyk !== j && nastavJazyk(j)}>
+          {j === 'sk' ? 'SK' : 'EN'}
+        </button>
+      ))}
+    </div>
+  );
 }

@@ -123,6 +123,8 @@ p { margin: 0 0 10px; }
 .prepinac-temy button { flex: 1; border: none; background: none; color: #9aa6b1; font: inherit; font-size: 12px; font-weight: 600; padding: 5px 4px; border-radius: 6px; cursor: pointer; }
 .prepinac-temy button:hover { color: #fff; }
 .prepinac-temy button.aktivna { background: #34414f; color: #fff; }
+.jazyk-prihlasenie { width: 120px; margin-top: 18px; }
+.jazyk-prihlasenie .prepinac-temy { margin: 0; }
 .obsah { flex: 1; padding: 28px 34px 48px; max-width: 1280px; min-width: 0; }
 .hamburger { display: none; }
 

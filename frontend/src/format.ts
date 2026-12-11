@@ -1,28 +1,29 @@
 import type { Disciplina, Priorita, StavJednotky, TypJednotky, TypObdobia } from './api';
+import { LOKALIZACIA, jazyk, t } from './jazyk';
 
-export const DNI = ['Pondelok', 'Utorok', 'Streda', 'Štvrtok', 'Piatok', 'Sobota', 'Nedeľa'];
-export const DNI_SKRATKY = ['Po', 'Ut', 'St', 'Št', 'Pi', 'So', 'Ne'];
-export const MESIACE = ['január', 'február', 'marec', 'apríl', 'máj', 'jún', 'júl', 'august', 'september', 'október', 'november', 'december'];
+export const DNI = [t('Pondelok'), t('Utorok'), t('Streda'), t('Štvrtok'), t('Piatok'), t('Sobota'), t('Nedeľa')];
+export const DNI_SKRATKY = [t('Po'), t('Ut'), t('St'), t('Št'), t('Pi'), t('So'), t('Ne')];
+export const MESIACE = [t('január'), t('február'), t('marec'), t('apríl'), t('máj'), t('jún'), t('júl'), t('august'), t('september'), t('október'), t('november'), t('december')];
 
 export const OBDOBIA: Record<TypObdobia, string> = {
-  ZAKLADNE: 'Základné', BUDOVANIE: 'Budovanie', VRCHOL: 'Vrchol', REGENERACIA: 'Regenerácia',
+  ZAKLADNE: t('Základné'), BUDOVANIE: t('Budovanie'), VRCHOL: t('Vrchol'), REGENERACIA: t('Regenerácia'),
 };
 export const TYPY: Record<TypJednotky, string> = {
-  VYTRVALOST: 'Vytrvalosť', DLHA_JAZDA: 'Dlhá jazda', TEMPO: 'Tempo', INTERVALY: 'Intervaly', SILA: 'Sila',
-  REGENERACIA: 'Regenerácia', AKTIVACIA: 'Aktivácia', PRETEKY: 'Preteky',
+  VYTRVALOST: t('Vytrvalosť'), DLHA_JAZDA: t('Dlhá jazda'), TEMPO: t('Tempo'), INTERVALY: t('Intervaly'), SILA: t('Sila'),
+  REGENERACIA: t('Regenerácia'), AKTIVACIA: t('Aktivácia'), PRETEKY: t('Preteky'),
 };
 export const STAVY: Record<StavJednotky, string> = {
-  NAPLANOVANA: 'naplánovaná', UPRAVENA: 'upravená', ABSOLVOVANA: 'absolvovaná', CIASTOCNE: 'čiastočne absolvovaná',
-  VYNECHANA: 'vynechaná', VYHODNOTENA: 'absolvovaná', ZRUSENA: 'zrušená',
+  NAPLANOVANA: t('naplánovaná'), UPRAVENA: t('upravená'), ABSOLVOVANA: t('absolvovaná'), CIASTOCNE: t('čiastočne absolvovaná'),
+  VYNECHANA: t('vynechaná'), VYHODNOTENA: t('absolvovaná'), ZRUSENA: t('zrušená'),
 };
 export const DISCIPLINY: Record<Disciplina, string> = {
-  CESTA: 'Cestné preteky', CASOVKA: 'Časovka', KRITERIUM: 'Kritérium', XCO: 'XCO (horské kolo)', XCM: 'XCM (maratón)',
-  GRAVEL: 'Gravel', CX: 'Cyklokros',
+  CESTA: t('Cestné preteky'), CASOVKA: t('Časovka'), KRITERIUM: t('Kritérium'), XCO: t('XCO (horské kolo)'), XCM: t('XCM (maratón)'),
+  GRAVEL: t('Gravel'), CX: t('Cyklokros'),
 };
 export const PRIORITY: Record<Priorita, string> = {
-  A: 'hlavné preteky – plán smeruje k vrcholu formy',
-  B: 'dôležité preteky – krátke odľahčenie pred nimi',
-  C: 'tréningové preteky – bez zmeny plánu',
+  A: t('hlavné preteky – plán smeruje k vrcholu formy'),
+  B: t('dôležité preteky – krátke odľahčenie pred nimi'),
+  C: t('tréningové preteky – bez zmeny plánu'),
 };
 
 /** ISO dátum v miestnom čase. */
@@ -44,11 +45,11 @@ export function pondelok(d: Date): Date {
 export function datum(s: string | null | undefined): string {
   if (!s) return '–';
   const d = zIso(s);
-  return `${d.getDate()}. ${d.getMonth() + 1}. ${d.getFullYear()}`;
+  return jazyk === 'en' ? `${d.getDate()} ${MESIACE[d.getMonth()].slice(0, 3)} ${d.getFullYear()}` : `${d.getDate()}. ${d.getMonth() + 1}. ${d.getFullYear()}`;
 }
 export function datumKratko(s: string): string {
   const d = zIso(s);
-  return `${d.getDate()}. ${d.getMonth() + 1}.`;
+  return jazyk === 'en' ? `${d.getDate()} ${MESIACE[d.getMonth()].slice(0, 3)}` : `${d.getDate()}. ${d.getMonth() + 1}.`;
 }
 export function denVTyzdni(s: string): string {
   return DNI[(zIso(s).getDay() + 6) % 7];
@@ -67,7 +68,7 @@ export function minuty(min: number): string {
 }
 export function cislo(n: number | null | undefined, miesta = 0): string {
   if (n === null || n === undefined) return '–';
-  return n.toLocaleString('sk-SK', { minimumFractionDigits: miesta, maximumFractionDigits: miesta });
+  return n.toLocaleString(LOKALIZACIA, { minimumFractionDigits: miesta, maximumFractionDigits: miesta });
 }
 export function znamienko(n: number | null | undefined, miesta = 1): string {
   if (n === null || n === undefined) return '';
@@ -75,16 +76,16 @@ export function znamienko(n: number | null | undefined, miesta = 1): string {
 }
 /** Slovný popis formy TSB. */
 export function popisFormy(tsb: number): string {
-  if (tsb > 25) return 'odpočinutý – vhodné na preteky, kondícia klesá';
-  if (tsb > 5) return 'čerstvý – pripravený na preteky';
-  if (tsb > -10) return 'neutrálna – optimálny tréning';
-  if (tsb > -30) return 'produktívna únava';
-  return 'vysoká únava – zvážte odpočinok';
+  if (tsb > 25) return t('odpočinutý – vhodné na preteky, kondícia klesá');
+  if (tsb > 5) return t('čerstvý – pripravený na preteky');
+  if (tsb > -10) return t('neutrálna – optimálny tréning');
+  if (tsb > -30) return t('produktívna únava');
+  return t('vysoká únava – zvážte odpočinok');
 }
 
 export const SPORTY: Record<'CYKLISTIKA' | 'BEH' | 'POSILNOVNA' | 'INE', string> = {
-  CYKLISTIKA: 'Cyklistika', BEH: 'Beh', POSILNOVNA: 'Posilňovňa', INE: 'Iný šport',
+  CYKLISTIKA: t('Cyklistika'), BEH: t('Beh'), POSILNOVNA: t('Posilňovňa'), INE: t('Iný šport'),
 };
 export const ZDROJE_AKTIVITY: Record<'MANUALNE' | 'SUBOR' | 'SYNCHRONIZACIA', string> = {
-  MANUALNE: 'Ručne', SUBOR: 'Súbor', SYNCHRONIZACIA: 'Synchronizácia',
+  MANUALNE: t('Ručne'), SUBOR: t('Súbor'), SYNCHRONIZACIA: t('Synchronizácia'),
 };

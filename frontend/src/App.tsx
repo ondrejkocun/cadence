@@ -8,14 +8,16 @@ import Plan from './stranky/Plan';
 import Treningy from './stranky/Treningy';
 import Statistiky from './stranky/Statistiky';
 import Profil from './stranky/Profil';
+import { t } from './jazyk';
+import { PrepinacJazyka } from './komponenty/spolocne';
 
 const MENU = [
-  { cesta: 'prehlad', nazov: 'Prehľad', ikona: '◎' },
-  { cesta: 'kalendar', nazov: 'Kalendár', ikona: '▦' },
-  { cesta: 'plan', nazov: 'Tréningový plán', ikona: '≡' },
-  { cesta: 'treningy', nazov: 'Tréningy', ikona: '↻' },
-  { cesta: 'statistiky', nazov: 'Štatistiky', ikona: '∿' },
-  { cesta: 'profil', nazov: 'Profil a ciele', ikona: '○' },
+  { cesta: 'prehlad', nazov: t('Prehľad'), ikona: '◎' },
+  { cesta: 'kalendar', nazov: t('Kalendár'), ikona: '▦' },
+  { cesta: 'plan', nazov: t('Tréningový plán'), ikona: '≡' },
+  { cesta: 'treningy', nazov: t('Tréningy'), ikona: '↻' },
+  { cesta: 'statistiky', nazov: t('Štatistiky'), ikona: '∿' },
+  { cesta: 'profil', nazov: t('Profil a ciele'), ikona: '○' },
 ];
 
 // návrat z OAuth autorizácie (Strava, Garmin) prichádza na koreň aplikácie – spracuje ho obrazovka Profil
@@ -27,16 +29,16 @@ const MENU = [
 aplikujTemu();
 
 const REZIMY: { rezim: RezimTemy; nazov: string; popis: string }[] = [
-  { rezim: 'svetla', nazov: '☀ Svetlý', popis: 'Svetlý režim' },
-  { rezim: 'tmava', nazov: '☾ Tmavý', popis: 'Tmavý režim' },
-  { rezim: 'system', nazov: 'Auto', popis: 'Podľa nastavenia systému' },
+  { rezim: 'svetla', nazov: t('☀ Svetlý'), popis: t('Svetlý režim') },
+  { rezim: 'tmava', nazov: t('☾ Tmavý'), popis: t('Tmavý režim') },
+  { rezim: 'system', nazov: t('Auto'), popis: t('Podľa nastavenia systému') },
 ];
 
 /** Prepínač svetlého a tmavého režimu v bočnom paneli. */
 function PrepinacTemy() {
   const [rezim, setRezim] = useState<RezimTemy>(ulozenyRezim);
   return (
-    <div className="prepinac-temy" role="group" aria-label="Farebný režim">
+    <div className="prepinac-temy" role="group" aria-label={t('Farebný režim')}>
       {REZIMY.map((r) => (
         <button key={r.rezim} type="button" title={r.popis} aria-pressed={rezim === r.rezim} className={rezim === r.rezim ? 'aktivna' : ''}
           onClick={() => { nastavRezim(r.rezim); setRezim(r.rezim); }}>
@@ -109,17 +111,18 @@ export default function App() {
           ))}
         </nav>
         <PrepinacTemy />
+        <PrepinacJazyka />
         <div className="pouzivatel">
           <div className="avatar">{relacia.meno().slice(0, 1)}</div>
           <div>
             <div>{relacia.meno()}</div>
-            <button className="odkaz" onClick={() => relacia.odhlas()}>Odhlásiť sa</button>
+            <button className="odkaz" onClick={() => relacia.odhlas()}>{t('Odhlásiť sa')}</button>
           </div>
         </div>
       </aside>
       <div className="obsah">
-        <button className="hamburger" onClick={() => setMenuOtvorene(!menuOtvorene)} aria-label="Menu">☰</button>
-        {!online && <div className="offline">Ste offline – zobrazujú sa naposledy načítané údaje, zmeny sa neuložia.</div>}
+        <button className="hamburger" onClick={() => setMenuOtvorene(!menuOtvorene)} aria-label={t('Menu')}>☰</button>
+        {!online && <div className="offline">{t('Ste offline – zobrazujú sa naposledy načítané údaje, zmeny sa neuložia.')}</div>}
         {stranka}
       </div>
     </div>

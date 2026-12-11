@@ -1,4 +1,5 @@
 // Komunikácia s REST API aplikačného servera (HTTPS + token JWT, NFR-03).
+import { jazyk, t, tr } from './jazyk';
 
 const KLUC_TOKENU = 'cadence.token';
 const KLUC_MENA = 'cadence.meno';
@@ -26,7 +27,7 @@ export const relacia = {
 type Volby = { method?: string; body?: unknown; form?: FormData };
 
 export async function api<T>(cesta: string, volby: Volby = {}): Promise<T> {
-  const hlavicky: Record<string, string> = {};
+  const hlavicky: Record<string, string> = { 'Accept-Language': jazyk };
   const token = relacia.token();
   if (token) hlavicky.Authorization = 'Bearer ' + token;
   let telo: BodyInit | undefined;
@@ -39,16 +40,16 @@ export async function api<T>(cesta: string, volby: Volby = {}): Promise<T> {
   try {
     odpoved = await fetch('/api' + cesta, { method: volby.method ?? (telo ? 'POST' : 'GET'), headers: hlavicky, body: telo });
   } catch {
-    throw new ApiChyba('Server je nedostupný – skontrolujte pripojenie.');
+    throw new ApiChyba(t('Server je nedostupný – skontrolujte pripojenie.'));
   }
   if (odpoved.status === 401 && !cesta.startsWith('/auth')) {
     relacia.odhlas();
-    throw new ApiChyba('Prihlásenie vypršalo, prihláste sa znova.', [], 401);
+    throw new ApiChyba(t('Prihlásenie vypršalo, prihláste sa znova.'), [], 401);
   }
   if (odpoved.status === 204) return undefined as T;
   const text = await odpoved.text();
   const data = text ? JSON.parse(text) : undefined;
-  if (!odpoved.ok) throw new ApiChyba(data?.chyba ?? `Chyba servera (${odpoved.status})`, data?.detaily ?? [], odpoved.status);
+  if (!odpoved.ok) throw new ApiChyba(data?.chyba ? tr(data.chyba) : t('Chyba servera ({0})', odpoved.status), (data?.detaily ?? []).map(tr), odpoved.status);
   return data as T;
 }
 
