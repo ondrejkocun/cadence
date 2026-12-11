@@ -109,7 +109,14 @@ public class PlanService {
         plany.findBySezonaId(udalost.sezonaId()).ifPresent(plan -> {
             LocalDate zajtra = LocalDate.now().plusDays(1);
             if (plan.getStav() == StavPlanu.POTVRDENY) {
+                long predtym = aktivneOd(plan, zajtra);
                 prepocitaj(udalost.cyklistaId(), plan.getId(), zajtra);
+                long teraz = aktivneOd(plan, zajtra);
+                zaznamenajUpravu(udalost.cyklistaId(), null, DruhUpravy.PREPOCET, "Plán od " + den(zajtra)
+                    + " prepočítaný – obdobia, preteky, aktivácia a regenerácia (tréningov: " + predtym + " → " + teraz + ")",
+                    udalost.dovod());
+                // záťaž na nové tréningy: plnenie plánu a pružné prispôsobenie intenzity podľa aktuálnej formy
+                udalosti.publishEvent(new PlanZmenenyEvent(udalost.cyklistaId(), LocalDate.now()));
             } else {
                 CyklistickaSezona s = sezony.sezona(udalost.cyklistaId(), plan.getSezonaId());
                 LocalDate od = plan.getObdobia().isEmpty() ? s.getZaciatok() : plan.getObdobia().get(0).getDatumOd();
@@ -117,6 +124,11 @@ public class PlanService {
                     profil.dostupnostPodlaDna(udalost.cyklistaId()));
             }
         });
+    }
+
+    private static long aktivneOd(TreningovyPlan plan, LocalDate od) {
+        return plan.getObdobia().stream().flatMap(o -> o.getJednotky().stream())
+            .filter(j -> !j.getDatum().isBefore(od) && j.getStav().jeAktivna()).count();
     }
 
     @Transactional(readOnly = true)

@@ -13,5 +13,7 @@ public enum DruhUpravy {
     /** cyklista ručne zmenil typ, trvanie alebo intenzitu tréningu */
     UPRAVA,
     /** cyklista tréning zrušil */
-    ZRUSENIE
+    ZRUSENIE,
+    /** Prepočet plánu po pridaní, zmene alebo odstránení pretekov či zmene sezóny. */
+    PREPOCET
 }

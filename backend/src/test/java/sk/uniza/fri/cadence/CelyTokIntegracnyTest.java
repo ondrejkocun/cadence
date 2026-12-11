@@ -298,6 +298,18 @@ class CelyTokIntegracnyTest {
         JsonNode upravy = odpoved(volaj(get("/api/plan/upravy?dni=1"), null));
         assertThat(upravy.findValuesAsText("druh")).contains("UPRAVA", "ZRUSENIE");
 
+        // pridanie pretekov do potvrdeného plánu – kalendár dostane preteky, aktiváciu deň pred nimi a zápis do histórie
+        LocalDate denPretekov = dnes.plusDays(8).with(java.time.temporal.TemporalAdjusters.nextOrSame(java.time.DayOfWeek.SUNDAY));
+        long pid = odpoved(volaj(post("/api/sezony/" + sezona + "/preteky"), Map.of("nazov", "Kysucká stovka", "datum", denPretekov.toString(),
+            "disciplina", "CESTA", "narocnost", 3, "priorita", "B")).andExpect(status().isCreated())).get("id").asLong();
+        JsonNode okolie = odpoved(volaj(get("/api/plan/jednotky?od=" + denPretekov.minusDays(1) + "&do=" + denPretekov), null));
+        assertThat(okolie.findValuesAsText("typ")).contains("PRETEKY", "AKTIVACIA");
+        assertThat(odpoved(volaj(get("/api/plan/upravy?dni=1"), null)).findValuesAsText("druh")).contains("PREPOCET");
+        volaj(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/sezony/preteky/" + pid), null)
+            .andExpect(status().is2xxSuccessful());
+        assertThat(odpoved(volaj(get("/api/plan/jednotky?od=" + denPretekov + "&do=" + denPretekov), null)).findValuesAsText("typ"))
+            .doesNotContain("PRETEKY");
+
         // oprava a zmazanie omylom zaznamenaného tréningu – záťaž a kondícia sa prepočítajú
         Map<String, Object> m = new java.util.HashMap<>();
         m.put("zdroj", "MANUALNE");

@@ -38,7 +38,7 @@ public class SezonaService {
     public CyklistickaSezona upravSezonu(Long cyklistaId, Long sezonaId, String nazov, LocalDate zaciatok, LocalDate koniec) {
         CyklistickaSezona s = sezona(cyklistaId, sezonaId);
         s.uprav(nazov, zaciatok, koniec);
-        udalosti.publishEvent(new PretekyZmeneneEvent(cyklistaId, sezonaId));
+        udalosti.publishEvent(new PretekyZmeneneEvent(cyklistaId, sezonaId, "zmenené termíny sezóny"));
         return s;
     }
 
@@ -74,7 +74,7 @@ public class SezonaService {
         CyklistickaSezona s = sezona(cyklistaId, sezonaId);
         over(s, datum, narocnost);
         Preteky p = preteky.save(new Preteky(sezonaId, nazov, datum, disciplina, narocnost, priorita, dlzkaKm));
-        udalosti.publishEvent(new PretekyZmeneneEvent(cyklistaId, sezonaId));
+        udalosti.publishEvent(new PretekyZmeneneEvent(cyklistaId, sezonaId, "pridané preteky " + popis(p)));
         return p;
     }
 
@@ -83,14 +83,18 @@ public class SezonaService {
         Preteky p = vlastnePreteky(cyklistaId, pretekyId);
         over(sezona(cyklistaId, p.getSezonaId()), datum, narocnost);
         p.uprav(nazov, datum, disciplina, narocnost, priorita, dlzkaKm);
-        udalosti.publishEvent(new PretekyZmeneneEvent(cyklistaId, p.getSezonaId()));
+        udalosti.publishEvent(new PretekyZmeneneEvent(cyklistaId, p.getSezonaId(), "upravené preteky " + popis(p)));
         return p;
     }
 
     public void zmazPreteky(Long cyklistaId, Long pretekyId) {
         Preteky p = vlastnePreteky(cyklistaId, pretekyId);
         preteky.delete(p);
-        udalosti.publishEvent(new PretekyZmeneneEvent(cyklistaId, p.getSezonaId()));
+        udalosti.publishEvent(new PretekyZmeneneEvent(cyklistaId, p.getSezonaId(), "odstránené preteky " + popis(p)));
+    }
+
+    private static String popis(Preteky p) {
+        return p.getNazov() + " (" + p.getPriorita() + ", " + p.getDatum().format(java.time.format.DateTimeFormatter.ofPattern("d. M. yyyy")) + ")";
     }
 
     public VysledokPretekov zapisVysledok(Long cyklistaId, Long pretekyId, Integer umiestnenie, Integer casS, String poznamka) {
