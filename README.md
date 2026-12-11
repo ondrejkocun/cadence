@@ -56,19 +56,23 @@ automaticky spárujú s plánom a vyhodnotia.
 ### Testy
 
 ```powershell
-cd backend; .\mvnw.cmd test
+cd backend; .\mvnw.cmd test          # server: 63 testov (vyžaduje bežiaci Docker)
+cd frontend; npm test               # webový klient: Vitest
+cd frontend; npm run e2e            # end-to-end v prehliadači proti bežiacemu serveru (http://localhost:8080)
 ```
 
-26 testov:
+- **Server – jednotkové:** algoritmus periodizácie, prechody stavov tréningovej jednotky, výpočet TSS, CTL, ATL
+  a TSB, parsery FIT a GPX (aj ochrana pred XXE), klienti Stravy a Garminu, produkčná konfigurácia.
+- **Server – integračné:** nad skutočným PostgreSQL v Testcontainers – hlavný scenár (registrácia → profil →
+  sezóna a preteky → plán → import FIT → štatistiky), webhook Garminu, úpravy v kalendári, odber kalendára
+  a správa účtu (odhlásenie, zmena hesla, obnova hesla, limit prihlásení, export a zmazanie údajov).
+- **Webový klient (Vitest):** formáty dátumov a čísel, preklady rozhrania aj textov zo servera, obrazovka
+  prihlásenia so zabudnutým heslom.
+- **End-to-end (Playwright):** registrácia → plán sezóny → kalendár → angličtina → zmazanie účtu a obnova hesla
+  bez prihlásenia. Test si vytvorí vlastný účet a na konci ho zmaže. Prvýkrát treba `npx playwright install chromium`.
 
-- **jednotkové:**
-  - algoritmus periodizácie;
-  - prechody stavov tréningovej jednotky;
-  - výpočet TSS, CTL, ATL a TSB;
-  - parsery FIT a GPX (súbor FIT sa skladá priamo v teste, GPX test overuje aj ochranu pred XXE);
-- **integračný:** celý hlavný scenár nad skutočným PostgreSQL v Testcontainers. Postupnosť: registrácia →
-  profil → sezóna a preteky → návrh a potvrdenie plánu → import FIT → ručný záznam → štatistiky a prehľad.
-  Vyžaduje bežiaci Docker.
+**CI:** `.github/workflows/ci.yml` po každom pushi a pull requeste spustí testy servera, kontrolu prekladov, typov
+a testy klienta, end-to-end testy proti spustenej aplikácii a zostavenie Docker obrazu.
 
 ### Produkcia (HTTPS)
 
@@ -85,7 +89,7 @@ V profile `prod` sa server nespustí, kým nie sú splnené tieto podmienky:
 - `JWT_SECRET` a `TOKEN_KEY` sú nastavené, majú aspoň 32 znakov, sú rôzne a nie sú to vývojové kľúče z repozitára;
 - heslo databázy má aspoň 12 znakov a nie je predvolené;
 - ukážkový účet aj ukážkový klient platforiem sú vypnuté;
-- `OAUTH_REDIRECT` začína na `https://`.
+- `OAUTH_REDIRECT` a `VEREJNA_ADRESA` začínajú na `https://`.
 
 Vývojový `docker-compose.yml` sprístupní databázu aj aplikáciu len na `127.0.0.1`.
 
@@ -109,8 +113,8 @@ docker compose -f docker-compose.prod.yml --env-file .env.prod run --rm -v "$PWD
 #### Monitoring
 
 - `https://<doména>/zdravie` vracia `{"status":"UP"}`, keď beží aplikácia aj databáza – vhodné pre externý
-  monitoring dostupnosti (UptimeRobot, Uptime Kuma). Docker podľa neho reštartuje nefunkčný kontajner a Caddy
-  spustí až zdravú aplikáciu.
+  monitoring dostupnosti (UptimeRobot, Uptime Kuma). Docker podľa neho označí kontajner ako
+  nezdravý (`docker compose ps`) a Caddy sa spustí až po štarte zdravej aplikácie.
 - Metriky pre Prometheus (`/actuator/prometheus`: požiadavky, chyby, odozva, JVM, databázový pool) sú na porte
   8081 len vo vnútornej sieti Dockeru – navonok nie sú dostupné.
 - Logy sú v produkcii štruktúrované (JSON, Elastic Common Schema): `docker compose logs app`, prípadne zber
