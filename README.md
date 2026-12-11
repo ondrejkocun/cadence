@@ -70,6 +70,25 @@ cd backend; .\mvnw.cmd test
   profil → sezóna a preteky → návrh a potvrdenie plánu → import FIT → ručný záznam → štatistiky a prehľad.
   Vyžaduje bežiaci Docker.
 
+### Produkcia (HTTPS)
+
+`docker-compose.prod.yml` spustí Caddy (reverse proxy s automatickým certifikátom Let's Encrypt a bezpečnostnými
+hlavičkami HSTS a CSP, súbor `deploy/Caddyfile`), aplikáciu v profile `prod` a PostgreSQL vo vnútornej sieti bez
+prístupu zvonka. Navonok sú otvorené len porty 80 a 443.
+
+```bash
+cp .env.prod.example .env.prod      # doplniť DOMENA, JWT_SECRET, TOKEN_KEY, DB_PASSWORD (openssl rand -base64 48)
+docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+```
+
+V profile `prod` sa server nespustí, kým nie sú splnené tieto podmienky:
+- `JWT_SECRET` a `TOKEN_KEY` sú nastavené, majú aspoň 32 znakov, sú rôzne a nie sú to vývojové kľúče z repozitára;
+- heslo databázy má aspoň 12 znakov a nie je predvolené;
+- ukážkový účet aj ukážkový klient platforiem sú vypnuté;
+- `OAUTH_REDIRECT` začína na `https://`.
+
+Vývojový `docker-compose.yml` sprístupní databázu aj aplikáciu len na `127.0.0.1`.
+
 ## Konfigurácia (premenné prostredia)
 
 | Premenná | Predvolená hodnota | Význam |
