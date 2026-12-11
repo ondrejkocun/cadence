@@ -450,3 +450,31 @@ input[type='checkbox'], input[type='radio'] { width: auto; accent-color: var(--o
 
 /* porovnanie sezón */
 .bodka-sezony { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; vertical-align: 0; }
+
+/* kalendár: týždenné zobrazenie (predvolené na mobile) */
+.kalendar-navigacia { flex-wrap: wrap; }
+.kalendar-zobrazenie { margin-left: auto; }
+.tyzden-zoznam { display: flex; flex-direction: column; border-top: 1px solid var(--ciara); }
+.tyzden-zoznam > .kalendar-tyzden { display: flex; flex-direction: row; align-items: center; gap: 12px; min-height: 0; padding: 8px 10px; border: 1px solid var(--ciara); border-top: 0; }
+.tyzden-zoznam > .kalendar-tyzden .tyzden-pruh { flex: 1; }
+.tyzden-den { padding: 8px 10px 10px; border: 1px solid var(--ciara); border-top: 0; display: flex; flex-direction: column; gap: 5px; }
+.tyzden-den.dnes { border-left: 3px solid var(--oranzova); }
+.tyzden-den.mimo { background: repeating-linear-gradient(45deg, var(--mimo-1), var(--mimo-1) 6px, var(--mimo-2) 6px, var(--mimo-2) 12px); }
+.tyzden-den-hlavicka { display: flex; align-items: baseline; gap: 8px; }
+.tyzden-den-hlavicka .pridat-preteky { margin-left: auto; font-size: 13px; background: none; border: none; cursor: pointer; padding: 0; }
+.tyzden-den .udalost { font-size: 14px; padding: 7px 10px; white-space: normal; flex-wrap: wrap; }
+.tyzden-den .udalost-detail { flex-basis: 100%; font-size: 12px; font-weight: 400; opacity: .85; }
+.volny-den { margin: 0; }
+@media (max-width: 640px) {
+  .kalendar-navigacia { gap: 6px; }
+  .kalendar-navigacia h2 { min-width: 0; flex: 1; font-size: 15px; white-space: nowrap; }
+  .kalendar-zobrazenie { order: -1; width: 100%; margin: 0 0 4px; }
+  .kalendar-zobrazenie button { flex: 1; }
+}
+
+/* pripomienky tréningov */
+.riadok.pripomienky { align-items: center; gap: 12px; margin-bottom: 10px; }
+.pripomienky input[type="time"] { width: auto; }
+.prepinac-volba { flex: 0 0 auto; flex-direction: row; align-items: center; gap: 8px; margin: 0; font-size: 14px; color: var(--text); cursor: pointer; }
+.prepinac-volba input { width: 18px; height: 18px; margin: 0; }
+@media (max-width: 860px) { .riadok.pripomienky { flex-direction: row; flex-wrap: wrap; } }

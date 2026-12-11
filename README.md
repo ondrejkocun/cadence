@@ -244,6 +244,18 @@ plánu a nové tréningy sa pružne prispôsobia aktuálnej forme. Kalendár sa 
 presunúť aj potiahnutím na iný deň sezóny (`PUT /api/sezony/preteky/{id}/presun`), rovnako ako tréningy; plán sa
 prepočíta podľa nového termínu.
 
+### Týždenné zobrazenie, pripomienky a porovnanie sezón
+
+- **Kalendár** má prepínač **Mesiac / Týždeň**. Týždeň je zoznam dní s celým popisom tréningov, stavom a TSS. Na úzkej
+  obrazovke (mobil) je predvolený a voľba sa pamätá v prehliadači. Presun tréningu robíte na mobile cez jeho detail.
+- **Pripomienky tréningov** (Profil → Pripomienky tréningov): oznámenie prehliadača s dnešnými naplánovanými
+  tréningmi v zvolenom čase, najviac raz za deň. Server nemá push službu, takže oznámenie príde, keď je aplikácia
+  otvorená (aj na pozadí alebo ako nainštalovaná PWA). Ak v tom čase otvorená nebola, pripomenie sa pri najbližšom
+  otvorení v ten deň. Kliknutie na oznámenie otvorí kalendár.
+- **Porovnanie sezón** (Štatistiky): kumulatívne hodiny, kilometre alebo TSS podľa týždňa sezóny. Sezóny s rôznym
+  začiatkom sa tak dajú porovnať týždeň po týždni. Tabuľka ukazuje súčty, počet tréningov a pretekov a pri
+  prebiehajúcej sezóne aj hodnotu starších sezón k rovnakému týždňu (`GET /api/statistiky/sezony`).
+
 ### Účet, prihlásenie a súkromie
 
 - **Obmedzenie pokusov:** po 5 neúspešných prihláseniach na jeden e-mail (alebo 30 z jednej adresy) za 15 minút
@@ -355,7 +367,8 @@ Všetky adresy okrem `/api/auth/**`, webhooku Garmin a odberu kalendára vyžadu
 | `GET/POST /api/profil/odhad` | odhad výkonnostného profilu z tréningov |
 | `POST /api/aktivity/synchronizacia/{STRAVA\|GARMIN}`, `GET/POST/DELETE /api/prepojenia/…`, `POST /api/prepojenia/{p}/autorizacia` | externé platformy |
 | `POST /api/garmin/push/{tajomstvo}` | webhook Garmin (bez prihlásenia, chránený tajným segmentom) |
-| `GET /api/statistiky?dni=`, `GET /api/prehlad` | štatistiky a úvodná obrazovka |
+| `GET /api/statistiky?dni=`, `GET /api/statistiky/sezony`, `GET /api/prehlad` | štatistiky, porovnanie sezón a úvodná obrazovka |
+| `POST /api/auth/zabudnute-heslo`, `POST /api/auth/obnova-hesla`, `PUT /api/ucet/heslo`, `PUT /api/ucet/email`, `POST /api/ucet/odhlasenie`, `POST /api/ucet/odhlasenie-vsade`, `GET /api/ucet/export`, `POST /api/ucet/zmazanie` | správa účtu a GDPR |
 
 ## Riešenie problémov
 

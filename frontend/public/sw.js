@@ -1,5 +1,5 @@
 // Service worker Cadence: aplikácia a posledný načítaný kalendár sú dostupné aj bez pripojenia (NFR-02).
-const CACHE = 'cadence-v1';
+const CACHE = 'cadence-v2';
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/', '/index.html', '/icon.svg', '/manifest.webmanifest'])));
@@ -28,4 +28,15 @@ self.addEventListener('fetch', (e) => {
       })
       .catch(() => caches.match(e.request).then((r) => r || caches.match('/index.html')))
   );
+});
+
+// kliknutie na pripomienku tréningu otvorí kalendár (v otvorenom okne aplikácie, ak nejaké je)
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || '/';
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((okna) => {
+    const okno = okna.find((o) => new URL(o.url).origin === location.origin);
+    if (okno) return okno.navigate(url).then((o) => (o || okno).focus());
+    return self.clients.openWindow(url);
+  }));
 });

@@ -547,6 +547,24 @@ export const EN: Record<string, string> = {
   '{0} k {1}. týždňu': '{0} by week {1}',
   'prebieha, {0}. týždeň': 'in progress, week {0}',
   'Po skončení tejto sezóny a založení ďalšej tu uvidíte, ako sa sezóny líšia týždeň po týždni.': 'Once this season ends and you create the next one, you will see here how the seasons differ week by week.',
+  // ---- týždenné zobrazenie kalendára, pripomienky ----
+  'Predchádzajúci týždeň': 'Previous week',
+  'Predchádzajúci mesiac': 'Previous month',
+  'Nasledujúci týždeň': 'Next week',
+  'Nasledujúci mesiac': 'Next month',
+  'Zobrazenie': 'View',
+  'Mesiac': 'Month',
+  'Týždeň': 'Week',
+  '+ preteky': '+ race',
+  'mimo sezóny': 'outside the season',
+  'Kliknutím na tréning alebo preteky ich upravíte, presuniete na iný deň alebo zmažete.': 'Click a workout or race to edit it, move it to another day or delete it.',
+  'Pripomienky tréningov': 'Workout reminders',
+  'Tento prehliadač nepodporuje oznámenia.': 'This browser does not support notifications.',
+  'Pripomenúť dnešný tréning o': 'Remind me of today\'s workout at',
+  'Čas pripomienky': 'Reminder time',
+  'Oznámenia sú v prehliadači zablokované – povoľte ich v nastaveniach stránky a skúste to znova.': 'Notifications are blocked in the browser – allow them in the site settings and try again.',
+  'Oznámenie príde, keď je Cadence otvorená alebo nainštalovaná ako aplikácia; ak v tom čase otvorená nebola, pripomenie sa pri najbližšom otvorení v ten deň.': 'The notification arrives while Cadence is open or installed as an app; if it was not open at that time, you will be reminded the next time you open it that day.',
+  'Dnes sú preteky': 'Race day today',
 };
 
 const MES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

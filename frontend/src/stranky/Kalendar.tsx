@@ -3,19 +3,39 @@ import { api, ApiChyba, type Aktivita, type Disciplina, type Jednotka, type Pret
 import { Chyba, Hlavicka, Karta, Modal, Nacitavanie, StitokObdobia, StitokPriority, useNacitaj } from '../komponenty/spolocne';
 import { nacitajSezony } from '../komponenty/sezona';
 import { UpravaAktivity, UpravaJednotky } from '../komponenty/upravaTreningu';
-import { cas, cislo, datum, DISCIPLINY, DNI_SKRATKY, iso, MESIACE, minuty, pondelok, pridajDni, PRIORITY, SPORTY, STAVY, trvanie, TYPY, ZDROJE_AKTIVITY, zIso } from '../format';
+import { cas, cislo, datum, datumKratko, denVTyzdni, DISCIPLINY, DNI_SKRATKY, iso, MESIACE, minuty, pondelok, pridajDni, PRIORITY, SPORTY, STAVY, trvanie, TYPY, ZDROJE_AKTIVITY, zIso } from '../format';
 import { t, tr } from '../jazyk';
 
 /** Kalendár sezóny – preteky (UC04–UC06), tréningové jednotky plánu (UC10, UC11) a absolvované tréningy (UC12–UC14). */
+type Zobrazenie = 'mesiac' | 'tyzden';
+const KLUC_ZOBRAZENIA = 'cadence.kalendar';
+/** Na úzkej obrazovke (mobil) je predvolený týždeň ako zoznam dní, inak mesačná mriežka; voľba sa pamätá. */
+function predvoleneZobrazenie(): Zobrazenie {
+  const ulozene = localStorage.getItem(KLUC_ZOBRAZENIA);
+  if (ulozene === 'mesiac' || ulozene === 'tyzden') return ulozene;
+  return typeof matchMedia === 'function' && matchMedia('(max-width: 640px)').matches ? 'tyzden' : 'mesiac';
+}
+
 export default function Kalendar() {
   const [mesiac, setMesiac] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); });
+  const [zobrazenie, setZobrazenie] = useState<Zobrazenie>(predvoleneZobrazenie);
+  const [tyzden, setTyzden] = useState(() => pondelok(new Date()));
+  const tyzdenne = zobrazenie === 'tyzden';
+  function zmenZobrazenie(z: Zobrazenie) {
+    localStorage.setItem(KLUC_ZOBRAZENIA, z);
+    setZobrazenie(z);
+    const d = new Date();
+    if (z === 'tyzden') setTyzden(pondelok(d.getFullYear() === mesiac.getFullYear() && d.getMonth() === mesiac.getMonth() ? d : mesiac));
+    else { const stred = pridajDni(tyzden, 3); setMesiac(new Date(stred.getFullYear(), stred.getMonth(), 1)); }
+  }
   const [verzia, setVerzia] = useState(0);
   const sezonyData = useNacitaj(nacitajSezony, [verzia]);
   const [vybranaId, setVybranaId] = useState<number | null>(null);
   const sezona = sezonyData.data?.sezony.find((s) => s.id === vybranaId) ?? sezonyData.data?.aktualna ?? null;
 
-  const od = pondelok(mesiac);
-  const doDna = pridajDni(od, 41);
+  const od = tyzdenne ? tyzden : pondelok(mesiac);
+  const pocetDni = tyzdenne ? 7 : 42;
+  const doDna = pridajDni(od, pocetDni - 1);
   const preteky = useNacitaj(() => (sezona ? api<Preteky[]>(`/sezony/${sezona.id}/preteky`) : Promise.resolve([])), [sezona?.id, verzia]);
   const jednotky = useNacitaj(() => api<Jednotka[]>(`/plan/jednotky?od=${iso(od)}&do=${iso(doDna)}`), [iso(od), verzia]);
   const aktivity = useNacitaj(() => api<Aktivita[]>(`/aktivity?od=${iso(od)}&do=${iso(doDna)}`), [iso(od), verzia]);
@@ -59,7 +79,7 @@ export default function Kalendar() {
   }, [jednotky.data, preteky.data, aktivity.data]);
 
   /** Týždenný súhrn: plánovaný TSS jednotiek a skutočný TSS všetkých tréningov (aj mimo plánu a iných športov). */
-  const tyzdne = useMemo(() => Array.from({ length: 6 }, (_, ti) => {
+  const tyzdne = useMemo(() => Array.from({ length: pocetDni / 7 }, (_, ti) => {
     const zaciatok = iso(pridajDni(od, ti * 7));
     const koniec = iso(pridajDni(od, ti * 7 + 6));
     const vTyzdni = (d: string) => d >= zaciatok && d <= koniec;
@@ -68,9 +88,48 @@ export default function Kalendar() {
     return { plan, skutocnost, minuly: koniec < iso(new Date()) };
   }), [jednotky.data, aktivity.data, iso(od)]);
 
+  /** Preteky, tréningy plánu a tréningy mimo plánu jedného dňa; v týždennom zobrazení aj s popisom. */
+  function udalostiDna(obsah: { j: Jednotka[]; p: Preteky[]; a: Aktivita[] }, detail: boolean) {
+    const dnes = iso(new Date());
+    return (
+      <>
+          {obsah.p.map((p) => (
+            <button key={'p' + p.id} className={'udalost preteky-udalost priorita-pozadie-' + p.priorita.toLowerCase()
+              + (tahanePreteky?.id === p.id ? ' tahana' : '')}
+              draggable={p.datum >= dnes}
+              onDragStart={(e) => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', 'p' + p.id); setTahanePreteky(p); }}
+              onDragEnd={() => { setTahanePreteky(null); setNadDnom(null); }}
+              onClick={() => setModal({ typ: 'preteky', preteky: p })}>
+              <StitokPriority p={p.priorita} /> {p.nazov}
+            </button>
+          ))}
+          {obsah.j.filter((j) => j.typ !== 'PRETEKY').map((j) => (
+            <button key={'j' + j.id} className={'udalost jednotka typ-' + j.typ.toLowerCase() + ' stav-' + j.stav.toLowerCase()
+              + (tahana?.id === j.id ? ' tahana' : '')}
+              draggable={(j.stav === 'NAPLANOVANA' || j.stav === 'UPRAVENA') && j.datum >= dnes}
+              onDragStart={(e) => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(j.id)); setTahana(j); }}
+              onDragEnd={() => { setTahana(null); setNadDnom(null); }}
+              onClick={() => setModal({ typ: 'jednotka', j })} title={`${tr(j.popis)} – ${STAVY[j.stav]}`}>
+              <span className="znacka-stavu" />
+              {TYPY[j.typ]} · {minuty(j.planovaneTrvanieMin)}
+          {detail && <span className="udalost-detail">{tr(j.popis)} · {STAVY[j.stav]} · TSS {cislo(j.skutocnyTSS ?? j.planovanyTSS)}</span>}
+            </button>
+          ))}
+          {obsah.a.map((a) => (
+            <button key={'a' + a.id} className={'udalost aktivita-udalost aktivita-' + a.sport.toLowerCase()}
+              onClick={() => setModal({ typ: 'aktivita', a })} title={`${a.nazov ? tr(a.nazov) : SPORTY[a.sport]} – ${trvanie(a.trvanieS)}, TSS ${cislo(a.tss)}`}>
+              <span className="znacka-aktivity" />
+              {KRATKO[a.sport]} · {trvanie(a.trvanieS)}
+          {detail && <span className="udalost-detail">{a.nazov ? tr(a.nazov) : SPORTY[a.sport]} · TSS {cislo(a.tss)}</span>}
+            </button>
+          ))}
+      </>
+    );
+  }
+
   if (sezonyData.nacitava && !sezonyData.data) return <Nacitavanie />;
   const dnes = iso(new Date());
-  const dni = Array.from({ length: 42 }, (_, i) => pridajDni(od, i));
+  const dni = Array.from({ length: pocetDni }, (_, i) => pridajDni(od, i));
 
   return (
     <>
@@ -93,11 +152,37 @@ export default function Kalendar() {
       ) : (
         <Karta className="kalendar-karta">
           <div className="kalendar-navigacia">
-            <button className="tlacidlo male" onClick={() => setMesiac(new Date(mesiac.getFullYear(), mesiac.getMonth() - 1, 1))}>←</button>
-            <h2>{MESIACE[mesiac.getMonth()]} {mesiac.getFullYear()}</h2>
-            <button className="tlacidlo male" onClick={() => setMesiac(new Date(mesiac.getFullYear(), mesiac.getMonth() + 1, 1))}>→</button>
-            <button className="tlacidlo male" onClick={() => { const d = new Date(); setMesiac(new Date(d.getFullYear(), d.getMonth(), 1)); }}>{t('Dnes')}</button>
+            <button className="tlacidlo male" aria-label={tyzdenne ? t('Predchádzajúci týždeň') : t('Predchádzajúci mesiac')}
+              onClick={() => tyzdenne ? setTyzden(pridajDni(tyzden, -7)) : setMesiac(new Date(mesiac.getFullYear(), mesiac.getMonth() - 1, 1))}>←</button>
+            <h2>{tyzdenne ? `${datumKratko(iso(tyzden))} – ${datum(iso(pridajDni(tyzden, 6)))}` : `${MESIACE[mesiac.getMonth()]} ${mesiac.getFullYear()}`}</h2>
+            <button className="tlacidlo male" aria-label={tyzdenne ? t('Nasledujúci týždeň') : t('Nasledujúci mesiac')}
+              onClick={() => tyzdenne ? setTyzden(pridajDni(tyzden, 7)) : setMesiac(new Date(mesiac.getFullYear(), mesiac.getMonth() + 1, 1))}>→</button>
+            <button className="tlacidlo male" onClick={() => { const d = new Date(); setTyzden(pondelok(d)); setMesiac(new Date(d.getFullYear(), d.getMonth(), 1)); }}>{t('Dnes')}</button>
+            <div className="prepinac male kalendar-zobrazenie" role="group" aria-label={t('Zobrazenie')}>
+              <button className={tyzdenne ? '' : 'aktivna'} aria-pressed={!tyzdenne} onClick={() => zmenZobrazenie('mesiac')}>{t('Mesiac')}</button>
+              <button className={tyzdenne ? 'aktivna' : ''} aria-pressed={tyzdenne} onClick={() => zmenZobrazenie('tyzden')}>{t('Týždeň')}</button>
+            </div>
           </div>
+          {tyzdenne ? (
+            <div className="tyzden-zoznam">
+              <TyzdennySuhrn plan={tyzdne[0].plan} skutocnost={tyzdne[0].skutocnost} minuly={tyzdne[0].minuly} />
+              {dni.map((d) => {
+                const k = iso(d);
+                const obsah = podlaDna.get(k);
+                const vSezone = k >= sezona.zaciatok && k <= sezona.koniec;
+                const prazdny = !obsah || obsah.p.length + obsah.j.filter((j) => j.typ !== 'PRETEKY').length + obsah.a.length === 0;
+                return (
+                  <section key={k} className={'tyzden-den' + (k === dnes ? ' dnes' : '') + (!vSezone ? ' mimo' : '')} aria-label={`${denVTyzdni(k)} ${datum(k)}`}>
+                    <div className="tyzden-den-hlavicka">
+                      <b>{denVTyzdni(k)}</b> <span className="napoveda">{datumKratko(k)}</span>
+                      {vSezone && k >= dnes && <button className="odkaz pridat-preteky" onClick={() => setModal({ typ: 'preteky', datum: k })}>{t('+ preteky')}</button>}
+                    </div>
+                    {prazdny ? <p className="napoveda volny-den">{vSezone ? t('voľno') : t('mimo sezóny')}</p> : udalostiDna(obsah, true)}
+                  </section>
+                );
+              })}
+            </div>
+          ) : (
           <div className="kalendar">
             {DNI_SKRATKY.map((d) => <div key={d} className="kalendar-den-nazov">{d}</div>)}
             <div className="kalendar-den-nazov kalendar-tyzden">{t('Týždeň (TSS)')}</div>
@@ -123,40 +208,14 @@ export default function Kalendar() {
                     else if (tahanePreteky) presunPretekyNa(tahanePreteky, k);
                   }}>
                   <div className="cislo-dna">{d.getDate()}</div>
-                  {obsah?.p.map((p) => (
-                    <button key={'p' + p.id} className={'udalost preteky-udalost priorita-pozadie-' + p.priorita.toLowerCase()
-                      + (tahanePreteky?.id === p.id ? ' tahana' : '')}
-                      draggable={p.datum >= dnes}
-                      onDragStart={(e) => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', 'p' + p.id); setTahanePreteky(p); }}
-                      onDragEnd={() => { setTahanePreteky(null); setNadDnom(null); }}
-                      onClick={() => setModal({ typ: 'preteky', preteky: p })}>
-                      <StitokPriority p={p.priorita} /> {p.nazov}
-                    </button>
-                  ))}
-                  {obsah?.j.filter((j) => j.typ !== 'PRETEKY').map((j) => (
-                    <button key={'j' + j.id} className={'udalost jednotka typ-' + j.typ.toLowerCase() + ' stav-' + j.stav.toLowerCase()
-                      + (tahana?.id === j.id ? ' tahana' : '')}
-                      draggable={(j.stav === 'NAPLANOVANA' || j.stav === 'UPRAVENA') && j.datum >= dnes}
-                      onDragStart={(e) => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(j.id)); setTahana(j); }}
-                      onDragEnd={() => { setTahana(null); setNadDnom(null); }}
-                      onClick={() => setModal({ typ: 'jednotka', j })} title={`${tr(j.popis)} – ${STAVY[j.stav]}`}>
-                      <span className="znacka-stavu" />
-                      {TYPY[j.typ]} · {minuty(j.planovaneTrvanieMin)}
-                    </button>
-                  ))}
-                  {obsah?.a.map((a) => (
-                    <button key={'a' + a.id} className={'udalost aktivita-udalost aktivita-' + a.sport.toLowerCase()}
-                      onClick={() => setModal({ typ: 'aktivita', a })} title={`${a.nazov ? tr(a.nazov) : SPORTY[a.sport]} – ${trvanie(a.trvanieS)}, TSS ${cislo(a.tss)}`}>
-                      <span className="znacka-aktivity" />
-                      {KRATKO[a.sport]} · {trvanie(a.trvanieS)}
-                    </button>
-                  ))}
+                  {obsah && udalostiDna(obsah, false)}
                 </div>
                 {i % 7 === 6 && <TyzdennySuhrn plan={ty.plan} skutocnost={ty.skutocnost} minuly={ty.minuly} />}
                 </Fragment>
               );
             })}
           </div>
+          )}
           <Chyba chyba={chybaPresunu} />
           {sprava && <p className="uspech kalendar-sprava">{sprava}</p>}
           <div className="legenda">
@@ -166,7 +225,9 @@ export default function Kalendar() {
             <span><i className="stav-ikona stav-ciastocne" /> {' '}{t('čiastočne')}</span>
             <span><i className="stav-ikona stav-vynechana" /> {' '}{t('vynechaná')}</span>
             <span><i className="legenda-aktivita" /> {' '}{t('tréning mimo plánu')}</span>
-            <span className="napoveda">{t('Tréning aj preteky presuniete potiahnutím na iný deň, kliknutím ich upravíte alebo zmažete. Dvojklik na deň pridá preteky.')}</span>
+            <span className="napoveda">{tyzdenne
+              ? t('Kliknutím na tréning alebo preteky ich upravíte, presuniete na iný deň alebo zmažete.')
+              : t('Tréning aj preteky presuniete potiahnutím na iný deň, kliknutím ich upravíte alebo zmažete. Dvojklik na deň pridá preteky.')}</span>
           </div>
         </Karta>
       )}

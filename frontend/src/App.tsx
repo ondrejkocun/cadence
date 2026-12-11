@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { odhlasSa, relacia } from './api';
+import { spustiPripomienky } from './pripomienky';
 import { aplikujTemu, nastavRezim, ulozenyRezim, type RezimTemy } from './tema';
 import Prihlasenie from './stranky/Prihlasenie';
 import Prehlad from './stranky/Prehlad';
@@ -64,6 +65,8 @@ export default function App() {
   const [cesta, setCesta] = useState(aktualnaCesta());
   const [online, setOnline] = useState(navigator.onLine);
   const [menuOtvorene, setMenuOtvorene] = useState(false);
+
+  useEffect(() => (prihlaseny ? spustiPripomienky() : undefined), [prihlaseny]);
 
   useEffect(() => {
     const zmena = () => {
