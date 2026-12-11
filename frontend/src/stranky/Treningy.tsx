@@ -2,13 +2,14 @@ import { useRef, useState, type FormEvent } from 'react';
 import { api, ApiChyba, type InfoPlatforiem, type Aktivita, type Nahlad, type Platforma, type Profil, type Synchronizacia, type Zaznam, type Zdroj } from '../api';
 import { Chyba, Hlavicka, Karta, Nacitavanie, useNacitaj } from '../komponenty/spolocne';
 import { cas, cislo, datum, iso, pridajDni, SPORTY, trvanie, ZDROJE_AKTIVITY, znamienko } from '../format';
+import { t, tr } from '../jazyk';
 
 const ZDROJE: Record<Zdroj, string> = ZDROJE_AKTIVITY;
 
 /** Hlásenie o pružnej úprave plánu – po každom tréningu sa plán na najbližší týždeň prispôsobí skutočnej záťaži. */
 function popisUpravy(nove: Zaznam[]): string {
   const upravene = Math.max(0, ...nove.map((z) => z.vyhodnotenie.upravenychJednotiek));
-  return upravene > 0 ? ` Plán na najbližších 7 dní sa prispôsobil skutočnej záťaži (zmenené tréningy: ${upravene}).` : '';
+  return upravene > 0 ? t(' Plán na najbližších 7 dní sa prispôsobil skutočnej záťaži (zmenené tréningy: {0}).', upravene) : '';
 }
 
 /**
@@ -22,7 +23,7 @@ export function RpeVolba({ a, zmenene }: { a: Aktivita; zmenene: () => void }) {
     try { await api('/aktivity/' + a.id + '/rpe', { method: 'PUT', body: { rpe } }); zmenene(); } finally { setUklada(false); }
   }
   return (
-    <select className={'rpe-volba' + (a.rpe ? '' : ' chyba-rpe')} value={a.rpe ?? ''} disabled={uklada} title="Subjektívna námaha RPE 1–10"
+    <select className={'rpe-volba' + (a.rpe ? '' : ' chyba-rpe')} value={a.rpe ?? ''} disabled={uklada} title={t('Subjektívna námaha RPE 1–10')}
       onChange={(e) => nastav(Number(e.target.value))}>
       {!a.rpe && <option value="">RPE?</option>}
       {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((r) => <option key={r} value={r}>RPE {r}</option>)}
@@ -33,10 +34,10 @@ export function RpeVolba({ a, zmenene }: { a: Aktivita; zmenene: () => void }) {
 /** Popis tréningu: jazda → jednotka plánu (alebo názov z platformy), iný šport → štítok športu a názov. */
 function PopisTreningu({ a }: { a: Aktivita }) {
   if (a.sport && a.sport !== 'CYKLISTIKA') {
-    return <><span className={'sport-stitok sport-' + a.sport.toLowerCase()}>{SPORTY[a.sport]}</span> {a.nazov && <span className="napoveda">{a.nazov}</span>}</>;
+    return <><span className={'sport-stitok sport-' + a.sport.toLowerCase()}>{SPORTY[a.sport]}</span> {a.nazov && <span className="napoveda">{tr(a.nazov)}</span>}</>;
   }
-  if (a.jednotkaPopis) return <>{a.jednotkaPopis}</>;
-  return <span className="napoveda">{a.nazov ? `${a.nazov} · bez párovania` : 'bez párovania'}</span>;
+  if (a.jednotkaPopis) return <>{tr(a.jednotkaPopis)}</>;
+  return <span className="napoveda">{a.nazov ? t('{0} · bez párovania', tr(a.nazov)) : t('bez párovania')}</span>;
 }
 
 /** UC12 Manuálny záznam, UC13 Import súboru FIT/GPX, UC14 Synchronizácia, UC15 Vyhodnotenie. */
@@ -57,13 +58,13 @@ export default function Treningy() {
 
   return (
     <>
-      <Hlavicka nadpis="Tréningy" podnadpis="Zaznamenajte absolvovaný tréning – systém vypočíta záťaž a porovná ju s plánom." />
+      <Hlavicka nadpis={t('Tréningy')} podnadpis={t('Zaznamenajte absolvovaný tréning – systém vypočíta záťaž a porovná ju s plánom.')} />
       <div className="mriezka-2 sirsi-prvy">
         <Karta>
           <div className="prepinac">
             {(Object.keys(ZDROJE) as Zdroj[]).map((z) => (
               <button key={z} className={zalozka === z ? 'aktivna' : ''} onClick={() => { setZalozka(z); setNahlad(null); setVysledok(null); }}>
-                {z === 'MANUALNE' ? 'Manuálny záznam' : z === 'SUBOR' ? 'Import súboru' : 'Synchronizácia'}
+                {z === 'MANUALNE' ? t('Manuálny záznam') : z === 'SUBOR' ? t('Import súboru') : t('Synchronizácia')}
               </button>
             ))}
           </div>
@@ -71,24 +72,24 @@ export default function Treningy() {
             : zalozka === 'MANUALNE' ? <ManualnyZaznam nahlad={setNahlad} />
             : zalozka === 'SUBOR' ? <ImportSuboru nahlad={setNahlad} />
             : <SynchronizaciaPanel hotovo={(s) => ulozene(s.nove, s.nove.length === 0
-                ? `Žiadne nové aktivity (preskočené duplicity: ${s.preskocene}).`
-                : `Stiahnuté ${s.nove.length} nové aktivity, preskočené duplicity: ${s.preskocene}.${s.demo ? ' (ukážkový klient platformy)' : ''}${popisUpravy(s.nove)}`)} />}
+                ? t('Žiadne nové aktivity (preskočené duplicity: {0}).', s.preskocene)
+                : t('Stiahnuté {0} nové aktivity, preskočené duplicity: {1}.{2}{3}', s.nove.length, s.preskocene, s.demo ? t(' (ukážkový klient platformy)') : '', popisUpravy(s.nove)))} />}
         </Karta>
-        <Karta nadpis="Vyhodnotenie">
+        <Karta nadpis={t('Vyhodnotenie')}>
           {info && <div className="hlasenie info">{info}</div>}
-          {!vysledok || vysledok.length === 0 ? <p className="prazdne">Po uložení tréningu sa tu zobrazí porovnanie s plánom a vplyv na formu.</p>
+          {!vysledok || vysledok.length === 0 ? <p className="prazdne">{t('Po uložení tréningu sa tu zobrazí porovnanie s plánom a vplyv na formu.')}</p>
             : vysledok.map((z) => <VyhodnotenieKarta key={z.aktivita.id} z={z} />)}
         </Karta>
       </div>
 
-      <Karta nadpis="História tréningov – posledných 60 dní">
+      <Karta nadpis={t('História tréningov – posledných 60 dní')}>
         {historia.nacitava && !historia.data ? <Nacitavanie /> : <Chyba chyba={historia.chyba} />}
-        {historia.data && (historia.data.length === 0 ? <p className="prazdne">Zatiaľ žiadne tréningy.</p> : (
+        {historia.data && (historia.data.length === 0 ? <p className="prazdne">{t('Zatiaľ žiadne tréningy.')}</p> : (
           <div className="tabulka-obal">
             <table className="tabulka">
               <thead>
-                <tr><th>Dátum</th><th>Tréning</th><th className="cislo">Trvanie</th><th className="cislo">Vzdialenosť</th>
-                  <th className="cislo">Prevýšenie</th><th className="cislo">NP</th><th className="cislo">Tep</th><th className="cislo">TSS</th><th>Zdroj</th></tr>
+                <tr><th>{t('Dátum')}</th><th>{t('Tréning')}</th><th className="cislo">{t('Trvanie')}</th><th className="cislo">{t('Vzdialenosť')}</th>
+                  <th className="cislo">{t('Prevýšenie')}</th><th className="cislo">NP</th><th className="cislo">{t('Tep')}</th><th className="cislo">TSS</th><th>{t('Zdroj')}</th></tr>
               </thead>
               <tbody>
                 {[...historia.data].reverse().map((a) => (
@@ -131,24 +132,24 @@ function ManualnyZaznam({ nahlad }: { nahlad: (n: Nahlad) => void }) {
   return (
     <form onSubmit={odosli}>
       <div className="riadok">
-        <label>Dátum<input type="date" required max={iso(teraz)} value={u.datum} onChange={zmen('datum')} /></label>
-        <label>Začiatok<input type="time" required value={u.cas} onChange={zmen('cas')} /></label>
-        <label>Trvanie (min)<input type="number" required min={1} max={1440} value={u.trvanieMin} onChange={zmen('trvanieMin')} /></label>
+        <label>{t('Dátum')}<input type="date" required max={iso(teraz)} value={u.datum} onChange={zmen('datum')} /></label>
+        <label>{t('Začiatok')}<input type="time" required value={u.cas} onChange={zmen('cas')} /></label>
+        <label>{t('Trvanie (min)')}<input type="number" required min={1} max={1440} value={u.trvanieMin} onChange={zmen('trvanieMin')} /></label>
       </div>
       <div className="riadok">
-        <label>Vzdialenosť (km)<input inputMode="decimal" value={u.vzdialenostKm} onChange={zmen('vzdialenostKm')} /></label>
-        <label>Prevýšenie (m)<input type="number" min={0} value={u.prevysenieM} onChange={zmen('prevysenieM')} /></label>
+        <label>{t('Vzdialenosť (km)')}<input inputMode="decimal" value={u.vzdialenostKm} onChange={zmen('vzdialenostKm')} /></label>
+        <label>{t('Prevýšenie (m)')}<input type="number" min={0} value={u.prevysenieM} onChange={zmen('prevysenieM')} /></label>
       </div>
-      <label>Subjektívna námaha RPE: <b>{u.rpe}</b> / 10
+      <label>{t('Subjektívna námaha RPE:')}{' '}<b>{u.rpe}</b> / 10
         <input type="range" min={1} max={10} value={u.rpe} onChange={(e) => setU({ ...u, rpe: Number(e.target.value) })} />
       </label>
       <div className="riadok">
-        <label>Normalizovaný výkon (W)<input type="number" min={20} max={2000} value={u.normVykonW} onChange={zmen('normVykonW')} placeholder="nepovinné" /></label>
-        <label>Priemerný tep<input type="number" min={40} max={230} value={u.priemTep} onChange={zmen('priemTep')} placeholder="nepovinné" /></label>
+        <label>{t('Normalizovaný výkon (W)')}<input type="number" min={20} max={2000} value={u.normVykonW} onChange={zmen('normVykonW')} placeholder={t('nepovinné')} /></label>
+        <label>{t('Priemerný tep')}<input type="number" min={40} max={230} value={u.priemTep} onChange={zmen('priemTep')} placeholder={t('nepovinné')} /></label>
       </div>
-      <p className="napoveda">Ak nezadáte výkon, záťaž sa odhadne z tepu alebo z RPE.</p>
+      <p className="napoveda">{t('Ak nezadáte výkon, záťaž sa odhadne z tepu alebo z RPE.')}</p>
       <Chyba chyba={chyba} />
-      <button className="tlacidlo hlavne">Pokračovať</button>
+      <button className="tlacidlo hlavne">{t('Pokračovať')}</button>
     </form>
   );
 }
@@ -172,8 +173,8 @@ function ImportSuboru({ nahlad }: { nahlad: (n: Nahlad) => void }) {
         onDragOver={(e) => { e.preventDefault(); setTahanie(true); }} onDragLeave={() => setTahanie(false)}
         onDrop={(e) => { e.preventDefault(); setTahanie(false); nahraj(e.dataTransfer.files[0]); }}>
         <div className="zona-ikona">⤓</div>
-        <strong>{nahrava ? 'Spracúvam súbor…' : 'Pretiahnite sem súbor alebo kliknite'}</strong>
-        <div className="napoveda">FIT (Garmin, Wahoo …) alebo GPX, najviac 25 MB</div>
+        <strong>{nahrava ? t('Spracúvam súbor…') : t('Pretiahnite sem súbor alebo kliknite')}</strong>
+        <div className="napoveda">{t('FIT (Garmin, Wahoo …) alebo GPX, najviac 25 MB')}</div>
       </div>
       <input ref={vstup} type="file" accept=".fit,.gpx" hidden onChange={(e) => nahraj(e.target.files?.[0])} />
       <Chyba chyba={chyba} />
@@ -201,12 +202,12 @@ function SynchronizaciaPanel({ hotovo }: { hotovo: (s: Synchronizacia) => void }
             <div className={'platforma-logo ' + p.toLowerCase()}>{p === 'STRAVA' ? 'S' : 'G'}</div>
             <div className="rast">
               <strong>{p === 'STRAVA' ? 'Strava' : 'Garmin Connect'}</strong>
-              <div className="napoveda">{pr ? `Prepojené · naposledy ${pr.synchronizovane ? datum(pr.synchronizovane) + ' ' + cas(pr.synchronizovane) : 'nikdy'}` : 'Neprepojené'}
-                {pr && info.data?.[p]?.automatickyHodin ? ` · automaticky každé ${info.data[p]!.automatickyHodin} h` : ''}</div>
+              <div className="napoveda">{pr ? t('Prepojené · naposledy {0}', pr.synchronizovane ? datum(pr.synchronizovane) + ' ' + cas(pr.synchronizovane) : t('nikdy')) : t('Neprepojené')}
+                {pr && info.data?.[p]?.automatickyHodin ? t(' · automaticky každé {0} h', info.data[p]!.automatickyHodin) : ''}</div>
             </div>
-            {pr && info.data?.[p]?.rezim === 'PUSH' ? <span className="napoveda">automaticky po uložení jazdy</span>
-              : pr ? <button className="tlacidlo hlavne" disabled={bezi !== null} onClick={() => synchronizuj(p)}>{bezi === p ? 'Sťahujem…' : 'Synchronizovať'}</button>
-              : <a className="tlacidlo" href="#/profil">Prepojiť v profile</a>}
+            {pr && info.data?.[p]?.rezim === 'PUSH' ? <span className="napoveda">{t('automaticky po uložení jazdy')}</span>
+              : pr ? <button className="tlacidlo hlavne" disabled={bezi !== null} onClick={() => synchronizuj(p)}>{bezi === p ? t('Sťahujem…') : t('Synchronizovať')}</button>
+              : <a className="tlacidlo" href="#/profil">{t('Prepojiť v profile')}</a>}
           </div>
         );
       })}
@@ -230,33 +231,33 @@ function Potvrdenie({ nahlad, zrus, ulozene }: { nahlad: Nahlad; zrus: () => voi
   }
   return (
     <div className="potvrdenie">
-      <h3>Skontrolujte údaje</h3>
-      {nahlad.duplicita && <div className="hlasenie chyba">Tento tréning už je zaznamenaný – v rovnakom čase už existuje záznam (napr. zo Stravy alebo Garminu). Uloženie bude odmietnuté.</div>}
+      <h3>{t('Skontrolujte údaje')}</h3>
+      {nahlad.duplicita && <div className="hlasenie chyba">{t('Tento tréning už je zaznamenaný – v rovnakom čase už existuje záznam (napr. zo Stravy alebo Garminu). Uloženie bude odmietnuté.')}</div>}
       <table className="tabulka">
         <tbody>
-          <tr><th>Začiatok</th><td>{datum(nahlad.zaciatok)} {cas(nahlad.zaciatok)}</td></tr>
-          <tr><th>Trvanie</th><td>{trvanie(nahlad.trvanieS)}</td></tr>
-          <tr><th>Vzdialenosť</th><td>{nahlad.vzdialenostM ? `${cislo(nahlad.vzdialenostM / 1000, 1)} km` : "–"}{nahlad.prevysenieM ? ` · ${nahlad.prevysenieM} m prevýšenie` : ""}</td></tr>
-          <tr><th>Normalizovaný výkon</th><td>{nahlad.normVykonW ? `${nahlad.normVykonW} W` : '–'}</td></tr>
-          <tr><th>Priemerný tep</th><td>{nahlad.priemTep ?? '–'}</td></tr>
-          <tr><th>Odhad záťaže</th><td><b>{cislo(nahlad.odhadTSS)} TSS</b></td></tr>
+          <tr><th>{t('Začiatok')}</th><td>{datum(nahlad.zaciatok)} {cas(nahlad.zaciatok)}</td></tr>
+          <tr><th>{t('Trvanie')}</th><td>{trvanie(nahlad.trvanieS)}</td></tr>
+          <tr><th>{t('Vzdialenosť')}</th><td>{nahlad.vzdialenostM ? `${cislo(nahlad.vzdialenostM / 1000, 1)} km` : "–"}{nahlad.prevysenieM ? t(' · {0} m prevýšenie', nahlad.prevysenieM) : ""}</td></tr>
+          <tr><th>{t('Normalizovaný výkon')}</th><td>{nahlad.normVykonW ? `${nahlad.normVykonW} W` : '–'}</td></tr>
+          <tr><th>{t('Priemerný tep')}</th><td>{nahlad.priemTep ?? '–'}</td></tr>
+          <tr><th>{t('Odhad záťaže')}</th><td><b>{cislo(nahlad.odhadTSS)} TSS</b></td></tr>
         </tbody>
       </table>
       {nahlad.zdroj === 'SUBOR' && !nahlad.normVykonW && !nahlad.priemTep && (
-        <label>Súbor neobsahuje výkon ani tep – zadajte RPE: <b>{rpe ?? '–'}</b>
+        <label>{t('Súbor neobsahuje výkon ani tep – zadajte RPE:')}{' '}<b>{rpe ?? '–'}</b>
           <input type="range" min={1} max={10} value={rpe ?? 5} onChange={(e) => setRpe(Number(e.target.value))} />
         </label>
       )}
       {nahlad.jednotka ? (
         <label className="zaskrtavacie">
           <input type="checkbox" checked={parovat} onChange={(e) => setParovat(e.target.checked)} />
-          Priradiť k plánovanému tréningu <b>{nahlad.jednotka.popis}</b> ({datum(nahlad.jednotka.datum)}, {cislo(nahlad.jednotka.planovanyTSS)} TSS)
+          {t('Priradiť k plánovanému tréningu')}{' '}<b>{tr(nahlad.jednotka.popis)}</b> ({datum(nahlad.jednotka.datum)}, {cislo(nahlad.jednotka.planovanyTSS)} TSS)
         </label>
-      ) : <p className="napoveda">V tento deň nie je naplánovaný tréning – aktivita sa uloží bez párovania.</p>}
+      ) : <p className="napoveda">{t('V tento deň nie je naplánovaný tréning – aktivita sa uloží bez párovania.')}</p>}
       <Chyba chyba={chyba} />
       <div className="modal-akcie">
-        <button className="tlacidlo" onClick={zrus}>Späť</button>
-        <button className="tlacidlo hlavne" disabled={nahlad.duplicita} onClick={uloz}>Uložiť tréning</button>
+        <button className="tlacidlo" onClick={zrus}>{t('Späť')}</button>
+        <button className="tlacidlo hlavne" disabled={nahlad.duplicita} onClick={uloz}>{t('Uložiť tréning')}</button>
       </div>
     </div>
   );
@@ -268,14 +269,14 @@ function VyhodnotenieKarta({ z }: { z: Zaznam }) {
     <div className="vyhodnotenie">
       <div className="napoveda">{datum(z.aktivita.zaciatok)} · <PopisTreningu a={z.aktivita} /></div>
       <div className="vyhodnotenie-cisla">
-        <div><span>Skutočný TSS</span><b>{cislo(v.skutocnyTSS)}</b></div>
-        <div><span>Plánovaný TSS</span><b>{cislo(v.planovanyTSS)}</b></div>
-        <div><span>Odchýlka</span><b className={v.odchylkaPct !== null && Math.abs(v.odchylkaPct) > 20 ? 'varovanie' : ''}>{v.odchylkaPct === null ? '–' : `${znamienko(v.odchylkaPct, 0)} %`}</b></div>
-        <div><span>Forma TSB</span><b>{znamienko(v.formaTSB, 0) || '0'}</b></div>
+        <div><span>{t('Skutočný TSS')}</span><b>{cislo(v.skutocnyTSS)}</b></div>
+        <div><span>{t('Plánovaný TSS')}</span><b>{cislo(v.planovanyTSS)}</b></div>
+        <div><span>{t('Odchýlka')}</span><b className={v.odchylkaPct !== null && Math.abs(v.odchylkaPct) > 20 ? 'varovanie' : ''}>{v.odchylkaPct === null ? '–' : `${znamienko(v.odchylkaPct, 0)} %`}</b></div>
+        <div><span>{t('Forma TSB')}</span><b>{znamienko(v.formaTSB, 0) || '0'}</b></div>
       </div>
       {v.upravenychJednotiek > 0 ? (
-        <div className="hlasenie upozornenie">Odchýlka od plánu alebo únava prekročili prah – intenzita {v.upravenychJednotiek} náročných tréningov na najbližší týždeň bola znížená.</div>
-      ) : <div className="hlasenie ok">Plán ostáva bez zmeny.</div>}
+        <div className="hlasenie upozornenie">{t('Odchýlka od plánu alebo únava prekročili prah – intenzita')}{' '}{v.upravenychJednotiek} {' '}{t('náročných tréningov na najbližší týždeň bola znížená.')}</div>
+      ) : <div className="hlasenie ok">{t('Plán ostáva bez zmeny.')}</div>}
     </div>
   );
 }

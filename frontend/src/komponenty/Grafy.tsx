@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { cislo, datumKratko, zIso } from '../format';
+import { t } from '../jazyk';
 
 /** Farby grafov sú CSS premenné, aby sa prispôsobili svetlému aj tmavému režimu (styles.css). V SVG ich preto treba dávať cez style, nie atribúty. */
 export const FARBY = { ctl: 'var(--graf-ctl)', atl: 'var(--graf-atl)', tsb: 'var(--graf-tsb)', plan: 'var(--graf-plan)', skutocnost: 'var(--graf-skutocnost)' };
@@ -9,7 +10,7 @@ type Bod = { datum: string; ctl: number; atl: number; tsb: number };
 /** Graf kondície (CTL), únavy (ATL) a formy (TSB) – vlastné SVG bez knižníc. */
 export function GrafFormy({ data, vyska = 260, preteky = [] }: { data: Bod[]; vyska?: number; preteky?: { datum: string; nazov: string }[] }) {
   const [hover, setHover] = useState<number | null>(null);
-  if (data.length < 2) return <p className="prazdne">Zatiaľ nie je dosť údajov na graf.</p>;
+  if (data.length < 2) return <p className="prazdne">{t('Zatiaľ nie je dosť údajov na graf.')}</p>;
   const sirka = 760;
   const okraj = { l: 36, r: 12, t: 12, b: 26 };
   const vnutroS = sirka - okraj.l - okraj.r;
@@ -73,16 +74,16 @@ export function GrafFormy({ data, vyska = 260, preteky = [] }: { data: Bod[]; vy
         {h ? (
           <>
             <strong>{datumKratko(h.datum)}</strong>
-            <span style={{ color: FARBY.ctl }}>Kondícia CTL {cislo(h.ctl, 1)}</span>
-            <span style={{ color: FARBY.atl }}>Únava ATL {cislo(h.atl, 1)}</span>
-            <span style={{ color: FARBY.tsb }}>Forma TSB {cislo(h.tsb, 1)}</span>
+            <span style={{ color: FARBY.ctl }}>{t('Kondícia CTL')}{' '}{cislo(h.ctl, 1)}</span>
+            <span style={{ color: FARBY.atl }}>{t('Únava ATL')}{' '}{cislo(h.atl, 1)}</span>
+            <span style={{ color: FARBY.tsb }}>{t('Forma TSB')}{' '}{cislo(h.tsb, 1)}</span>
           </>
         ) : (
           <>
-            <span><i style={{ background: FARBY.ctl }} /> Kondícia (CTL)</span>
-            <span><i style={{ background: FARBY.atl }} /> Únava (ATL)</span>
-            <span><i style={{ background: FARBY.tsb }} /> Forma (TSB)</span>
-            {preteky.length > 0 && <span><i className="ciarkovana" /> Preteky</span>}
+            <span><i style={{ background: FARBY.ctl }} /> {' '}{t('Kondícia (CTL)')}</span>
+            <span><i style={{ background: FARBY.atl }} /> {' '}{t('Únava (ATL)')}</span>
+            <span><i style={{ background: FARBY.tsb }} /> {' '}{t('Forma (TSB)')}</span>
+            {preteky.length > 0 && <span><i className="ciarkovana" /> {' '}{t('Preteky')}</span>}
           </>
         )}
       </div>

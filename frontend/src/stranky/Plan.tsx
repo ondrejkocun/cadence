@@ -4,6 +4,7 @@ import { Chyba, Hlavicka, Karta, Nacitavanie, StitokObdobia, StitokPriority, use
 import { nacitajSezony } from '../komponenty/sezona';
 import { FARBY, StlpcovyGraf } from '../komponenty/Grafy';
 import { cas, cislo, datum, datumKratko, denVTyzdni, iso, minuty, OBDOBIA, STAVY, TYPY, zIso } from '../format';
+import { t, tr } from '../jazyk';
 
 /** UC08 Vytvorenie tréningového plánu, UC09 Potvrdenie, UC11 Prepočet. */
 export default function Plan() {
@@ -31,8 +32,8 @@ export default function Plan() {
   if (!sezona) {
     return (
       <>
-        <Hlavicka nadpis="Tréningový plán" />
-        <Karta><p>Najprv založte sezónu a pridajte preteky v <a href="#/kalendar">kalendári</a>.</p></Karta>
+        <Hlavicka nadpis={t('Tréningový plán')} />
+        <Karta><p>{t('Najprv založte sezónu a pridajte preteky v')}{' '}<a href="#/kalendar">{t('kalendári')}</a>.</p></Karta>
       </>
     );
   }
@@ -45,35 +46,34 @@ export default function Plan() {
 
   return (
     <>
-      <Hlavicka nadpis="Tréningový plán" podnadpis={<>{sezona.nazov}{p && <> · <span className={'stav-planu ' + p.stav.toLowerCase()}>{p.stav === 'NAVRH' ? 'návrh – čaká na potvrdenie' : `potvrdený ${datum(p.potvrdeny)}`}</span></>}</>}>
-        {!p && <button className="tlacidlo hlavne" disabled={pracuje} onClick={() => akcia('/plan/navrh', { sezonaId: sezona.id })}>Navrhnúť plán</button>}
+      <Hlavicka nadpis={t('Tréningový plán')} podnadpis={<>{sezona.nazov}{p && <> · <span className={'stav-planu ' + p.stav.toLowerCase()}>{p.stav === 'NAVRH' ? t('návrh – čaká na potvrdenie') : t('potvrdený {0}', datum(p.potvrdeny))}</span></>}</>}>
+        {!p && <button className="tlacidlo hlavne" disabled={pracuje} onClick={() => akcia('/plan/navrh', { sezonaId: sezona.id })}>{t('Navrhnúť plán')}</button>}
         {p?.stav === 'NAVRH' && <>
-          <button className="tlacidlo" disabled={pracuje} onClick={() => akcia('/plan/navrh', { sezonaId: sezona.id })}>Navrhnúť znova</button>
-          <button className="tlacidlo hlavne" disabled={pracuje} onClick={() => akcia(`/plan/${p.id}/potvrd`)}>Potvrdiť plán</button>
+          <button className="tlacidlo" disabled={pracuje} onClick={() => akcia('/plan/navrh', { sezonaId: sezona.id })}>{t('Navrhnúť znova')}</button>
+          <button className="tlacidlo hlavne" disabled={pracuje} onClick={() => akcia(`/plan/${p.id}/potvrd`)}>{t('Potvrdiť plán')}</button>
         </>}
-        {p?.stav === 'POTVRDENY' && <button className="tlacidlo" disabled={pracuje} onClick={() => akcia(`/plan/${p.id}/prepocitaj`)}>Prepočítať od zajtra</button>}
+        {p?.stav === 'POTVRDENY' && <button className="tlacidlo" disabled={pracuje} onClick={() => akcia(`/plan/${p.id}/prepocitaj`)}>{t('Prepočítať od zajtra')}</button>}
       </Hlavicka>
       <Chyba chyba={chyba ?? plan.chyba} />
-      {chyba?.status === 422 && <p className="napoveda">Doplňte chýbajúce údaje v <a href="#/profil">profile</a> alebo v <a href="#/kalendar">kalendári</a> a skúste to znova.</p>}
+      {chyba?.status === 422 && <p className="napoveda">{t('Doplňte chýbajúce údaje v')}{' '}<a href="#/profil">{t('profile')}</a> {t('alebo v')} <a href="#/kalendar">{t('kalendári')}</a> {' '}{t('a skúste to znova.')}</p>}
 
       {plan.nacitava && !p ? <Nacitavanie /> : !p ? (
-        <Karta nadpis="Plán zatiaľ nie je vytvorený">
-          <p>Systém z vašich pretekov, výkonnosti (FTP) a týždennej časovej dostupnosti navrhne periodizáciu sezóny:
-            obdobie <b>základné</b> → <b>budovanie</b> → <b>vrchol</b> pred pretekmi s prioritou A → <b>regenerácia</b> po nich.</p>
-          <p>Návrh si pred potvrdením môžete prezrieť a vytvoriť znova.</p>
+        <Karta nadpis={t('Plán zatiaľ nie je vytvorený')}>
+          <p>{t('Systém z vašich pretekov, výkonnosti (FTP) a týždennej časovej dostupnosti navrhne periodizáciu sezóny: obdobie')}{' '}<b>{t('základné')}</b> → <b>{t('budovanie')}</b> → <b>{t('vrchol')}</b> {' '}{t('pred pretekmi s prioritou A →')}{' '}<b>{t('regenerácia')}</b> {t('po nich.')}</p>
+          <p>{t('Návrh si pred potvrdením môžete prezrieť a vytvoriť znova.')}</p>
         </Karta>
       ) : (
         <>
-          <Karta nadpis="Periodizácia sezóny">
+          <Karta nadpis={t('Periodizácia sezóny')}>
             <div className="os-sezony">
               {p.obdobia.map((o) => (
                 <div key={o.id} className={'usek obdobie-' + o.typ.toLowerCase()}
                   style={{ left: pozicia(o.datumOd) + '%', width: Math.max(0.6, pozicia(o.datumDo) - pozicia(o.datumOd) + 100 * 86400000 / (koniec - zaciatok)) + '%' }}
-                  title={`${OBDOBIA[o.typ]}: ${datum(o.datumOd)} – ${datum(o.datumDo)}, ${cislo(o.objemHodTyzden, 1)} h/týždeň`}>
+                  title={t('{0}: {1} – {2}, {3} h/týždeň', OBDOBIA[o.typ], datum(o.datumOd), datum(o.datumDo), cislo(o.objemHodTyzden, 1))}>
                   <span>{OBDOBIA[o.typ]}</span>
                 </div>
               ))}
-              {dnes >= iso(new Date(zaciatok)) && dnes <= iso(new Date(koniec)) && <div className="znacka-dnes" style={{ left: pozicia(dnes) + '%' }}><span>dnes</span></div>}
+              {dnes >= iso(new Date(zaciatok)) && dnes <= iso(new Date(koniec)) && <div className="znacka-dnes" style={{ left: pozicia(dnes) + '%' }}><span>{t('dnes')}</span></div>}
               {(preteky.data ?? []).filter((x) => x.priorita !== 'C').map((x) => (
                 <div key={x.id} className="znacka-pretekov" style={{ left: pozicia(x.datum) + '%' }} title={`${x.nazov} (${datum(x.datum)})`}>
                   <StitokPriority p={x.priorita} />
@@ -85,29 +85,29 @@ export default function Plan() {
               <span>{datum(p.obdobia[p.obdobia.length - 1]?.datumDo)}</span>
             </div>
             <table className="tabulka">
-              <thead><tr><th>Obdobie</th><th>Od</th><th>Do</th><th>Cieľ</th><th className="cislo">Objem</th></tr></thead>
+              <thead><tr><th>{t('Obdobie')}</th><th>{t('Od')}</th><th>{t('Do')}</th><th>{t('Cieľ')}</th><th className="cislo">{t('Objem')}</th></tr></thead>
               <tbody>
                 {p.obdobia.map((o) => (
                   <tr key={o.id}>
                     <td><StitokObdobia typ={o.typ} /></td><td>{datum(o.datumOd)}</td><td>{datum(o.datumDo)}</td>
                     <td>{o.cielPretekyId ? pretekyPodlaId.get(o.cielPretekyId)?.nazov ?? '–' : '–'}</td>
-                    <td className="cislo">{cislo(o.objemHodTyzden, 1)} h/týž.</td>
+                    <td className="cislo">{cislo(o.objemHodTyzden, 1)} {' '}{t('h/týž.')}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </Karta>
 
-          <Karta nadpis="Týždenná záťaž (TSS)">
-            <StlpcovyGraf vyska={200} polozky={p.tyzdne.map((t) => ({
-              popis: t.pondelok.slice(8, 10) === '01' || p.tyzdne.indexOf(t) % 4 === 0 ? datumKratko(t.pondelok) : '',
-              hodnota: t.skutocnyTSS, plan: t.planovanyTSS, farba: FARBY.skutocnost,
-              titulok: `Týždeň od ${datum(t.pondelok)}: plán ${cislo(t.planovanyTSS)} TSS (${cislo(t.hodiny, 1)} h), skutočnosť ${cislo(t.skutocnyTSS)} TSS`,
+          <Karta nadpis={t('Týždenná záťaž (TSS)')}>
+            <StlpcovyGraf vyska={200} polozky={p.tyzdne.map((ty) => ({
+              popis: ty.pondelok.slice(8, 10) === '01' || p.tyzdne.indexOf(ty) % 4 === 0 ? datumKratko(ty.pondelok) : '',
+              hodnota: ty.skutocnyTSS, plan: ty.planovanyTSS, farba: FARBY.skutocnost,
+              titulok: t('Týždeň od {0}: plán {1} TSS ({2} h), skutočnosť {3} TSS', datum(ty.pondelok), cislo(ty.planovanyTSS), cislo(ty.hodiny, 1), cislo(ty.skutocnyTSS)),
             }))} />
             <div className="legenda">
-              <span><i style={{ background: FARBY.plan }} /> Plánovaný TSS</span>
-              <span><i style={{ background: FARBY.skutocnost }} /> Skutočný TSS</span>
-              <span className="napoveda">Každý 4. týždeň je odľahčený.</span>
+              <span><i style={{ background: FARBY.plan }} /> {' '}{t('Plánovaný TSS')}</span>
+              <span><i style={{ background: FARBY.skutocnost }} /> {' '}{t('Skutočný TSS')}</span>
+              <span className="napoveda">{t('Každý 4. týždeň je odľahčený.')}</span>
             </div>
           </Karta>
 
@@ -116,19 +116,19 @@ export default function Plan() {
             <OdberKalendara />
           </div>
 
-          <Karta nadpis="Tréningy po týždňoch">
+          <Karta nadpis={t('Tréningy po týždňoch')}>
             <div className="tyzdne">
-              {p.tyzdne.map((t) => {
-                const jednotky = p.jednotky.filter((j) => j.datum >= t.pondelok && j.datum < iso(new Date(zIso(t.pondelok).getTime() + 7 * 86400000)));
-                const otvoreny = otvorenyTyzden === t.pondelok || (otvorenyTyzden === null && dnes >= t.pondelok && jednotky.length > 0 && dnes < iso(new Date(zIso(t.pondelok).getTime() + 7 * 86400000)));
+              {p.tyzdne.map((ty) => {
+                const jednotky = p.jednotky.filter((j) => j.datum >= ty.pondelok && j.datum < iso(new Date(zIso(ty.pondelok).getTime() + 7 * 86400000)));
+                const otvoreny = otvorenyTyzden === ty.pondelok || (otvorenyTyzden === null && dnes >= ty.pondelok && jednotky.length > 0 && dnes < iso(new Date(zIso(ty.pondelok).getTime() + 7 * 86400000)));
                 return (
-                  <div key={t.pondelok} className={'tyzden' + (otvoreny ? ' otvoreny' : '')}>
-                    <button className="tyzden-hlavicka" onClick={() => setOtvorenyTyzden(otvoreny ? '' : t.pondelok)}>
-                      <span>{datum(t.pondelok)}</span>
-                      {t.obdobie && <StitokObdobia typ={t.obdobie} />}
+                  <div key={ty.pondelok} className={'tyzden' + (otvoreny ? ' otvoreny' : '')}>
+                    <button className="tyzden-hlavicka" onClick={() => setOtvorenyTyzden(otvoreny ? '' : ty.pondelok)}>
+                      <span>{datum(ty.pondelok)}</span>
+                      {ty.obdobie && <StitokObdobia typ={ty.obdobie} />}
                       <span className="rast" />
-                      <span>{cislo(t.hodiny, 1)} h</span>
-                      <span><b>{cislo(t.planovanyTSS)}</b> TSS</span>
+                      <span>{cislo(ty.hodiny, 1)} h</span>
+                      <span><b>{cislo(ty.planovanyTSS)}</b> TSS</span>
                       <span className="sipka">{otvoreny ? '▾' : '▸'}</span>
                     </button>
                     {otvoreny && (
@@ -138,7 +138,7 @@ export default function Plan() {
                             <tr key={j.id} className={'stav-riadok-' + j.stav.toLowerCase()}>
                               <td>{denVTyzdni(j.datum)} {datumKratko(j.datum)}</td>
                               <td><span className={'farebny-bod typ-' + j.typ.toLowerCase()} /> {TYPY[j.typ]}</td>
-                              <td className="popis-jednotky">{j.popis}</td>
+                              <td className="popis-jednotky">{tr(j.popis)}</td>
                               <td className="cislo">{minuty(j.planovaneTrvanieMin)}</td>
                               <td className="cislo">IF {cislo(j.intenzitaIF, 2)}</td>
                               <td className="cislo">{cislo(j.planovanyTSS)} TSS</td>
@@ -160,8 +160,8 @@ export default function Plan() {
 }
 
 const DRUHY_UPRAV: Record<DruhUpravy, string> = {
-  INTENZITA: 'Intenzita', PRESUN_VYNECHANEHO: 'Presun vynechaného', PRESUN: 'Ručný presun', OBNOVA: 'Obnovenie',
-  UPRAVA: 'Ručná úprava', ZRUSENIE: 'Zrušenie', PREPOCET: 'Prepočet plánu',
+  INTENZITA: t('Intenzita'), PRESUN_VYNECHANEHO: t('Presun vynechaného'), PRESUN: t('Ručný presun'), OBNOVA: t('Obnovenie'),
+  UPRAVA: t('Ručná úprava'), ZRUSENIE: t('Zrušenie'), PREPOCET: t('Prepočet plánu'),
 };
 
 /** Čo sa v pláne zmenilo, kedy a prečo – pružné prispôsobenie, presuny vynechaných tréningov aj ručné zmeny. */
@@ -169,21 +169,21 @@ function HistoriaUprav() {
   const [dni, setDni] = useState(30);
   const upravy = useNacitaj(() => api<UpravaPlanu[]>('/plan/upravy?dni=' + dni), [dni]);
   return (
-    <Karta nadpis="História úprav plánu" akcia={
-      <select value={dni} style={{ width: 'auto' }} onChange={(e) => setDni(Number(e.target.value))} aria-label="Obdobie histórie">
-        <option value={7}>7 dní</option><option value={30}>30 dní</option><option value={90}>90 dní</option>
+    <Karta nadpis={t('História úprav plánu')} akcia={
+      <select value={dni} style={{ width: 'auto' }} onChange={(e) => setDni(Number(e.target.value))} aria-label={t('Obdobie histórie')}>
+        <option value={7}>{t('7 dní')}</option><option value={30}>{t('30 dní')}</option><option value={90}>{t('90 dní')}</option>
       </select>}>
       {upravy.nacitava && !upravy.data ? <Nacitavanie /> : <Chyba chyba={upravy.chyba} />}
       {upravy.data && (upravy.data.length === 0
-        ? <p className="prazdne">Plán sa za toto obdobie nemenil. Úpravy vznikajú po tréningoch (podľa záťaže a formy) a po vynechaní kľúčového tréningu.</p>
+        ? <p className="prazdne">{t('Plán sa za toto obdobie nemenil. Úpravy vznikajú po tréningoch (podľa záťaže a formy) a po vynechaní kľúčového tréningu.')}</p>
         : (
           <ul className="historia-uprav">
             {upravy.data.map((u) => (
               <li key={u.id}>
                 <span className={'stitok-upravy uprava-' + u.druh.toLowerCase()}>{DRUHY_UPRAV[u.druh]}</span>
                 <div>
-                  <div>{u.popis}</div>
-                  {u.dovod && <div className="napoveda">{u.dovod}</div>}
+                  <div>{tr(u.popis)}</div>
+                  {u.dovod && <div className="napoveda">{tr(u.dovod)}</div>}
                 </div>
                 <span className="napoveda kedy">{datum(u.vytvorena)} {cas(u.vytvorena)}</span>
               </li>
@@ -216,36 +216,32 @@ function OdberKalendara() {
   }
   const aktivny = url !== null || stav.data?.aktivny;
   return (
-    <Karta nadpis="Plán v kalendári">
+    <Karta nadpis={t('Plán v kalendári')}>
       <p className="napoveda">
-        Tréningy a preteky na rok dopredu ako celodenné udalosti v Google, Apple alebo Outlook kalendári. Zmeny plánu
-        (presuny, úpravy intenzity) sa v odberanom kalendári prejavia pri ďalšej aktualizácii.
-      </p>
+        {t('Tréningy a preteky na rok dopredu ako celodenné udalosti v Google, Apple alebo Outlook kalendári. Zmeny plánu (presuny, úpravy intenzity) sa v odberanom kalendári prejavia pri ďalšej aktualizácii.')}</p>
       {url ? (
         <>
           <div className="riadok ical-adresa">
-            <input readOnly value={url} onFocus={(e) => e.target.select()} aria-label="Adresa odberu kalendára" />
-            <button className="tlacidlo" onClick={kopiruj}>{skopirovane ? 'Skopírované' : 'Kopírovať'}</button>
+            <input readOnly value={url} onFocus={(e) => e.target.select()} aria-label={t('Adresa odberu kalendára')} />
+            <button className="tlacidlo" onClick={kopiruj}>{skopirovane ? t('Skopírované') : t('Kopírovať')}</button>
           </div>
           <p className="napoveda">
-            Adresa sa ukáže len teraz – uložte si ju. V Google Kalendári: Ďalšie kalendáre → Z webovej adresy. Odber funguje,
-            keď je server dostupný z internetu; na tomto počítači súbor stiahnite a importujte.
-          </p>
+            {t('Adresa sa ukáže len teraz – uložte si ju. V Google Kalendári: Ďalšie kalendáre → Z webovej adresy. Odber funguje, keď je server dostupný z internetu; na tomto počítači súbor stiahnite a importujte.')}</p>
           <div className="riadok">
-            <a className="tlacidlo hlavne" href={url} download="cadence-plan.ics">Stiahnuť .ics</a>
-            <button className="tlacidlo" onClick={zrus}>Zrušiť odber</button>
+            <a className="tlacidlo hlavne" href={url} download="cadence-plan.ics">{t('Stiahnuť .ics')}</a>
+            <button className="tlacidlo" onClick={zrus}>{t('Zrušiť odber')}</button>
           </div>
         </>
       ) : aktivny ? (
         <>
-          <p>Odber je zapnutý. Z bezpečnostných dôvodov sa adresa neukladá – ak ju potrebujete znova, vytvorte novú (stará prestane platiť).</p>
+          <p>{t('Odber je zapnutý. Z bezpečnostných dôvodov sa adresa neukladá – ak ju potrebujete znova, vytvorte novú (stará prestane platiť).')}</p>
           <div className="riadok">
-            <button className="tlacidlo" onClick={vytvor}>Nová adresa</button>
-            <button className="tlacidlo" onClick={zrus}>Zrušiť odber</button>
+            <button className="tlacidlo" onClick={vytvor}>{t('Nová adresa')}</button>
+            <button className="tlacidlo" onClick={zrus}>{t('Zrušiť odber')}</button>
           </div>
         </>
       ) : (
-        <button className="tlacidlo hlavne" onClick={vytvor}>Vytvoriť adresu kalendára</button>
+        <button className="tlacidlo hlavne" onClick={vytvor}>{t('Vytvoriť adresu kalendára')}</button>
       )}
       <Chyba chyba={chyba ?? stav.chyba} />
     </Karta>
