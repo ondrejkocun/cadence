@@ -12,6 +12,8 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @EnableScheduling
 public class CadenceApplication {
     public static void main(String[] args) {
-        SpringApplication.run(CadenceApplication.class, args);
+        SpringApplication app = new SpringApplication(CadenceApplication.class);
+        app.addListeners(new sk.uniza.fri.cadence.spolocne.ProdukcnaKonfiguracia());
+        app.run(args);
     }
 }

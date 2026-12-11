@@ -1,0 +1,20 @@
+# Produkčný profil (SPRING_PROFILES_ACTIVE=prod). Kľúče a heslá nemajú predvolené hodnoty –
+# ProdukcnaKonfiguracia pri štarte overí, že sú nastavené, a inak server nespustí.
+spring:
+  datasource:
+    password: ${DB_PASSWORD:}
+
+server:
+  # aplikácia beží za reverse proxy (Caddy) – adresy a schéma https podľa hlavičiek X-Forwarded-*
+  forward-headers-strategy: framework
+  error:
+    include-stacktrace: never
+    include-exception: false
+
+cadence:
+  jwt-secret: ${JWT_SECRET:}
+  token-kluc: ${TOKEN_KEY:}
+  demo-data: ${DEMO_DATA:false}
+  integracia:
+    demo: ${INTEGRACIA_DEMO:false}
+    redirect-uri: ${OAUTH_REDIRECT:}
