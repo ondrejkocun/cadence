@@ -152,7 +152,7 @@ export default function Kalendar() {
 
       {modal?.typ === 'sezona' && <SezonaModal sezona={modal.sezona} zavri={() => setModal(null)} ulozene={(s) => { setVybranaId(s.id); setModal(null); obnov(); }} />}
       {modal?.typ === 'preteky' && sezona && (
-        <PretekyModal sezona={sezona} preteky={modal.preteky} datumPredvoleny={modal.datum} zavri={() => setModal(null)} ulozene={() => { setModal(null); obnov(); }} />
+        <PretekyModal sezona={sezona} preteky={modal.preteky} datumPredvoleny={modal.datum} zavri={() => setModal(null)} ulozene={(s) => poZmene(s)} />
       )}
       {modal?.typ === 'jednotka' && <JednotkaModal j={modal.j} aktivita={aktivity.data?.find((a) => a.jednotkaId === modal.j.id)}
         zavri={() => setModal(null)} zmenene={() => poZmene('Kalendár je aktualizovaný.')} poZmeneAktivity={poZmene} />}
@@ -201,7 +201,9 @@ function SezonaModal({ sezona, zavri, ulozene }: { sezona?: Sezona; zavri: () =>
 const DISCIPLINY_ZOZNAM = Object.keys(DISCIPLINY) as Disciplina[];
 
 /** Formulár Pridať preteky z wireframu – aj úprava, zmazanie a zápis výsledku (UC04–UC07). */
-function PretekyModal({ sezona, preteky, datumPredvoleny, zavri, ulozene }: { sezona: Sezona; preteky?: Preteky; datumPredvoleny?: string; zavri: () => void; ulozene: () => void }) {
+const PREPOCET = 'Preteky sú uložené – plán od zajtra sa prepočítal: tréningové obdobia, aktivácia pred pretekmi a regenerácia po nich (zmena je v histórii úprav plánu).';
+
+function PretekyModal({ sezona, preteky, datumPredvoleny, zavri, ulozene }: { sezona: Sezona; preteky?: Preteky; datumPredvoleny?: string; zavri: () => void; ulozene: (sprava: string) => void }) {
   const [u, setU] = useState({
     nazov: preteky?.nazov ?? '', datum: preteky?.datum ?? datumPredvoleny ?? '', disciplina: preteky?.disciplina ?? ('CESTA' as Disciplina),
     narocnost: preteky?.narocnost ?? 3, priorita: preteky?.priorita ?? ('B' as Priorita), dlzkaKm: preteky?.dlzkaKm?.toString() ?? '',
@@ -217,18 +219,18 @@ function PretekyModal({ sezona, preteky, datumPredvoleny, zavri, ulozene }: { se
     try {
       if (preteky) await api(`/sezony/preteky/${preteky.id}`, { method: 'PUT', body: telo });
       else await api(`/sezony/${sezona.id}/preteky`, { body: telo });
-      ulozene();
+      ulozene(PREPOCET);
     } catch (err) { setChyba(err as ApiChyba); }
   }
   async function zmaz() {
-    try { await api(`/sezony/preteky/${preteky!.id}`, { method: 'DELETE' }); ulozene(); } catch (err) { setChyba(err as ApiChyba); }
+    try { await api(`/sezony/preteky/${preteky!.id}`, { method: 'DELETE' }); ulozene('Preteky sú odstránené – plán od zajtra sa prepočítal bez nich.'); } catch (err) { setChyba(err as ApiChyba); }
   }
   async function ulozVysledok() {
     try {
       await api(`/sezony/preteky/${preteky!.id}/vysledok`, { method: 'PUT', body: {
         umiestnenie: vysledok.umiestnenie ? Number(vysledok.umiestnenie) : null, casS: casSekundy(vysledok.cas), poznamka: vysledok.poznamka || null,
       } });
-      ulozene();
+      ulozene('Výsledok pretekov je uložený.');
     } catch (err) { setChyba(err as ApiChyba); }
   }
 

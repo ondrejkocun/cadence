@@ -404,6 +404,7 @@ input[type='checkbox'], input[type='radio'] { width: auto; accent-color: var(--o
 .stitok-upravy { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; background: var(--plocha); color: var(--text); }
 .uprava-intenzita { background: color-mix(in srgb, var(--fialova) 18%, transparent); }
 .uprava-presun_vynechaneho { background: color-mix(in srgb, var(--oranzova) 20%, transparent); }
+.uprava-prepocet { background: color-mix(in srgb, var(--zelena) 18%, transparent); }
 .uprava-presun, .uprava-obnova { background: color-mix(in srgb, var(--teal) 18%, transparent); }
 @media (max-width: 640px) { .historia-uprav li { grid-template-columns: 1fr; gap: 4px; } }
 
