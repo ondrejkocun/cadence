@@ -27,6 +27,17 @@ export default function Kalendar() {
   const [tahana, setTahana] = useState<Jednotka | null>(null);
   const [nadDnom, setNadDnom] = useState<string | null>(null);
   const [chybaPresunu, setChybaPresunu] = useState<ApiChyba | null>(null);
+  const [tahanePreteky, setTahanePreteky] = useState<Preteky | null>(null);
+  async function presunPretekyNa(p: Preteky, den: string) {
+    setTahanePreteky(null);
+    setNadDnom(null);
+    if (den === p.datum) return;
+    setChybaPresunu(null);
+    try {
+      await api('/sezony/preteky/' + p.id + '/presun', { method: 'PUT', body: { datum: den } });
+      poZmene(`Preteky ${p.nazov} sú presunuté – plán od zajtra sa prepočítal (ladenie formy, aktivácia a regenerácia).`);
+    } catch (e) { setChybaPresunu(e as ApiChyba); }
+  }
   async function presunNa(j: Jednotka, den: string) {
     setTahana(null);
     setNadDnom(null);
@@ -94,7 +105,7 @@ export default function Kalendar() {
               const obsah = podlaDna.get(k);
               const iny = d.getMonth() !== mesiac.getMonth();
               const vSezone = k >= sezona.zaciatok && k <= sezona.koniec;
-              const mozeCiel = tahana !== null && k >= dnes;
+              const mozeCiel = (tahana !== null && k >= dnes) || (tahanePreteky !== null && k >= dnes && vSezone);
               const nadCielom = (e: DragEvent) => { if (mozeCiel) { e.preventDefault(); setNadDnom(k); } };
               const t = tyzdne[Math.floor(i / 7)];
               return (
@@ -104,10 +115,19 @@ export default function Kalendar() {
                   onDoubleClick={() => vSezone && k >= dnes && setModal({ typ: 'preteky', datum: k })}
                   onDragOver={nadCielom} onDragEnter={nadCielom}
                   onDragLeave={() => setNadDnom((n) => (n === k ? null : n))}
-                  onDrop={(e) => { e.preventDefault(); if (tahana && mozeCiel) presunNa(tahana, k); }}>
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    if (!mozeCiel) return;
+                    if (tahana) presunNa(tahana, k);
+                    else if (tahanePreteky) presunPretekyNa(tahanePreteky, k);
+                  }}>
                   <div className="cislo-dna">{d.getDate()}</div>
                   {obsah?.p.map((p) => (
-                    <button key={'p' + p.id} className={'udalost preteky-udalost priorita-pozadie-' + p.priorita.toLowerCase()}
+                    <button key={'p' + p.id} className={'udalost preteky-udalost priorita-pozadie-' + p.priorita.toLowerCase()
+                      + (tahanePreteky?.id === p.id ? ' tahana' : '')}
+                      draggable={p.datum >= dnes}
+                      onDragStart={(e) => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', 'p' + p.id); setTahanePreteky(p); }}
+                      onDragEnd={() => { setTahanePreteky(null); setNadDnom(null); }}
                       onClick={() => setModal({ typ: 'preteky', preteky: p })}>
                       <StitokPriority p={p.priorita} /> {p.nazov}
                     </button>
@@ -145,7 +165,7 @@ export default function Kalendar() {
             <span><i className="stav-ikona stav-ciastocne" /> čiastočne</span>
             <span><i className="stav-ikona stav-vynechana" /> vynechaná</span>
             <span><i className="legenda-aktivita" /> tréning mimo plánu</span>
-            <span className="napoveda">Tréning presuniete potiahnutím na iný deň, kliknutím ho upravíte alebo zmažete. Dvojklik na deň pridá preteky.</span>
+            <span className="napoveda">Tréning aj preteky presuniete potiahnutím na iný deň, kliknutím ich upravíte alebo zmažete. Dvojklik na deň pridá preteky.</span>
           </div>
         </Karta>
       )}

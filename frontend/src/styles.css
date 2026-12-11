@@ -418,8 +418,8 @@ input[type='checkbox'], input[type='radio'] { width: auto; accent-color: var(--o
 .tyzden-plan { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--text-2); }
 .kalendar-tyzden.nad .tyzden-pruh i { background: var(--oranzova); }
 .kalendar-tyzden.pod .tyzden-pruh i { background: var(--text-mimo); }
-.udalost.jednotka[draggable="true"] { cursor: grab; }
-.udalost.jednotka.tahana { opacity: .45; }
+.udalost.jednotka[draggable="true"], .udalost.preteky-udalost[draggable="true"] { cursor: grab; }
+.udalost.jednotka.tahana, .udalost.preteky-udalost.tahana { opacity: .45; }
 .kalendar-den.moze-ciel { outline: 1px dashed var(--ciara-silna); outline-offset: -3px; }
 .kalendar-den.ciel-tahania { outline: 2px solid var(--oranzova); outline-offset: -3px; background: color-mix(in srgb, var(--oranzova) 8%, transparent); }
 @media (max-width: 860px) {
