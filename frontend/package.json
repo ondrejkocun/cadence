@@ -6,8 +6,9 @@
   "description": "Cadence – webový klient (SPA/PWA)",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "build": "node scripts/kontrola-prekladov.mjs && tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "preklady": "node scripts/kontrola-prekladov.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",

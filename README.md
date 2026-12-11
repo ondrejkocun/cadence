@@ -213,6 +213,18 @@ plánu a nové tréningy sa pružne prispôsobia aktuálnej forme. Kalendár sa 
 presunúť aj potiahnutím na iný deň sezóny (`PUT /api/sezony/preteky/{id}/presun`), rovnako ako tréningy; plán sa
 prepočíta podľa nového termínu.
 
+### Jazyk rozhrania (slovenčina / angličtina)
+
+Predvolená je slovenčina; prepínač **SK / EN** v bočnom menu (aj na prihlasovacej obrazovke) zapne angličtinu a voľba
+sa uloží v prehliadači. Texty rozhrania sú v kóde obalené funkciou `t('…')` (`frontend/src/jazyk.ts`), kľúčom je
+slovenský text a preklad je v `frontend/src/preklady/en.ts`. Texty, ktoré posiela server (chybové hlásenia, popisy
+tréningov, história úprav plánu), prekladá funkcia `tr()` – presnou zhodou alebo vzorom s dátumami a číslami.
+Dátumy a čísla sa formátujú podľa zvoleného jazyka. Klient posiela hlavičku `Accept-Language`, takže aj hlásenia
+validácie formulárov prichádzajú v zvolenom jazyku. Dáta, ktoré zadal používateľ (názvy pretekov, cieľov, sezóny),
+a export kalendára (.ics) ostávajú v pôvodnom znení.
+
+`npm run preklady` overí, že každý text rozhrania má anglický preklad; kontrola beží aj pri `npm run build`.
+
 ### Automatická synchronizácia a odber kalendára
 
 Každú hodinu sa synchronizujú prepojenia so sťahovaním (Strava), ktoré sa nesynchronizovali aspoň `AUTO_SYNC_HODINY`
