@@ -76,7 +76,7 @@ a testy klienta, end-to-end testy proti spustenej aplikácii a zostavenie Docker
 
 ### Produkcia (HTTPS)
 
-`docker-compose.prod.yml` spustí Caddy (reverse proxy s automatickým certifikátom Let's Encrypt a bezpečnostnými
+`docker-compose.prod.yml` spustí Caddy (reverse proxy s automatickým certifikátom Let's Encrypt, HSTS a limitom veľkosti
 hlavičkami HSTS a CSP, súbor `deploy/Caddyfile`), aplikáciu v profile `prod` a PostgreSQL vo vnútornej sieti bez
 prístupu zvonka. Navonok sú otvorené len porty 80 a 443.
 
