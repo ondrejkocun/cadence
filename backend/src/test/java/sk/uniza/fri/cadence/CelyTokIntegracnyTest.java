@@ -31,7 +31,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
  * registrácia → profil → sezóna a preteky → návrh a potvrdenie plánu → záznam tréningu → štatistiky.
  */
 @SpringBootTest(properties = {"cadence.demo-data=false", "cadence.ulozisko=target/test-subory",
-    "cadence.integracia.garmin.push-tajomstvo=tajny-kluc-webhooku",
+    "cadence.integracia.garmin.push-tajomstvo=tajny-kluc-webhooku", "cadence.limity.registracie-za-hodinu=100",
     // testy nesmú použiť skutočné kľúče zo súboru .env – bežia s ukážkovými klientmi
     "cadence.integracia.strava.client-id=", "cadence.integracia.garmin.client-id="})
 @AutoConfigureMockMvc
@@ -49,6 +49,8 @@ class CelyTokIntegracnyTest {
 
     @Autowired
     sk.uniza.fri.cadence.profil.PrepojeniePlatformyRepository prepojenia;
+    @Autowired
+    org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     private String token;
 
@@ -380,5 +382,82 @@ class CelyTokIntegracnyTest {
         volaj(post("/api/prepojenia/STRAVA"), Map.of()).andExpect(status().isCreated());
         volaj(post("/api/aktivity/synchronizacia/STRAVA"), null).andExpect(status().isOk()).andExpect(jsonPath("$.nove.length()").value(2));
         volaj(post("/api/aktivity/synchronizacia/STRAVA"), null).andExpect(status().isOk()).andExpect(jsonPath("$.nove.length()").value(0));
+    }
+
+    @Test
+    void spravaUctuOdhlasenieObnovaHeslaAGdpr() throws Exception {
+        token = null;
+        String prvy = odpoved(volaj(post("/api/auth/registracia"), Map.of("meno", "Ucet", "priezvisko", "Testovaci",
+            "email", "ucet@example.test", "heslo", "povodneHeslo1")).andExpect(status().isCreated())).get("token").asText();
+
+        // odhlásenie: token prestane platiť ešte pred uplynutím platnosti
+        token = prvy;
+        volaj(post("/api/ucet/odhlasenie"), null).andExpect(status().isNoContent());
+        volaj(get("/api/profil"), null).andExpect(status().isUnauthorized());
+
+        token = null;
+        String druhy = odpoved(volaj(post("/api/auth/prihlasenie"), Map.of("email", "ucet@example.test", "heslo", "povodneHeslo1"))
+            .andExpect(status().isOk())).get("token").asText();
+        String treti = odpoved(volaj(post("/api/auth/prihlasenie"), Map.of("email", "ucet@example.test", "heslo", "povodneHeslo1"))
+            .andExpect(status().isOk())).get("token").asText();
+
+        // zmena hesla: zlé súčasné heslo sa odmietne, správne zneplatní všetky prihlásenia a vráti nový token
+        token = druhy;
+        volaj(put("/api/ucet/heslo"), Map.of("stareHeslo", "zle-heslo", "noveHeslo", "noveHeslo123")).andExpect(status().isUnprocessableEntity());
+        String novy = odpoved(volaj(put("/api/ucet/heslo"), Map.of("stareHeslo", "povodneHeslo1", "noveHeslo", "noveHeslo123"))
+            .andExpect(status().isOk())).get("token").asText();
+        volaj(get("/api/profil"), null).andExpect(status().isUnauthorized());
+        token = treti;
+        volaj(get("/api/profil"), null).andExpect(status().isUnauthorized());
+        token = novy;
+        volaj(get("/api/profil"), null).andExpect(status().isOk());
+
+        // zmena e-mailu: obsadený e-mail sa odmietne
+        token = null;
+        volaj(post("/api/auth/registracia"), Map.of("meno", "Iny", "priezvisko", "Ucet", "email", "obsadeny@example.test",
+            "heslo", "ineHeslo123")).andExpect(status().isCreated());
+        token = novy;
+        volaj(put("/api/ucet/email"), Map.of("heslo", "noveHeslo123", "email", "obsadeny@example.test")).andExpect(status().isConflict());
+        volaj(put("/api/ucet/email"), Map.of("heslo", "noveHeslo123", "email", "Ucet2@Example.test")).andExpect(status().isOk())
+            .andExpect(jsonPath("$.email").value("ucet2@example.test"));
+
+        // odhlásenie zo všetkých zariadení
+        volaj(post("/api/ucet/odhlasenie-vsade"), null).andExpect(status().isNoContent());
+        volaj(get("/api/profil"), null).andExpect(status().isUnauthorized());
+
+        // obnova zabudnutého hesla: odpoveď je rovnaká pre existujúci aj neexistujúci účet, odkaz je jednorazový
+        token = null;
+        volaj(post("/api/auth/zabudnute-heslo"), Map.of("email", "ucet2@example.test")).andExpect(status().isAccepted());
+        volaj(post("/api/auth/zabudnute-heslo"), Map.of("email", "nikto@example.test")).andExpect(status().isAccepted());
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM obnova_hesla o JOIN cyklista c ON c.id = o.cyklista_id "
+            + "WHERE c.email = 'ucet2@example.test'", Integer.class)).isEqualTo(1);
+        long id = jdbc.queryForObject("SELECT id FROM cyklista WHERE email = 'ucet2@example.test'", Long.class);
+        jdbc.update("DELETE FROM obnova_hesla WHERE cyklista_id = ?", id);
+        jdbc.update("INSERT INTO obnova_hesla (cyklista_id, token_hash, plati_do) VALUES (?, ?, ?)", id,
+            sk.uniza.fri.cadence.profil.Cyklista.odtlacok("testovaci-odkaz"), java.time.Instant.now().plusSeconds(600).getEpochSecond());
+        volaj(post("/api/auth/obnova-hesla"), Map.of("token", "zly-odkaz", "heslo", "obnoveneHeslo1")).andExpect(status().isUnprocessableEntity());
+        token = odpoved(volaj(post("/api/auth/obnova-hesla"), Map.of("token", "testovaci-odkaz", "heslo", "obnoveneHeslo1"))
+            .andExpect(status().isOk())).get("token").asText();
+        volaj(get("/api/profil"), null).andExpect(status().isOk());
+        String poObnove = token;
+        token = null;
+        volaj(post("/api/auth/obnova-hesla"), Map.of("token", "testovaci-odkaz", "heslo", "inaZmena123")).andExpect(status().isUnprocessableEntity());
+
+        // obmedzenie pokusov: po 5 neúspešných prihláseniach sa ďalšie (aj so správnym heslom) odmietne s 429
+        for (int i = 0; i < 5; i++) {
+            volaj(post("/api/auth/prihlasenie"), Map.of("email", "ucet2@example.test", "heslo", "zle" + i)).andExpect(status().isUnprocessableEntity());
+        }
+        volaj(post("/api/auth/prihlasenie"), Map.of("email", "ucet2@example.test", "heslo", "obnoveneHeslo1"))
+            .andExpect(status().isTooManyRequests()).andExpect(r -> assertThat(r.getResponse().getHeader("Retry-After")).isNotBlank());
+
+        // GDPR: export obsahuje údaje, ale nie heslo ani tokeny; zmazanie vyžaduje heslo a odstráni účet
+        token = poObnove;
+        String export = volaj(get("/api/ucet/export"), null).andExpect(status().isOk())
+            .andExpect(jsonPath("$.ucet[0].email").value("ucet2@example.test")).andReturn().getResponse().getContentAsString();
+        assertThat(export).doesNotContain("heslo_hash").doesNotContain("access_token_enc");
+        volaj(post("/api/ucet/zmazanie"), Map.of("heslo", "zle-heslo")).andExpect(status().isUnprocessableEntity());
+        volaj(post("/api/ucet/zmazanie"), Map.of("heslo", "obnoveneHeslo1")).andExpect(status().isNoContent());
+        volaj(get("/api/profil"), null).andExpect(status().isUnauthorized());
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM cyklista WHERE id = ?", Integer.class, id)).isZero();
     }
 }

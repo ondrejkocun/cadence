@@ -52,4 +52,19 @@ public class UloziskoSuborov {
             throw new UncheckedIOException("Súbor sa nepodarilo presunúť.", e);
         }
     }
+
+    /** Zmaže všetky uložené súbory cyklistu (zmazanie účtu). */
+    public void zmazVsetko(Long cyklistaId) {
+        Path priecinok = koren.resolve("c" + cyklistaId);
+        if (!Files.exists(priecinok)) {
+            return;
+        }
+        try (var subory = Files.walk(priecinok)) {
+            for (Path p : subory.sorted(java.util.Comparator.reverseOrder()).toList()) {
+                Files.delete(p);
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException("Súbory sa nepodarilo zmazať.", e);
+        }
+    }
 }

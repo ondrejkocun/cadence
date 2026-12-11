@@ -23,14 +23,17 @@ public class JwtSluzba {
         this.platnostHodin = platnostHodin;
     }
 
-    public String vydajToken(Long cyklistaId, String meno) {
+    /** Token nesie verziu prihlásenia cyklistu (zmena hesla ju zvýši) a jedinečný identifikátor na odhlásenie. */
+    public String vydajToken(Long cyklistaId, String meno, int verziaPrihlasenia) {
         Instant teraz = Instant.now();
         JwtClaimsSet claims = JwtClaimsSet.builder()
             .issuer("cadence")
             .subject(String.valueOf(cyklistaId))
             .issuedAt(teraz)
             .expiresAt(teraz.plus(platnostHodin, ChronoUnit.HOURS))
+            .id(java.util.UUID.randomUUID().toString())
             .claim("meno", meno)
+            .claim("ver", verziaPrihlasenia)
             .build();
         JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
         return encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();

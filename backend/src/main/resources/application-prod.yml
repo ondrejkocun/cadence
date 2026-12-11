@@ -15,6 +15,10 @@ cadence:
   jwt-secret: ${JWT_SECRET:}
   token-kluc: ${TOKEN_KEY:}
   demo-data: ${DEMO_DATA:false}
+  verejna-adresa: ${VEREJNA_ADRESA:}
+  mail:
+    # v produkcii sa odkaz na obnovu hesla nikdy nevypisuje do logu
+    vypisat-odkaz-bez-posty: false
   integracia:
     demo: ${INTEGRACIA_DEMO:false}
     redirect-uri: ${OAUTH_REDIRECT:}

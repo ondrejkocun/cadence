@@ -3,8 +3,6 @@ package sk.uniza.fri.cadence.evidencia;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Map;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -36,14 +34,16 @@ import sk.uniza.fri.cadence.spolocne.TokenSifrovanie;
 public class PrepojenieController {
 
     private final AutomatickaSynchronizacia automatika;
-    private static final Logger LOG = LoggerFactory.getLogger(PrepojenieController.class);
     private final Map<Platforma, ExternaPlatformaKlient> klienti;
     private final PrepojeniePlatformyRepository prepojenia;
     private final TokenSifrovanie sifrovanie;
     private final OAuthStavy stavy;
+    private final OdpojeniePlatforiem odpojenie;
 
     public PrepojenieController(Map<Platforma, ExternaPlatformaKlient> klienti, PrepojeniePlatformyRepository prepojenia,
-                                TokenSifrovanie sifrovanie, OAuthStavy stavy, AutomatickaSynchronizacia automatika) {
+                                TokenSifrovanie sifrovanie, OAuthStavy stavy, AutomatickaSynchronizacia automatika,
+                                OdpojeniePlatforiem odpojenie) {
+        this.odpojenie = odpojenie;
         this.automatika = automatika;
         this.klienti = klienti;
         this.prepojenia = prepojenia;
@@ -110,18 +110,7 @@ public class PrepojenieController {
     @DeleteMapping("/{platforma}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void zrus(@AuthenticationPrincipal Jwt jwt, @PathVariable Platforma platforma) {
-        prepojenia.findByCyklistaIdAndPlatforma(JwtSluzba.cyklistaId(jwt), platforma).filter(PrepojeniePlatformy::isAktivne)
-            .ifPresent(p -> {
-                ExternaPlatformaKlient klient = klienti.get(platforma);
-                if (klient != null && !klient.jeDemo()) {
-                    try {
-                        klient.odhlas(klient.obnov(sifrovanie.desifruj(p.getRefreshTokenEnc())));
-                    } catch (RuntimeException e) {
-                        LOG.warn("Odvolanie prístupu na platforme {} zlyhalo: {}", platforma, e.getMessage());
-                    }
-                }
-                p.zrus();
-            });
+        prepojenia.findByCyklistaIdAndPlatforma(JwtSluzba.cyklistaId(jwt), platforma).ifPresent(odpojenie::odpoj);
     }
 
     private ExternaPlatformaKlient klient(Platforma platforma) {

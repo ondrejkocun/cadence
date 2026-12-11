@@ -25,9 +25,12 @@ public class ProdukcnaKonfiguracia implements ApplicationListener<ApplicationEnv
         if (!env.acceptsProfiles(Profiles.of("prod"))) {
             return;
         }
-        List<String> problemy = skontroluj(env.getProperty("cadence.jwt-secret", ""), env.getProperty("cadence.token-kluc", ""),
+        List<String> problemy = new ArrayList<>(skontroluj(env.getProperty("cadence.jwt-secret", ""), env.getProperty("cadence.token-kluc", ""),
             env.getProperty("spring.datasource.password", ""), env.getProperty("cadence.demo-data", Boolean.class, false),
-            env.getProperty("cadence.integracia.demo", Boolean.class, false), env.getProperty("cadence.integracia.redirect-uri", ""));
+            env.getProperty("cadence.integracia.demo", Boolean.class, false), env.getProperty("cadence.integracia.redirect-uri", "")));
+        if (!env.getProperty("cadence.verejna-adresa", "").startsWith("https://")) {
+            problemy.add("VEREJNA_ADRESA musí začínať na https:// – použije sa v odkazoch v e-mailoch.");
+        }
         if (!problemy.isEmpty()) {
             throw new IllegalStateException("Produkčná konfigurácia nie je bezpečná:\n - " + String.join("\n - ", problemy));
         }

@@ -27,6 +27,8 @@ public class Cyklista {
     private Double hmotnostKg;
     @Column(name = "ical_token_hash")
     private String icalTokenHash;
+    @Column(name = "verzia_prihlasenia")
+    private int verziaPrihlasenia;
 
     protected Cyklista() {
     }
@@ -43,6 +45,21 @@ public class Cyklista {
         this.priezvisko = priezvisko;
         this.datumNarodenia = datumNarodenia;
         this.hmotnostKg = hmotnostKg;
+    }
+
+    /** Nové heslo; všetky doterajšie prihlásenia (tokeny) prestanú platiť. */
+    public void zmenHeslo(String hesloHash) {
+        this.hesloHash = hesloHash;
+        zrusPrihlasenia();
+    }
+
+    public void zmenEmail(String email) {
+        this.email = email;
+    }
+
+    /** Odhlásenie zo všetkých zariadení. */
+    public void zrusPrihlasenia() {
+        verziaPrihlasenia++;
     }
 
     /** Nový tajný token odberu kalendára; uloží sa len jeho odtlačok. */
@@ -77,5 +94,6 @@ public class Cyklista {
     public String getEmail() { return email; }
     public String getHesloHash() { return hesloHash; }
     public LocalDate getDatumNarodenia() { return datumNarodenia; }
+    public int getVerziaPrihlasenia() { return verziaPrihlasenia; }
     public Double getHmotnostKg() { return hmotnostKg; }
 }

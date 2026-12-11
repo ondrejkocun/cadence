@@ -32,7 +32,22 @@ server:
 cadence:
   # Kľúč na podpis JWT tokenov (HS256) – v produkcii nastaviť cez premennú prostredia.
   jwt-secret: ${JWT_SECRET:cadence-vyvojovy-kluc-na-podpis-tokenov-min-32-znakov}
-  jwt-platnost-hodin: 12
+  jwt-platnost-hodin: ${JWT_PLATNOST_HODIN:8}
+  # Verejná adresa aplikácie – odkazy v e-mailoch (obnova hesla).
+  verejna-adresa: ${VEREJNA_ADRESA:http://localhost:8080}
+  # Obmedzenie pokusov: neúspešné prihlásenia za 15 min (podľa e-mailu / adresy klienta), registrácie za hodinu.
+  limity:
+    prihlasenie-email: 5
+    prihlasenie-adresa: 30
+    registracie-za-hodinu: 10
+  # Server SMTP na e-maily s obnovou hesla. Bez neho sa pri vývoji odkaz len vypíše do logu servera.
+  mail:
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:587}
+    pouzivatel: ${MAIL_USER:}
+    heslo: ${MAIL_PASSWORD:}
+    odosielatel: ${MAIL_FROM:}
+    vypisat-odkaz-bez-posty: ${MAIL_VYPISAT_ODKAZ:true}
   # Kľúč na šifrovanie tokenov externých platforiem (AES-GCM, NFR-03).
   token-kluc: ${TOKEN_KEY:cadence-vyvojovy-kluc-na-sifrovanie-tokenov}
   # Úložisko originálov súborov FIT/GPX.

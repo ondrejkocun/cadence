@@ -35,8 +35,14 @@ public class SecurityConfig {
     }
 
     @Bean
-    JwtDecoder jwtDecoder(SecretKey jwtKluc) {
-        return NimbusJwtDecoder.withSecretKey(jwtKluc).macAlgorithm(MacAlgorithm.HS256).build();
+    JwtDecoder jwtDecoder(SecretKey jwtKluc, java.util.List<org.springframework.security.oauth2.core.OAuth2TokenValidator<org.springframework.security.oauth2.jwt.Jwt>> doplnkoveKontroly) {
+        NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(jwtKluc).macAlgorithm(MacAlgorithm.HS256).build();
+        // okrem podpisu a platnosti aj zrušené prihlásenia (odhlásenie, zmena hesla, zmazaný účet)
+        java.util.List<org.springframework.security.oauth2.core.OAuth2TokenValidator<org.springframework.security.oauth2.jwt.Jwt>> kontroly =
+            new java.util.ArrayList<>(doplnkoveKontroly);
+        kontroly.add(0, org.springframework.security.oauth2.jwt.JwtValidators.createDefault());
+        decoder.setJwtValidator(new org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator<>(kontroly));
+        return decoder;
     }
 
     @Bean

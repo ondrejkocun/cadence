@@ -24,6 +24,12 @@ public class ChybovyHandler {
         return odpoved(HttpStatus.UNPROCESSABLE_ENTITY, e.getMessage(), e.getDetaily());
     }
 
+    @ExceptionHandler(PrilisVelaPokusovException.class)
+    ResponseEntity<Map<String, Object>> prilisVela(PrilisVelaPokusovException e) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).header("Retry-After", String.valueOf(e.getMinut() * 60))
+            .body(Map.of("chyba", e.getMessage(), "detaily", List.of()));
+    }
+
     @ExceptionHandler(KonfliktException.class)
     ResponseEntity<Map<String, Object>> konflikt(KonfliktException e) {
         return odpoved(HttpStatus.CONFLICT, e.getMessage(), List.of());
