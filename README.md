@@ -187,6 +187,11 @@ kondícia, únava, forma a odhad profilu. Nadchádzajúce tréningy sa potom pru
 sa tréning odpojí od pôvodnej jednotky a spáruje s voľnou jednotkou nového dňa. Zmazaná synchronizovaná aktivita
 sa zapamätá (`zmazana_aktivita`), takže ju ďalšia synchronizácia nevráti späť.
 
+Pridanie, úprava alebo odstránenie pretekov (aj zmena termínov sezóny) prepočíta potvrdený plán od zajtra. Vzniknú nové
+tréningové obdobia s ladením formy na A a B preteky, deň pretekov, aktivácia deň pred nimi a regenerácia deň po nich.
+Prepočet sa zapíše do histórie úprav plánu (`PREPOCET` s dôvodom, napr. „pridané preteky …“). Potom sa prepočíta plnenie
+plánu a nové tréningy sa pružne prispôsobia aktuálnej forme. Kalendár sa obnoví a ukáže hlásenie.
+
 ### Automatická synchronizácia a odber kalendára
 
 Každú hodinu sa synchronizujú prepojenia so sťahovaním (Strava), ktoré sa nesynchronizovali aspoň `AUTO_SYNC_HODINY`
