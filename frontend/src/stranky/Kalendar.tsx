@@ -1,5 +1,5 @@
 import { Fragment, useMemo, useState, type DragEvent, type FormEvent } from 'react';
-import { api, ApiChyba, type Aktivita, type Disciplina, type Jednotka, type Preteky, type Priorita, type Sezona } from '../api';
+import { api, ApiChyba, stiahni, type Aktivita, type Disciplina, type Jednotka, type Preteky, type Priorita, type Sezona } from '../api';
 import { Chyba, Hlavicka, Karta, Modal, Nacitavanie, StitokObdobia, StitokPriority, useNacitaj } from '../komponenty/spolocne';
 import { nacitajSezony } from '../komponenty/sezona';
 import { UpravaAktivity, UpravaJednotky } from '../komponenty/upravaTreningu';
@@ -419,6 +419,15 @@ function JednotkaModal({ j, aktivita, zavri, zmenene, poZmeneAktivity }: { j: Je
           <tr><th>{t('Stav')}</th><td><span className={'stav stav-' + j.stav.toLowerCase()}>{STAVY[j.stav]}</span></td></tr>
         </tbody>
       </table>
+      {aktivna && j.typ !== 'PRETEKY' && (
+        <div className="export-treningu">
+          <span className="napoveda">{t('Stiahnuť tréning s intervalmi a výkonom v % FTP:')}</span>
+          <button className="tlacidlo male" onClick={() => stiahni(`/plan/jednotky/${j.id}/export?format=zwo`, `cadence-${j.datum}.zwo`).catch((e) => setChyba(e as ApiChyba))}
+            title={t('Súbor .zwo skopírujte do priečinka Documents/Zwift/Workouts/<ID>')}>{t('Zwift (.zwo)')}</button>
+          <button className="tlacidlo male" onClick={() => stiahni(`/plan/jednotky/${j.id}/export?format=fit`, `cadence-${j.datum}.fit`).catch((e) => setChyba(e as ApiChyba))}
+            title={t('Súbor .fit skopírujte cez USB do priečinka Garmin/NewFiles alebo ho importujte v Garmin Connect')}>{t('Garmin (.fit)')}</button>
+        </div>
+      )}
       {aktivna && (
         <div className="riadok koniec">
           <label>{t('Presunúť na deň')}<input type="date" min={iso(new Date())} value={novyDatum} onChange={(e) => setNovyDatum(e.target.value)} /></label>

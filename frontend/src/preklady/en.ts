@@ -565,6 +565,14 @@ export const EN: Record<string, string> = {
   'Oznámenia sú v prehliadači zablokované – povoľte ich v nastaveniach stránky a skúste to znova.': 'Notifications are blocked in the browser – allow them in the site settings and try again.',
   'Oznámenie príde, keď je Cadence otvorená alebo nainštalovaná ako aplikácia; ak v tom čase otvorená nebola, pripomenie sa pri najbližšom otvorení v ten deň.': 'The notification arrives while Cadence is open or installed as an app; if it was not open at that time, you will be reminded the next time you open it that day.',
   'Dnes sú preteky': 'Race day today',
+  // ---- export tréningu ----
+  'Stiahnuť tréning s intervalmi a výkonom v % FTP:': 'Download the workout with intervals and power in % FTP:',
+  'Súbor .zwo skopírujte do priečinka Documents/Zwift/Workouts/<ID>': 'Copy the .zwo file to the Documents/Zwift/Workouts/<ID> folder',
+  'Zwift (.zwo)': 'Zwift (.zwo)',
+  'Súbor .fit skopírujte cez USB do priečinka Garmin/NewFiles alebo ho importujte v Garmin Connect': 'Copy the .fit file over USB to the Garmin/NewFiles folder or import it in Garmin Connect',
+  'Garmin (.fit)': 'Garmin (.fit)',
+  'Preteky sa ako štruktúrovaný tréning neexportujú.': 'Races are not exported as structured workouts.',
+  'Neznámy formát exportu (zwo alebo fit).': 'Unknown export format (zwo or fit).',
 };
 
 const MES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

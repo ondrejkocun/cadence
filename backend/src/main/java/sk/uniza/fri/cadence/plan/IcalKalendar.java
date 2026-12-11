@@ -19,7 +19,7 @@ public final class IcalKalendar {
     private IcalKalendar() {
     }
 
-    public static String vytvor(String nazov, List<TreningovaJednotka> jednotky, List<Preteky> preteky, ZonedDateTime teraz) {
+    public static String vytvor(String nazov, List<TreningovaJednotka> jednotky, List<Preteky> preteky, ZonedDateTime teraz, boolean en) {
         StringBuilder sb = new StringBuilder();
         riadok(sb, "BEGIN:VCALENDAR");
         riadok(sb, "VERSION:2.0");
@@ -30,14 +30,14 @@ public final class IcalKalendar {
         riadok(sb, "X-PUBLISHED-TTL:PT3H");
         String stamp = teraz.withZoneSameInstant(ZoneOffset.UTC).format(CAS_UTC);
         for (TreningovaJednotka j : jednotky) {
-            String popis = String.format(SK, "%s%n%d min · IF %.2f · %.0f TSS%nStav: %s", j.getPopis(), j.getPlanovaneTrvanieMin(),
-                j.getIntenzitaIF(), j.getPlanovanyTSS(), stav(j.getStav()));
-            udalost(sb, "jednotka-" + j.getId() + "@cadence", stamp, j.getDatum(), typ(j.getTyp()) + " · " + j.getPlanovaneTrvanieMin() + " min",
+            String popis = String.format(en ? Locale.ENGLISH : SK, en ? "%s%n%d min · IF %.2f · %.0f TSS%nStatus: %s" : "%s%n%d min · IF %.2f · %.0f TSS%nStav: %s",
+                TextyPlanu.popis(j.getPopis(), en), j.getPlanovaneTrvanieMin(), j.getIntenzitaIF(), j.getPlanovanyTSS(), TextyPlanu.stav(j.getStav(), en));
+            udalost(sb, "jednotka-" + j.getId() + "@cadence", stamp, j.getDatum(), TextyPlanu.typ(j.getTyp(), en) + " · " + j.getPlanovaneTrvanieMin() + " min",
                 popis, j.getStav() == StavJednotky.VYNECHANA ? "CANCELLED" : "CONFIRMED");
         }
         for (Preteky p : preteky) {
             String popis = p.getDisciplina() + (p.getDlzkaKm() != null ? String.format(SK, " · %.0f km", p.getDlzkaKm()) : "")
-                + " · priorita " + p.getPriorita();
+                + (en ? " · priority " : " · priorita ") + p.getPriorita();
             udalost(sb, "preteky-" + p.getId() + "@cadence", stamp, p.getDatum(), "🏁 " + p.getNazov(), popis, "CONFIRMED");
         }
         riadok(sb, "END:VCALENDAR");
@@ -55,30 +55,6 @@ public final class IcalKalendar {
         riadok(sb, "STATUS:" + stav);
         riadok(sb, "TRANSP:TRANSPARENT");
         riadok(sb, "END:VEVENT");
-    }
-
-    static String stav(StavJednotky s) {
-        return switch (s) {
-            case NAPLANOVANA -> "naplánovaná";
-            case UPRAVENA -> "upravená podľa záťaže";
-            case ABSOLVOVANA, VYHODNOTENA -> "absolvovaná";
-            case CIASTOCNE -> "čiastočne absolvovaná";
-            case VYNECHANA -> "vynechaná";
-            case ZRUSENA -> "zrušená";
-        };
-    }
-
-    static String typ(TypJednotky t) {
-        return switch (t) {
-            case VYTRVALOST -> "Vytrvalosť";
-            case DLHA_JAZDA -> "Dlhá jazda";
-            case TEMPO -> "Tempo";
-            case INTERVALY -> "Intervaly";
-            case SILA -> "Sila";
-            case REGENERACIA -> "Regenerácia";
-            case AKTIVACIA -> "Aktivácia";
-            case PRETEKY -> "Preteky";
-        };
     }
 
     /** Escapovanie textu podľa RFC 5545 (spätná lomka, bodkočiarka, čiarka, nový riadok). */

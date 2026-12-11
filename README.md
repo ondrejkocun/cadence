@@ -256,6 +256,26 @@ prepočíta podľa nového termínu.
   začiatkom sa tak dajú porovnať týždeň po týždni. Tabuľka ukazuje súčty, počet tréningov a pretekov a pri
   prebiehajúcej sezóne aj hodnotu starších sezón k rovnakému týždňu (`GET /api/statistiky/sezony`).
 
+### Export tréningu pre Zwift a Garmin
+
+V detaile naplánovaného tréningu sú tlačidlá **Zwift (.zwo)** a **Garmin (.fit)**
+(`GET /api/plan/jednotky/{id}/export?format=zwo|fit`). Štruktúru zostaví `StrukturaTreningu`:
+
+- rozcvičenie, vytrvalostná jazda, intervaly s oddychom a vyjazdenie;
+- intervaly sa čítajú z popisu („4 × 8 min“), ich výkon z druhu tréningu (sweet spot 90 %, prah 98 %, VO2max 115 %
+  FTP…);
+- ak plán jednotku pružne upravil, výkon sa zmení v rovnakom pomere;
+- súčet úsekov sa rovná plánovanému trvaniu.
+
+Výkon je v % FTP, takže sa prispôsobí FTP v Zwifte alebo v zariadení. Súbor FIT (typ *workout*) sa v testoch
+overuje oficiálnym FIT SDK od Garminu. Kam súbory skopírovať:
+
+- súbor `.zwo` do `Documents/Zwift/Workouts/<ID>`;
+- súbor `.fit` cez USB do `Garmin/NewFiles`, prípadne ho importujte v Garmin Connect.
+
+Názov a popis tréningu sú v jazyku rozhrania. Rovnako aj odber kalendára: adresa vytvorená v anglickom rozhraní
+má `?jazyk=en`.
+
 ### Účet, prihlásenie a súkromie
 
 - **Obmedzenie pokusov:** po 5 neúspešných prihláseniach na jeden e-mail (alebo 30 z jednej adresy) za 15 minút
@@ -281,7 +301,8 @@ slovenský text a preklad je v `frontend/src/preklady/en.ts`. Texty, ktoré posi
 tréningov, história úprav plánu), prekladá funkcia `tr()` – presnou zhodou alebo vzorom s dátumami a číslami.
 Dátumy a čísla sa formátujú podľa zvoleného jazyka. Klient posiela hlavičku `Accept-Language`, takže aj hlásenia
 validácie formulárov prichádzajú v zvolenom jazyku. Dáta, ktoré zadal používateľ (názvy pretekov, cieľov, sezóny),
-a export kalendára (.ics) ostávajú v pôvodnom znení.
+ostávajú v pôvodnom znení. Odber kalendára (.ics) a export tréningu pre Zwift a Garmin sú v jazyku rozhrania
+(texty plánu na serveri prekladá `TextyPlanu`).
 
 `npm run preklady` overí, že každý text rozhrania má anglický preklad; kontrola beží aj pri `npm run build`.
 
@@ -362,7 +383,8 @@ Všetky adresy okrem `/api/auth/**`, webhooku Garmin a odberu kalendára vyžadu
 | `GET /api/plan?sezonaId=`, `POST /api/plan/navrh`, `POST /api/plan/{id}/potvrd`, `POST /api/plan/{id}/prepocitaj` | plán |
 | `GET /api/plan/jednotky?od=&do=`, `PUT …/{id}/presun`, `POST …/{id}/obnov`, `PUT`/`DELETE …/{id}` | tréningové jednotky |
 | `GET /api/plan/upravy?dni=` | história úprav plánu |
-| `GET/POST/DELETE /api/plan/ical`, `GET /api/ical/{token}.ics` | odber plánu v kalendári (iCal) |
+| `GET/POST/DELETE /api/plan/ical`, `GET /api/ical/{token}.ics[?jazyk=en]` | odber plánu v kalendári (iCal) |
+| `GET /api/plan/jednotky/{id}/export?format=zwo\|fit` | tréning pre Zwift alebo Garmin |
 | `POST /api/aktivity/manualne/nahlad`, `POST /api/aktivity/subor/nahlad`, `POST /api/aktivity`, `GET /api/aktivity?od=&do=`, `PUT /api/aktivity/{id}/rpe`, `PUT`/`DELETE /api/aktivity/{id}` | záznam tréningov |
 | `GET/POST /api/profil/odhad` | odhad výkonnostného profilu z tréningov |
 | `POST /api/aktivity/synchronizacia/{STRAVA\|GARMIN}`, `GET/POST/DELETE /api/prepojenia/…`, `POST /api/prepojenia/{p}/autorizacia` | externé platformy |

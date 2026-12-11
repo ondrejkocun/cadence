@@ -478,3 +478,7 @@ input[type='checkbox'], input[type='radio'] { width: auto; accent-color: var(--o
 .prepinac-volba { flex: 0 0 auto; flex-direction: row; align-items: center; gap: 8px; margin: 0; font-size: 14px; color: var(--text); cursor: pointer; }
 .prepinac-volba input { width: 18px; height: 18px; margin: 0; }
 @media (max-width: 860px) { .riadok.pripomienky { flex-direction: row; flex-wrap: wrap; } }
+
+/* export tréningu pre Zwift a Garmin */
+.export-treningu { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 12px; }
+.export-treningu .napoveda { flex-basis: 100%; }

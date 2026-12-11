@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import sk.uniza.fri.cadence.profil.Cyklista;
@@ -53,7 +54,9 @@ public class KalendarExportController {
     @PostMapping("/api/plan/ical")
     public Map<String, Object> novaAdresa(@AuthenticationPrincipal Jwt jwt) {
         String token = profil.novyIcalToken(JwtSluzba.cyklistaId(jwt));
-        String url = ServletUriComponentsBuilder.fromCurrentContextPath().path("/api/ical/{token}.ics").buildAndExpand(token).toUriString();
+        // jazyk odberu podľa jazyka rozhrania pri vytvorení adresy (kalendárová aplikácia neposiela Accept-Language)
+        String url = ServletUriComponentsBuilder.fromCurrentContextPath().path("/api/ical/{token}.ics")
+            .query(TextyPlanu.poAnglicky() ? "jazyk=en" : null).buildAndExpand(token).toUriString();
         return Map.of("aktivny", true, "url", url);
     }
 
@@ -65,14 +68,14 @@ public class KalendarExportController {
 
     @GetMapping("/api/ical/{token}.ics")
     @Transactional(readOnly = true)
-    public ResponseEntity<String> kalendar(@PathVariable String token) {
+    public ResponseEntity<String> kalendar(@PathVariable String token, @RequestParam(defaultValue = "sk") String jazyk) {
         return profil.cyklistaPodlaIcalTokenu(token).map(c -> {
             LocalDate dnes = LocalDate.now();
             String telo = IcalKalendar.vytvor("Cadence – " + c.getMeno(),
                 plan.jednotky(c.getId(), dnes.minusDays(DNI_DOZADU), dnes.plusDays(DNI_DOPREDU)).stream()
                     .filter(j -> j.getTyp() != TypJednotky.PRETEKY).toList(),
                 sezony.pretekyVObdobi(c.getId(), dnes.minusDays(DNI_DOZADU), dnes.plusDays(DNI_DOPREDU)),
-                ZonedDateTime.now(Cas.ZONA));
+                ZonedDateTime.now(Cas.ZONA), "en".equals(jazyk));
             return ResponseEntity.ok()
                 .contentType(new MediaType("text", "calendar", java.nio.charset.StandardCharsets.UTF_8))
                 .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"cadence-plan.ics\"")

@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -98,6 +99,27 @@ class CelyTokIntegracnyTest {
         long planId = navrh.get("id").asLong();
         volaj(post("/api/plan/" + planId + "/potvrd"), null).andExpect(status().isOk()).andExpect(jsonPath("$.stav").value("POTVRDENY"));
         volaj(post("/api/plan/navrh"), Map.of("sezonaId", sezona)).andExpect(status().isConflict());
+
+        // export tréningu pre Zwift a Garmin; preteky ako tréning nie
+        JsonNode jednotky = odpoved(volaj(get("/api/plan/jednotky?od=" + dnes + "&do=" + dnes.plusMonths(6)), null));
+        long treningId = -1;
+        long pretekyId = -1;
+        for (JsonNode j : jednotky) {
+            if ("PRETEKY".equals(j.get("typ").asText())) {
+                pretekyId = j.get("id").asLong();
+            } else if (treningId < 0) {
+                treningId = j.get("id").asLong();
+            }
+        }
+        volaj(get("/api/plan/jednotky/" + treningId + "/export?format=zwo"), null).andExpect(status().isOk())
+            .andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.matchesPattern("attachment; filename=\"cadence-.+\\.zwo\"")))
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().string(
+                org.hamcrest.Matchers.containsString("<workout_file>")));
+        byte[] fit = volaj(get("/api/plan/jednotky/" + treningId + "/export?format=fit"), null).andExpect(status().isOk())
+            .andReturn().getResponse().getContentAsByteArray();
+        assertThat(new String(fit, 8, 4, java.nio.charset.StandardCharsets.US_ASCII)).isEqualTo(".FIT");
+        volaj(get("/api/plan/jednotky/" + treningId + "/export?format=pdf"), null).andExpect(status().isUnprocessableEntity());
+        volaj(get("/api/plan/jednotky/" + pretekyId + "/export?format=zwo"), null).andExpect(status().isUnprocessableEntity());
 
         // import súboru FIT a jeho uloženie
         MockMultipartFile subor = new MockMultipartFile("subor", "jazda.fit", "application/octet-stream",
@@ -380,6 +402,11 @@ class CelyTokIntegracnyTest {
             .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().string(
                 org.hamcrest.Matchers.startsWith("BEGIN:VCALENDAR")));
         mvc.perform(get("/api/ical/neplatny-token.ics")).andExpect(status().isNotFound());
+        // anglické rozhranie dostane anglickú adresu odberu
+        String urlEn = odpoved(volaj(post("/api/plan/ical").header("Accept-Language", "en"), null)).get("url").asText();
+        assertThat(urlEn).endsWith(".ics?jazyk=en");
+        cesta = urlEn.substring(urlEn.indexOf("/api/ical/"));
+        mvc.perform(get(cesta)).andExpect(status().isOk());
         volaj(get("/api/plan/ical"), null).andExpect(jsonPath("$.aktivny").value(true));
         volaj(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/plan/ical"), null).andExpect(status().isOk());
         mvc.perform(get(cesta)).andExpect(status().isNotFound());
