@@ -253,6 +253,9 @@ prepočíta podľa nového termínu.
   otvorená (aj na pozadí alebo ako nainštalovaná PWA). Ak v tom čase otvorená nebola, pripomenie sa pri najbližšom
   otvorení v ten deň. Kliknutie na oznámenie otvorí kalendár. Ak prehliadač oznámenia nepovolí (zablokované alebo
   zamietnuté), pripomienky sa dajú zapnúť aj tak a pripomienka sa ukáže ako hlásenie priamo v aplikácii.
+- **Predikcia formy** (Štatistiky): kondícia, únava a forma pokračujú od dneška podľa plánovanej záťaže a pri každých
+  pretekoch je forma ráno pred štartom. Ak cyklista plní plán na menej ako 95 %, ukáže sa aj hodnota pri doterajšom
+  plnení (`GET /api/statistiky/predikcia`).
 - **Porovnanie sezón** (Štatistiky): kumulatívne hodiny, kilometre alebo TSS podľa týždňa sezóny. Sezóny s rôznym
   začiatkom sa tak dajú porovnať týždeň po týždni. Tabuľka ukazuje súčty, počet tréningov a pretekov a pri
   prebiehajúcej sezóne aj hodnotu starších sezón k rovnakému týždňu (`GET /api/statistiky/sezony`).
@@ -425,7 +428,7 @@ Všetky adresy okrem `/api/auth/**`, webhooku Garmin a odberu kalendára vyžadu
 | `GET/POST /api/profil/odhad` | odhad výkonnostného profilu z tréningov |
 | `POST /api/aktivity/synchronizacia/{STRAVA\|GARMIN}`, `GET/POST/DELETE /api/prepojenia/…`, `POST /api/prepojenia/{p}/autorizacia` | externé platformy |
 | `POST /api/garmin/push/{tajomstvo}` | webhook Garmin (bez prihlásenia, chránený tajným segmentom) |
-| `GET /api/statistiky?dni=`, `GET /api/statistiky/sezony`, `GET /api/prehlad` | štatistiky, porovnanie sezón a úvodná obrazovka |
+| `GET /api/statistiky?dni=`, `GET /api/statistiky/sezony`, `GET /api/statistiky/predikcia`, `GET /api/prehlad` | štatistiky, porovnanie sezón a úvodná obrazovka |
 | `POST /api/auth/zabudnute-heslo`, `POST /api/auth/obnova-hesla`, `PUT /api/ucet/heslo`, `PUT /api/ucet/email`, `POST /api/ucet/odhlasenie`, `POST /api/ucet/odhlasenie-vsade`, `GET /api/ucet/export`, `POST /api/ucet/zmazanie` | správa účtu a GDPR |
 
 ## Riešenie problémov

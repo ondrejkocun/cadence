@@ -8,7 +8,11 @@ export const FARBY = { ctl: 'var(--graf-ctl)', atl: 'var(--graf-atl)', tsb: 'var
 type Bod = { datum: string; ctl: number; atl: number; tsb: number };
 
 /** Graf kondície (CTL), únavy (ATL) a formy (TSB) – vlastné SVG bez knižníc. */
-export function GrafFormy({ data, vyska = 260, preteky = [] }: { data: Bod[]; vyska?: number; preteky?: { datum: string; nazov: string }[] }) {
+export function GrafFormy({ data, vyska = 260, preteky = [], predikciaOd }: {
+  data: Bod[]; vyska?: number; preteky?: { datum: string; nazov: string }[];
+  /** Index posledného skutočného dňa – ďalšie body sú predikcia a kreslia sa čiarkovane. */
+  predikciaOd?: number;
+}) {
   const [hover, setHover] = useState<number | null>(null);
   if (data.length < 2) return <p className="prazdne">{t('Zatiaľ nie je dosť údajov na graf.')}</p>;
   const sirka = 760;
@@ -20,7 +24,9 @@ export function GrafFormy({ data, vyska = 260, preteky = [] }: { data: Bod[]; vy
   const min = Math.floor(Math.min(...hodnoty, 0) / 10) * 10;
   const x = (i: number) => okraj.l + (i / (data.length - 1)) * vnutroS;
   const y = (v: number) => okraj.t + ((max - v) / (max - min)) * vnutroV;
-  const ciara = (k: 'ctl' | 'atl' | 'tsb') => data.map((d, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(d[k]).toFixed(1)}`).join('');
+  const ciara = (k: 'ctl' | 'atl' | 'tsb', od = 0, po = data.length - 1) =>
+    data.slice(od, po + 1).map((d, i) => `${i ? 'L' : 'M'}${x(od + i).toFixed(1)},${y(d[k]).toFixed(1)}`).join('');
+  const hranica = predikciaOd ?? data.length - 1;
   const mriezka: number[] = [];
   const krok = (max - min) / 10 > 6 ? 20 : 10;
   for (let v = min; v <= max; v += krok) mriezka.push(v);
@@ -58,9 +64,20 @@ export function GrafFormy({ data, vyska = 260, preteky = [] }: { data: Bod[]; vy
           );
         })}
         <path d={`${ciara('tsb')}L${x(data.length - 1)},${y(0)}L${x(0)},${y(0)}Z`} style={{ fill: FARBY.tsb }} opacity={0.12} />
-        <path d={ciara('tsb')} style={{ stroke: FARBY.tsb }} strokeWidth={1.5} fill="none" />
-        <path d={ciara('atl')} style={{ stroke: FARBY.atl }} strokeWidth={2} fill="none" />
-        <path d={ciara('ctl')} style={{ stroke: FARBY.ctl }} strokeWidth={3} fill="none" />
+        {([['tsb', 1.5], ['atl', 2], ['ctl', 3]] as const).map(([k, hrubka]) => (
+          <g key={k}>
+            <path d={ciara(k, 0, hranica)} style={{ stroke: FARBY[k] }} strokeWidth={hrubka} fill="none" />
+            {hranica < data.length - 1 && (
+              <path d={ciara(k, hranica)} style={{ stroke: FARBY[k] }} strokeWidth={hrubka} fill="none" strokeDasharray="6 4" />
+            )}
+          </g>
+        ))}
+        {hranica < data.length - 1 && (
+          <>
+            <line x1={x(hranica)} x2={x(hranica)} y1={okraj.t} y2={vyska - okraj.b} style={{ stroke: 'var(--text-2)' }} />
+            <text x={x(hranica) + 5} y={okraj.t + 10} className="popis-osi">{t('dnes')}</text>
+          </>
+        )}
         {h && hover !== null && (
           <g>
             <line x1={x(hover)} x2={x(hover)} y1={okraj.t} y2={vyska - okraj.b} style={{ stroke: 'var(--text)' }} opacity={0.3} />
@@ -73,7 +90,7 @@ export function GrafFormy({ data, vyska = 260, preteky = [] }: { data: Bod[]; vy
       <div className="legenda">
         {h ? (
           <>
-            <strong>{datumKratko(h.datum)}</strong>
+            <strong>{datumKratko(h.datum)}{hover !== null && hover > hranica && ` · ${t('predikcia')}`}</strong>
             <span style={{ color: FARBY.ctl }}>{t('Kondícia CTL')}{' '}{cislo(h.ctl, 1)}</span>
             <span style={{ color: FARBY.atl }}>{t('Únava ATL')}{' '}{cislo(h.atl, 1)}</span>
             <span style={{ color: FARBY.tsb }}>{t('Forma TSB')}{' '}{cislo(h.tsb, 1)}</span>

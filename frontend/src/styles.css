@@ -239,6 +239,9 @@ input[type='checkbox'], input[type='radio'] { width: auto; accent-color: var(--o
 .popis-osi { font-size: 11px; fill: var(--text-2); }
 .popis-hodnoty { font-size: 11px; fill: var(--text); font-weight: 600; }
 .ciara-pretekov { stroke: var(--cervena); stroke-dasharray: 4 4; opacity: 0.6; }
+.hodnotenie-formy { font-size: 13px; }
+.hodnotenie-formy.idealna { color: color-mix(in srgb, var(--zelena) var(--podiel-textu), var(--mix-text)); font-weight: 600; }
+.hodnotenie-formy.unaveny, .hodnotenie-formy.prilis_odpocinuty { color: color-mix(in srgb, var(--hneda) var(--podiel-textu), var(--mix-text)); }
 .legenda { display: flex; gap: 18px; flex-wrap: wrap; font-size: 13px; color: var(--text-2); margin-top: 8px; align-items: center; }
 .legenda span { display: inline-flex; align-items: center; gap: 6px; }
 .legenda i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }

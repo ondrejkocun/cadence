@@ -151,6 +151,15 @@ export interface Statistiky {
   ciele: { id: number; popis: string; metrika: string; cielovaHodnota: number; aktualnaHodnota: number | null; termin: string | null; splneny: boolean }[];
 }
 
+/** Predikcia formy podľa plánu (GET /statistiky/predikcia); hodnoty pre preteky platia ráno pred štartom. */
+export type HodnotenieFormy = 'UNAVENY' | 'IDEALNA' | 'PRILIS_ODPOCINUTY' | 'BEZ_VYLADENIA';
+export interface Predikcia {
+  plneniePct: number | null;
+  priebeh: { datum: string; ctl: number; atl: number; tsb: number; tss: number }[];
+  preteky: { pretekyId: number; nazov: string; datum: string; priorita: Priorita; dni: number; ctl: number; atl: number; tsb: number;
+    hodnotenie: HodnotenieFormy; ctlPriPlneni: number | null; tsbPriPlneni: number | null }[];
+}
+
 /** Porovnanie sezón (GET /statistiky/sezony): súčty a kumulatívny priebeh podľa týždňa sezóny. */
 export interface SezonaPorovnanie {
   id: number; nazov: string; zaciatok: string; koniec: string; prebieha: boolean; tyzdnov: number;
