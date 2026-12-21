@@ -14,6 +14,15 @@ test('server posiela Content-Security-Policy a stránka nemá vložené skripty'
   expect(await r.text()).not.toContain('<script>');
 });
 
+test('aplikácia sa otvorí offline už po prvej návšteve', async ({ page, context }) => {
+  await page.goto('/');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Prihlásiť sa' })).toBeVisible();
+});
+
 /** ISO dátum o n dní od dnes. */
 const den = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
 
@@ -73,6 +82,11 @@ test('registrácia → plán sezóny → kalendár → angličtina → zmazanie 
   await page.getByLabel('Pre potvrdenie zadajte heslo').fill(heslo);
   await page.getByRole('button', { name: 'Natrvalo zmazať účet' }).click();
   await expect(page.getByRole('button', { name: 'Prihlásiť sa' })).toBeVisible();
+  // údaje uložené na offline použitie po odhlásení v prehliadači neostanú
+  await expect.poll(() => page.evaluate(async () => {
+    const adresy = await Promise.all((await caches.keys()).map(async (k) => (await (await caches.open(k)).keys()).map((r) => r.url)));
+    return adresy.flat().filter((u) => u.includes('/api/')).length;
+  })).toBe(0);
   await page.getByLabel('E-mail').fill(email);
   await page.getByLabel('Heslo').fill(heslo);
   await page.getByRole('button', { name: 'Prihlásiť sa' }).click();

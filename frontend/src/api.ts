@@ -44,9 +44,21 @@ export const relacia = {
     localStorage.removeItem(KLUC_TOKENU);
     localStorage.removeItem(KLUC_MENA);
     sessionStorage.removeItem(KLUC_ZVERENCA);
+    zabudniOfflineUdaje().catch(() => undefined);
     window.dispatchEvent(new Event('cadence-odhlasenie'));
   },
 };
+
+/** Kalendár a prehľad uložené na offline použitie nemajú po odhlásení ostať v prehliadači. */
+async function zabudniOfflineUdaje() {
+  if (!('caches' in window)) return;
+  for (const nazov of await caches.keys()) {
+    const ulozisko = await caches.open(nazov);
+    for (const r of await ulozisko.keys()) {
+      if (new URL(r.url).pathname.startsWith('/api/')) await ulozisko.delete(r, { ignoreVary: true });
+    }
+  }
+}
 
 /** Odhlásenie: token sa zneplatní aj na serveri, potom sa zabudne v prehliadači. */
 export async function odhlasSa() {

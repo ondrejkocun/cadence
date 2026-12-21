@@ -17,6 +17,10 @@ Verzie sa číslujú podľa [SemVer](https://semver.org/lang/sk/): `HLAVNÁ.VED�
 - Šifrovaná kópia záloh mimo servera.
 - Verzia aplikácie v menu a upozornenie, keď je na serveri novšia.
 
+### Opravené
+- Aplikácia sa otvorí offline už po prvej návšteve (predtým ostala prázdna).
+- Údaje uložené na offline použitie sa pri odhlásení z prehliadača vymažú.
+
 ### Zmenené
 - Zostavený server sa volá `cadence.jar`, bez čísla verzie v názve.
 

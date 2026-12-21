@@ -1,8 +1,15 @@
 // Service worker Cadence: aplikácia a posledný načítaný kalendár sú dostupné aj bez pripojenia (NFR-02).
-const CACHE = 'cadence-v3';
+const CACHE = 'cadence-v4';
 
+// Skripty a štýly majú v názve odtlačok, preto sa ich adresy prečítajú z úvodnej stránky. Pri prvej návšteve sa načítali
+// ešte bez service workera, takže by inak v úložisku chýbali a aplikácia by offline ostala prázdna.
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/', '/index.html', '/tema-start.js', '/icon.svg', '/manifest.webmanifest'])));
+  e.waitUntil((async () => {
+    const c = await caches.open(CACHE);
+    const html = await (await fetch('/index.html', { cache: 'no-cache' })).text();
+    const subory = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((m) => m[1]);
+    await c.addAll(['/', '/index.html', '/tema-start.js', '/icon.svg', '/manifest.webmanifest', ...subory]);
+  })());
   self.skipWaiting();
 });
 
@@ -27,7 +34,8 @@ self.addEventListener('fetch', (e) => {
         }
         return r;
       })
-      .catch(() => caches.match(e.request).then((r) => r || caches.match('/index.html')))
+      .catch(() => caches.match(e.request, { ignoreVary: true }).then((r) => r // server posiela Vary: Origin
+        || (e.request.mode === 'navigate' ? caches.match('/index.html') : Response.error())))
   );
 });
 
