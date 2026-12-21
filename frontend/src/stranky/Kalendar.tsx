@@ -1,8 +1,9 @@
 import { Fragment, useMemo, useState, type DragEvent, type FormEvent } from 'react';
-import { api, ApiChyba, stiahni, type Aktivita, type Disciplina, type Jednotka, type Preteky, type Priorita, type Sezona } from '../api';
+import { api, ApiChyba, stiahni, type Aktivita, type Disciplina, type Jednotka, type Preteky, type Priorita, type Sezona, type Vypadok } from '../api';
 import { Chyba, Hlavicka, Karta, Modal, Nacitavanie, StitokObdobia, StitokPriority, useNacitaj } from '../komponenty/spolocne';
 import { nacitajSezony } from '../komponenty/sezona';
 import { UpravaAktivity, UpravaJednotky } from '../komponenty/upravaTreningu';
+import { DRUHY_VYPADKU, VypadokModal } from '../komponenty/vypadok';
 import { cas, cislo, datum, datumKratko, denVTyzdni, DISCIPLINY, DNI_SKRATKY, iso, MESIACE, minuty, pondelok, pridajDni, PRIORITY, SPORTY, STAVY, trvanie, TYPY, ZDROJE_AKTIVITY, zIso } from '../format';
 import { t, tr } from '../jazyk';
 
@@ -40,7 +41,10 @@ export default function Kalendar() {
   const jednotky = useNacitaj(() => api<Jednotka[]>(`/plan/jednotky?od=${iso(od)}&do=${iso(doDna)}`), [iso(od), verzia]);
   const aktivity = useNacitaj(() => api<Aktivita[]>(`/aktivity?od=${iso(od)}&do=${iso(doDna)}`), [iso(od), verzia]);
 
-  const [modal, setModal] = useState<{ typ: 'preteky'; preteky?: Preteky; datum?: string } | { typ: 'jednotka'; j: Jednotka } | { typ: 'sezona'; sezona?: Sezona } | { typ: 'aktivita'; a: Aktivita } | null>(null);
+  const vypadky = useNacitaj(() => api<Vypadok[]>(`/nedostupnost?od=${iso(od)}&do=${iso(doDna)}`), [iso(od), verzia]);
+  const vypadokDna = (d: string) => vypadky.data?.find((v) => v.datumOd <= d && d <= v.datumDo);
+
+  const [modal, setModal] = useState<{ typ: 'vypadok'; vypadok?: Vypadok } | { typ: 'preteky'; preteky?: Preteky; datum?: string } | { typ: 'jednotka'; j: Jednotka } | { typ: 'sezona'; sezona?: Sezona } | { typ: 'aktivita'; a: Aktivita } | null>(null);
   const obnov = () => setVerzia((v) => v + 1);
   const [sprava, setSprava] = useState<string | null>(null);
   const poZmene = (s: string) => { setModal(null); setSprava(s); obnov(); };
@@ -140,9 +144,10 @@ export default function Kalendar() {
           </select>
         )}
         <button className="tlacidlo" onClick={() => setModal({ typ: 'sezona', sezona: sezona ?? undefined })}>{sezona ? t('Upraviť sezónu') : t('Založiť sezónu')}</button>
+        {sezona && <button className="tlacidlo" onClick={() => setModal({ typ: 'vypadok' })}>{t('Choroba / voľno')}</button>}
         {sezona && <button className="tlacidlo hlavne" onClick={() => setModal({ typ: 'preteky' })}>{t('+ Pridať preteky')}</button>}
       </Hlavicka>
-      <Chyba chyba={sezonyData.chyba ?? preteky.chyba ?? jednotky.chyba ?? aktivity.chyba} />
+      <Chyba chyba={sezonyData.chyba ?? preteky.chyba ?? jednotky.chyba ?? aktivity.chyba ?? vypadky.chyba} />
 
       {!sezona ? (
         <Karta>
@@ -170,6 +175,7 @@ export default function Kalendar() {
                 const k = iso(d);
                 const obsah = podlaDna.get(k);
                 const vSezone = k >= sezona.zaciatok && k <= sezona.koniec;
+                const vypadok = vypadokDna(k);
                 const prazdny = !obsah || obsah.p.length + obsah.j.filter((j) => j.typ !== 'PRETEKY').length + obsah.a.length === 0;
                 return (
                   <section key={k} className={'tyzden-den' + (k === dnes ? ' dnes' : '') + (!vSezone ? ' mimo' : '')} aria-label={`${denVTyzdni(k)} ${datum(k)}`}>
@@ -177,7 +183,8 @@ export default function Kalendar() {
                       <b>{denVTyzdni(k)}</b> <span className="napoveda">{datumKratko(k)}</span>
                       {vSezone && k >= dnes && <button className="odkaz pridat-preteky" onClick={() => setModal({ typ: 'preteky', datum: k })}>{t('+ preteky')}</button>}
                     </div>
-                    {prazdny ? <p className="napoveda volny-den">{vSezone ? t('voľno') : t('mimo sezóny')}</p> : udalostiDna(obsah, true)}
+                    {vypadok && <StitokVypadku v={vypadok} otvor={() => setModal({ typ: 'vypadok', vypadok })} />}
+                    {prazdny ? !vypadok && <p className="napoveda volny-den">{vSezone ? t('voľno') : t('mimo sezóny')}</p> : udalostiDna(obsah, true)}
                   </section>
                 );
               })}
@@ -194,6 +201,7 @@ export default function Kalendar() {
               const mozeCiel = (tahana !== null && k >= dnes) || (tahanePreteky !== null && k >= dnes && vSezone);
               const nadCielom = (e: DragEvent) => { if (mozeCiel) { e.preventDefault(); setNadDnom(k); } };
               const ty = tyzdne[Math.floor(i / 7)];
+              const vypadok = vypadokDna(k);
               return (
                 <Fragment key={k}>
                 <div className={'kalendar-den' + (iny ? ' iny-mesiac' : '') + (k === dnes ? ' dnes' : '') + (!vSezone ? ' mimo' : '')
@@ -208,6 +216,7 @@ export default function Kalendar() {
                     else if (tahanePreteky) presunPretekyNa(tahanePreteky, k);
                   }}>
                   <div className="cislo-dna">{d.getDate()}</div>
+                  {vypadok && <StitokVypadku v={vypadok} otvor={() => setModal({ typ: 'vypadok', vypadok })} />}
                   {obsah && udalostiDna(obsah, false)}
                 </div>
                 {i % 7 === 6 && <TyzdennySuhrn plan={ty.plan} skutocnost={ty.skutocnost} minuly={ty.minuly} />}
@@ -232,6 +241,7 @@ export default function Kalendar() {
         </Karta>
       )}
 
+      {modal?.typ === 'vypadok' && <VypadokModal vypadok={modal.vypadok} zavri={() => setModal(null)} ulozene={poZmene} />}
       {modal?.typ === 'sezona' && <SezonaModal sezona={modal.sezona} zavri={() => setModal(null)} ulozene={(s) => { setVybranaId(s.id); setModal(null); obnov(); }} />}
       {modal?.typ === 'preteky' && sezona && (
         <PretekyModal sezona={sezona} preteky={modal.preteky} datumPredvoleny={modal.datum} zavri={() => setModal(null)} ulozene={(s) => poZmene(s)} />
@@ -249,6 +259,14 @@ export default function Kalendar() {
         </Modal>
       )}
     </>
+  );
+}
+
+function StitokVypadku({ v, otvor }: { v: Vypadok; otvor: () => void }) {
+  return (
+    <button className={'udalost vypadok-udalost vypadok-' + v.druh.toLowerCase()} onClick={otvor} title={v.poznamka ?? DRUHY_VYPADKU[v.druh]}>
+      {DRUHY_VYPADKU[v.druh]}
+    </button>
   );
 }
 

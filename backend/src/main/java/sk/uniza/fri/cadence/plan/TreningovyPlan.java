@@ -51,8 +51,16 @@ public class TreningovyPlan {
 
     /** Rozdelí obdobie od – koniec na fázy smerujúce k A-pretekom a vytvorí jednotky (UC09). */
     public void vytvorPeriodizaciu(LocalDate od, LocalDate koniec, List<Preteky> preteky, Map<DayOfWeek, Integer> dostupnost) {
+        vytvorPeriodizaciu(od, koniec, preteky, dostupnost, List.of());
+    }
+
+    /** Periodizácia, ktorá vynechá dni choroby, zranenia a dovolenky a po nich zaradí postupný návrat. */
+    public void vytvorPeriodizaciu(LocalDate od, LocalDate koniec, List<Preteky> preteky, Map<DayOfWeek, Integer> dostupnost,
+                                   List<Nedostupnost> vypadky) {
         obdobia.clear();
-        Periodizacia.rozdel(this, od, koniec, preteky, dostupnost).forEach(obdobia::add);
+        List<TreningoveObdobie> nove = Periodizacia.rozdel(this, od, koniec, preteky, dostupnost);
+        Nedostupnost.uplatni(nove, vypadky);
+        obdobia.addAll(nove);
         prepocitajSuhrn();
     }
 
@@ -61,6 +69,11 @@ public class TreningovyPlan {
      * prechádzajú do stavu Zrušená a od daného dňa vznikne nová periodizácia.
      */
     public void prepocitaj(LocalDate od, LocalDate koniec, List<Preteky> preteky, Map<DayOfWeek, Integer> dostupnost) {
+        prepocitaj(od, koniec, preteky, dostupnost, List.of());
+    }
+
+    public void prepocitaj(LocalDate od, LocalDate koniec, List<Preteky> preteky, Map<DayOfWeek, Integer> dostupnost,
+                           List<Nedostupnost> vypadky) {
         for (Iterator<TreningoveObdobie> it = obdobia.iterator(); it.hasNext(); ) {
             TreningoveObdobie o = it.next();
             o.getJednotky().stream()
@@ -74,6 +87,7 @@ public class TreningovyPlan {
         }
         if (!od.isAfter(koniec)) {
             List<TreningoveObdobie> nove = new ArrayList<>(Periodizacia.rozdel(this, od, koniec, preteky, dostupnost));
+            Nedostupnost.uplatni(nove, vypadky);
             TreningoveObdobie posledne = obdobia.isEmpty() ? null : obdobia.get(obdobia.size() - 1);
             if (posledne != null && !nove.isEmpty() && posledne.nadvazuje(nove.get(0))) {
                 posledne.pripoj(nove.remove(0)); // rovnaké obdobie pokračuje – bez umelého rozdelenia v deň prepočtu

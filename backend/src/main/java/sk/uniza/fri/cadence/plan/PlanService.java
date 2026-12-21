@@ -32,6 +32,7 @@ public class PlanService {
     private final SezonaService sezony;
     private final ProfilService profil;
     private UpravaPlanuRepository upravy;
+    private NedostupnostRepository vypadky;
     private org.springframework.context.ApplicationEventPublisher udalosti;
 
     @org.springframework.beans.factory.annotation.Autowired
@@ -42,6 +43,11 @@ public class PlanService {
     @org.springframework.beans.factory.annotation.Autowired
     void setUpravy(UpravaPlanuRepository upravy) {
         this.upravy = upravy;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setVypadky(NedostupnostRepository vypadky) {
+        this.vypadky = vypadky;
     }
 
     public PlanService(TreningovyPlanRepository plany, TreningovaJednotkaRepository jednotky, SezonaService sezony, ProfilService profil) {
@@ -85,7 +91,7 @@ public class PlanService {
             plany.flush();
         }
         TreningovyPlan plan = new TreningovyPlan(sezonaId);
-        plan.vytvorPeriodizaciu(od, sezona.getKoniec(), preteky, dostupnost);
+        plan.vytvorPeriodizaciu(od, sezona.getKoniec(), preteky, dostupnost, vypadkyPre(cyklistaId, od, sezona.getKoniec()));
         return plany.save(plan);
     }
 
@@ -100,30 +106,104 @@ public class PlanService {
         TreningovyPlan plan = vlastnyPlan(cyklistaId, planId);
         CyklistickaSezona sezona = sezony.sezona(cyklistaId, plan.getSezonaId());
         LocalDate zaciatok = od.isBefore(sezona.getZaciatok()) ? sezona.getZaciatok() : od;
-        plan.prepocitaj(zaciatok, sezona.getKoniec(), sezony.preteky(cyklistaId, sezona.getId()), profil.dostupnostPodlaDna(cyklistaId));
+        plan.prepocitaj(zaciatok, sezona.getKoniec(), sezony.preteky(cyklistaId, sezona.getId()), profil.dostupnostPodlaDna(cyklistaId),
+            vypadkyPre(cyklistaId, zaciatok, sezona.getKoniec()));
         return plan;
     }
 
     @EventListener
     public void priZmenePretekov(PretekyZmeneneEvent udalost) {
-        plany.findBySezonaId(udalost.sezonaId()).ifPresent(plan -> {
-            LocalDate zajtra = LocalDate.now().plusDays(1);
-            if (plan.getStav() == StavPlanu.POTVRDENY) {
-                long predtym = aktivneOd(plan, zajtra);
-                prepocitaj(udalost.cyklistaId(), plan.getId(), zajtra);
-                long teraz = aktivneOd(plan, zajtra);
-                zaznamenajUpravu(udalost.cyklistaId(), null, DruhUpravy.PREPOCET, "Plán od " + den(zajtra)
-                    + " prepočítaný – obdobia, preteky, aktivácia a regenerácia (tréningov: " + predtym + " → " + teraz + ")",
-                    udalost.dovod());
-                // záťaž na nové tréningy: plnenie plánu a pružné prispôsobenie intenzity podľa aktuálnej formy
-                udalosti.publishEvent(new PlanZmenenyEvent(udalost.cyklistaId(), LocalDate.now()));
-            } else {
-                CyklistickaSezona s = sezony.sezona(udalost.cyklistaId(), plan.getSezonaId());
-                LocalDate od = plan.getObdobia().isEmpty() ? s.getZaciatok() : plan.getObdobia().get(0).getDatumOd();
-                plan.vytvorPeriodizaciu(od, s.getKoniec(), sezony.preteky(udalost.cyklistaId(), s.getId()),
-                    profil.dostupnostPodlaDna(udalost.cyklistaId()));
+        plany.findBySezonaId(udalost.sezonaId()).ifPresent(plan ->
+            prepocitajPoZmene(udalost.cyklistaId(), plan, LocalDate.now().plusDays(1), udalost.dovod()));
+    }
+
+    /** Potvrdený plán sa od daného dňa prepočíta (so záznamom v histórii), návrh sa vytvorí celý znova. */
+    private void prepocitajPoZmene(Long cyklistaId, TreningovyPlan plan, LocalDate od, String dovod) {
+        if (plan.getStav() == StavPlanu.POTVRDENY) {
+            long predtym = aktivneOd(plan, od);
+            prepocitaj(cyklistaId, plan.getId(), od);
+            long teraz = aktivneOd(plan, od);
+            zaznamenajUpravu(cyklistaId, null, DruhUpravy.PREPOCET, "Plán od " + den(od)
+                + " prepočítaný – obdobia, preteky, aktivácia a regenerácia (tréningov: " + predtym + " → " + teraz + ")", dovod);
+            // záťaž na nové tréningy: plnenie plánu a pružné prispôsobenie intenzity podľa aktuálnej formy
+            udalosti.publishEvent(new PlanZmenenyEvent(cyklistaId, LocalDate.now()));
+        } else {
+            CyklistickaSezona s = sezony.sezona(cyklistaId, plan.getSezonaId());
+            LocalDate zaciatok = plan.getObdobia().isEmpty() ? s.getZaciatok() : plan.getObdobia().get(0).getDatumOd();
+            plan.vytvorPeriodizaciu(zaciatok, s.getKoniec(), sezony.preteky(cyklistaId, s.getId()), profil.dostupnostPodlaDna(cyklistaId),
+                vypadkyPre(cyklistaId, zaciatok, s.getKoniec()));
+        }
+    }
+
+    /** Výpadky, ktoré ovplyvnia tréningy od daného dňa – aj skončené, po ktorých ešte trvá postupný návrat. */
+    private List<Nedostupnost> vypadkyPre(Long cyklistaId, LocalDate od, LocalDate doDna) {
+        return vypadky.najdiVObdobi(cyklistaId, od.minusDays(21), doDna);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Nedostupnost> vypadky(Long cyklistaId, LocalDate od, LocalDate doDna) {
+        return vypadky.najdiVObdobi(cyklistaId, od, doDna);
+    }
+
+    /** Zapíše alebo zmení chorobu, zranenie či dovolenku a prepočíta plán. */
+    public Nedostupnost ulozVypadok(Long cyklistaId, Long id, LocalDate od, LocalDate doDna, DruhNedostupnosti druh, String poznamka) {
+        LocalDate dnes = LocalDate.now();
+        if (doDna.isBefore(od)) {
+            throw new NeplatnaPoziadavkaException("Koniec musí byť v deň začiatku alebo neskôr.");
+        }
+        if (od.isBefore(dnes.minusDays(60)) || doDna.toEpochDay() - od.toEpochDay() >= 180) {
+            throw new NeplatnaPoziadavkaException("Výpadok môže začať najviac 60 dní dozadu a trvať najviac 180 dní.");
+        }
+        if (vypadky.najdiVObdobi(cyklistaId, od, doDna).stream().anyMatch(n -> !n.getId().equals(id))) {
+            throw new KonfliktException("V týchto dňoch už máte zapísaný iný výpadok.");
+        }
+        String text = poznamka == null || poznamka.isBlank() ? null : poznamka.strip();
+        LocalDate zmenaOd = od;
+        Nedostupnost n;
+        if (id == null) {
+            n = vypadky.save(new Nedostupnost(cyklistaId, od, doDna, druh, text));
+        } else {
+            n = vlastnyVypadok(cyklistaId, id);
+            zmenaOd = n.getDatumOd().isBefore(od) ? n.getDatumOd() : od;
+            n.uprav(od, doDna, druh, text);
+        }
+        vypadky.flush();
+        // tréningy vynechané počas výpadku sa nepočítajú ako nesplnený plán
+        jednotky.najdiVObdobi(cyklistaId, od, doDna).stream()
+            .filter(j -> j.getStav() == StavJednotky.VYNECHANA && j.getTyp() != TypJednotky.PRETEKY).forEach(TreningovaJednotka::zrusRucne);
+        prepocitajVypadok(cyklistaId, zmenaOd, popisVypadku(n));
+        return n;
+    }
+
+    public void zmazVypadok(Long cyklistaId, Long id) {
+        Nedostupnost n = vlastnyVypadok(cyklistaId, id);
+        vypadky.delete(n);
+        vypadky.flush();
+        prepocitajVypadok(cyklistaId, n.getDatumOd(), "zrušené: " + popisVypadku(n));
+    }
+
+    private void prepocitajVypadok(Long cyklistaId, LocalDate zmenaOd, String dovod) {
+        LocalDate dnes = LocalDate.now();
+        // dnešok sa prepočíta, len ak dnes ešte nie je nič odjazdené
+        boolean dnesVolny = jednotky.najdiVObdobi(cyklistaId, dnes, dnes).stream().allMatch(j -> j.getStav().jeAktivna());
+        LocalDate najskor = dnesVolny ? dnes : dnes.plusDays(1);
+        LocalDate od = zmenaOd.isAfter(najskor) ? zmenaOd : najskor;
+        for (CyklistickaSezona s : sezony.sezony(cyklistaId)) {
+            if (!s.getKoniec().isBefore(od)) {
+                plany.findBySezonaId(s.getId()).ifPresent(p -> prepocitajPoZmene(cyklistaId, p, od, dovod));
             }
-        });
+        }
+        if (zmenaOd.isBefore(dnes)) {
+            udalosti.publishEvent(new PlanZmenenyEvent(cyklistaId, zmenaOd));
+        }
+    }
+
+    private static String popisVypadku(Nedostupnost n) {
+        return n.getDruh().nazov() + " " + den(n.getDatumOd()) + (n.dlzka() == 1 ? "" : " – " + den(n.getDatumDo()));
+    }
+
+    private Nedostupnost vlastnyVypadok(Long cyklistaId, Long id) {
+        return vypadky.findByIdAndCyklistaId(id, cyklistaId).orElseThrow(() -> new NenajdeneException("Výpadok neexistuje."));
     }
 
     private static long aktivneOd(TreningovyPlan plan, LocalDate od) {

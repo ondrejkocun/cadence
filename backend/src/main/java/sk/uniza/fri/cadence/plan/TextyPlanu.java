@@ -23,6 +23,7 @@ public final class TextyPlanu {
         Map.entry("Regeneračná jazda v Z1", "Recovery ride in Z1"),
         Map.entry("Vytrvalosť so 3 × 5 min v pretekovom tempe", "Endurance with 3 × 5 min at race pace"),
         Map.entry("Intervaly 5 × 3 min (VO2max)", "Intervals 5 × 3 min (VO2max)"),
+        Map.entry(Nedostupnost.POPIS_NAVRATU, "Return to training – easy ride in Z2"),
         Map.entry("Voľná vytrvalostná jazda", "Easy endurance ride"));
 
     private TextyPlanu() {

@@ -299,6 +299,10 @@ input[type='checkbox'], input[type='radio'] { width: auto; accent-color: var(--o
 .aktivita-ine { --akt: #8c877c; }
 .znacka-aktivity { width: 7px; height: 7px; border-radius: 2px; flex-shrink: 0; background: var(--akt); }
 .legenda i.legenda-aktivita { background: #3f8f4f; border-radius: 2px; }
+.vypadok-udalost { --vyp: #8c877c; background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--vyp) 26%, var(--karta)) 0 6px, color-mix(in srgb, var(--vyp) 14%, var(--karta)) 6px 12px); color: var(--text); font-weight: 600; }
+.vypadok-choroba { --vyp: #c0392b; }
+.vypadok-zranenie { --vyp: #e2692d; }
+.vypadok-dovolenka { --vyp: #22707a; }
 .preteky-udalost { font-weight: 700; color: var(--text); background: color-mix(in srgb, var(--cervena) 14%, var(--karta)); }
 .priorita-pozadie-b { background: color-mix(in srgb, var(--oranzova) 14%, var(--karta)); }
 .priorita-pozadie-c { background: color-mix(in srgb, #8b96a1 16%, var(--karta)); }

@@ -244,6 +244,13 @@ plánu a nové tréningy sa pružne prispôsobia aktuálnej forme. Kalendár sa 
 presunúť aj potiahnutím na iný deň sezóny (`PUT /api/sezony/preteky/{id}/presun`), rovnako ako tréningy; plán sa
 prepočíta podľa nového termínu.
 
+### Choroba, zranenie a dovolenka
+
+V kalendári (**Choroba / voľno**) sa zapíšu dni bez tréningu. Plán v nich tréningy vynechá, preteky ponechá. Potom
+nasleduje postupný návrat: po chorobe 3 – 10 dní, po zranení 5 – 21 dní a po dovolenke dlhšej ako týždeň 3 dni len ľahkých
+jázd, ktorých trvanie rastie od 60 % po 90 %. Skrátenie alebo zrušenie výpadku tréningy do plánu vráti. Tréningy vynechané
+počas výpadku sa nepočítajú ako nesplnený plán. Výpadky zohľadní každý ďalší prepočet plánu aj predikcia formy.
+
 ### Týždenné zobrazenie, pripomienky a porovnanie sezón
 
 - **Kalendár** má prepínač **Mesiac / Týždeň**. Týždeň je zoznam dní s celým popisom tréningov, stavom a TSS. Na úzkej
@@ -422,6 +429,7 @@ Všetky adresy okrem `/api/auth/**`, webhooku Garmin a odberu kalendára vyžadu
 | `GET /api/plan?sezonaId=`, `POST /api/plan/navrh`, `POST /api/plan/{id}/potvrd`, `POST /api/plan/{id}/prepocitaj` | plán |
 | `GET /api/plan/jednotky?od=&do=`, `PUT …/{id}/presun`, `POST …/{id}/obnov`, `PUT`/`DELETE …/{id}` | tréningové jednotky |
 | `GET /api/plan/upravy?dni=` | história úprav plánu |
+| `GET /api/nedostupnost?od=&do=`, `POST /api/nedostupnost`, `PUT/DELETE /api/nedostupnost/{id}` | choroba, zranenie, dovolenka |
 | `GET/POST/DELETE /api/plan/ical`, `GET /api/ical/{token}.ics[?jazyk=en]` | odber plánu v kalendári (iCal) |
 | `GET /api/plan/jednotky/{id}/export?format=zwo\|fit` | tréning pre Zwift alebo Garmin |
 | `POST /api/aktivity/manualne/nahlad`, `POST /api/aktivity/subor/nahlad`, `POST /api/aktivity`, `GET /api/aktivity?od=&do=`, `PUT /api/aktivity/{id}/rpe`, `PUT`/`DELETE /api/aktivity/{id}` | záznam tréningov |

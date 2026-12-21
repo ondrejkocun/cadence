@@ -581,6 +581,25 @@ export const EN: Record<string, string> = {
   'Na štarte budete ešte unavený – pomôže ľahší posledný týždeň.': 'You will still be tired at the start – an easier final week will help.',
   'Príliš dlhý odpočinok – kondícia už klesá.': 'Too much rest – fitness is already dropping.',
   'Tréningové preteky – forma sa na ne neladí.': 'Training race – form is not tuned for it.',
+  // ---- choroba, zranenie, dovolenka ----
+  'Choroba / voľno': 'Illness / time off',
+  'Choroba': 'Illness', 'Zranenie': 'Injury', 'Dovolenka': 'Holiday',
+  'Dni bez tréningu': 'Days without training',
+  'Dôvod': 'Reason',
+  'Do (vrátane)': 'To (inclusive)',
+  'Tréningy v týchto dňoch z plánu vypadnú, preteky ostanú.': 'Workouts on these days are dropped from the plan, races stay.',
+  'Po chorobe bude toľko ľahkých dní, koľko trvala (3 až 10).': 'After an illness there will be as many easy days as it lasted (3 to 10).',
+  'Po zranení bude ľahkých dní polovica z jeho trvania (5 až 21).': 'After an injury there will be easy days for half its duration (5 to 21).',
+  'Po dovolenke dlhšej ako týždeň budú tri ľahké dni.': 'After a holiday longer than a week there will be three easy days.',
+  'Ak budete v poriadku skôr, stačí skrátiť koniec.': 'If you recover earlier, just move the end date.',
+  'Uložené – plán je prepočítaný bez tréningov v týchto dňoch.': 'Saved – the plan has been recalculated without workouts on these days.',
+  'Výpadok je zrušený, tréningy sa vrátili do plánu.': 'The break was removed and the workouts are back in the plan.',
+  'Zrušiť výpadok': 'Remove break',
+  'Návrat do tréningu – ľahká jazda v Z2': 'Return to training – easy ride in Z2',
+  'Výpadok neexistuje.': 'The break does not exist.',
+  'V týchto dňoch už máte zapísaný iný výpadok.': 'You already have another break recorded on these days.',
+  'Koniec musí byť v deň začiatku alebo neskôr.': 'The end must be on or after the start date.',
+  'Výpadok môže začať najviac 60 dní dozadu a trvať najviac 180 dní.': 'A break can start at most 60 days ago and last at most 180 days.',
   // ---- export tréningu ----
   'Stiahnuť tréning s intervalmi a výkonom v % FTP:': 'Download the workout with intervals and power in % FTP:',
   'Súbor .zwo skopírujte do priečinka Documents/Zwift/Workouts/<ID>': 'Copy the .zwo file to the Documents/Zwift/Workouts/<ID> folder',
@@ -599,6 +618,7 @@ const c = (s: string) => s.replace(/(\d),(\d)/g, '$1.$2');
 const p = (s: string) => EN[s] ?? s;
 /** Popis pretekov „Názov (A, 1. 5. 2027)“. */
 const preteky = (s: string) => den(s);
+const VYPADKY: Record<string, string> = { choroba: 'illness', zranenie: 'injury', dovolenka: 'holiday' };
 const bilancia = (s: string) => s
   .replace(/^záťaž za 7 dní (\S+) TSS oproti plánu (\S+) \((\S+) %\)/, 'load over 7 days $1 TSS vs plan $2 ($3 %)')
   .replace(/^záťaž za 7 dní (\S+) TSS, bez plánovaných tréningov/, 'load over 7 days $1 TSS, no planned workouts')
@@ -622,6 +642,8 @@ export const VZORY: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^upravené preteky (.+)$/, (m) => `race edited: ${preteky(m[1])}`],
   [/^odstránené preteky (.+)$/, (m) => `race removed: ${preteky(m[1])}`],
   [/^presunuté preteky (.+), pôvodne (.+)$/, (m) => `race moved: ${preteky(m[1])}, originally ${den(m[2])}`],
+  [/^(zrušené: )?(choroba|zranenie|dovolenka) (\d+\. \d+\.)(?: – (\d+\. \d+\.))?$/,
+    (m) => `${m[1] ? 'cancelled: ' : ''}${VYPADKY[m[2]]} ${den(m[3])}${m[4] ? ' – ' + den(m[4]) : ''}`],
   [/^veľká únava – forma (\S+) \(pod (\S+)\)$/, (m) => `high fatigue – form ${m[1]} (below ${m[2]})`],
   [/^záťaž za 7 dní /, (m) => bilancia(m.input ?? '')],
   // chybové hlásenia s názvom platformy alebo číslom

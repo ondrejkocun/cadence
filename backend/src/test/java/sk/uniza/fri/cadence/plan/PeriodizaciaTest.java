@@ -115,6 +115,32 @@ class PeriodizaciaTest {
     }
 
     @Test
+    void poVypadkuNasledujePostupnyNavrat() {
+        LocalDate od = LocalDate.of(2027, 2, 1);
+        LocalDate doDna = LocalDate.of(2027, 2, 7);
+        TreningovyPlan plan = new TreningovyPlan(1L);
+        plan.vytvorPeriodizaciu(OD, KONIEC, List.of(preteky(1, A_PRETEKY, PrioritaPretekov.A)), DOSTUPNOST,
+            List.of(new Nedostupnost(1L, od, doDna, DruhNedostupnosti.CHOROBA, null)));
+        List<TreningovaJednotka> jednotky = plan.getObdobia().stream().flatMap(o -> o.getJednotky().stream()).toList();
+
+        assertThat(jednotky).noneMatch(j -> !j.getDatum().isBefore(od) && !j.getDatum().isAfter(doDna));
+        List<TreningovaJednotka> navrat = jednotky.stream()
+            .filter(j -> j.getDatum().isAfter(doDna) && !j.getDatum().isAfter(doDna.plusDays(7))).toList();
+        assertThat(navrat).isNotEmpty().noneMatch(j -> j.getTyp().jeNarocna());
+        assertThat(navrat).allMatch(j -> j.getIntenzitaIF() <= 0.60);
+        assertThat(jednotky).anyMatch(j -> j.getDatum().isAfter(doDna.plusDays(7)) && j.getTyp().jeNarocna());
+    }
+
+    @Test
+    void dlzkaNavratuPodlaDruhu() {
+        assertThat(DruhNedostupnosti.CHOROBA.dniNavratu(1)).isEqualTo(3);
+        assertThat(DruhNedostupnosti.CHOROBA.dniNavratu(30)).isEqualTo(10);
+        assertThat(DruhNedostupnosti.ZRANENIE.dniNavratu(20)).isEqualTo(10);
+        assertThat(DruhNedostupnosti.DOVOLENKA.dniNavratu(3)).isZero();
+        assertThat(DruhNedostupnosti.DOVOLENKA.dniNavratu(14)).isEqualTo(3);
+    }
+
+    @Test
     void odlahcenyTyzdenMaNizsiuZataz() {
         TreningovyPlan plan = plan(List.of(preteky(1, A_PRETEKY, PrioritaPretekov.A)));
         List<PlanService.TyzdenDTO> tyzdne = PlanService.tyzdne(plan);

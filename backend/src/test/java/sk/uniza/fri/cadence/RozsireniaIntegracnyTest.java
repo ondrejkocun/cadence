@@ -98,4 +98,39 @@ class RozsireniaIntegracnyTest {
         assertThat(hlavne.get("tsb").asDouble()).isEqualTo(p.get("priebeh").get(59).get("tsb").asDouble());
         assertThat(hlavne.get("ctl").asDouble()).isPositive();
     }
+
+    private JsonNode jednotky(LocalDate od, LocalDate doDna) throws Exception {
+        return odpoved(volaj(get("/api/plan/jednotky?od=" + od + "&do=" + doDna), null).andExpect(status().isOk()));
+    }
+
+    @Test
+    void chorobaVynechaTreningyAZmazanieIchVrati() throws Exception {
+        pripravPlan("choroba@example.test");
+        assertThat(jednotky(dnes, dnes.plusDays(4)).size()).isEqualTo(5);
+
+        Map<String, Object> choroba = Map.of("datumOd", dnes.toString(), "datumDo", dnes.plusDays(4).toString(), "druh", "CHOROBA");
+        JsonNode v = odpoved(volaj(post("/api/nedostupnost"), choroba).andExpect(status().isCreated()));
+        assertThat(v.get("dniNavratu").asInt()).isEqualTo(5);
+        assertThat(jednotky(dnes, dnes.plusDays(4)).size()).isZero();
+        for (JsonNode j : jednotky(dnes.plusDays(5), dnes.plusDays(9))) {
+            assertThat(j.get("typ").asText()).isIn("VYTRVALOST", "REGENERACIA");
+        }
+        volaj(get("/api/plan/upravy"), null).andExpect(jsonPath("$[0].dovod").value(org.hamcrest.Matchers.startsWith("choroba ")));
+        volaj(post("/api/nedostupnost"), choroba).andExpect(status().isConflict());
+        volaj(post("/api/nedostupnost"), Map.of("datumOd", dnes.toString(), "datumDo", dnes.minusDays(1).toString(), "druh", "CHOROBA"))
+            .andExpect(status().isUnprocessableEntity());
+
+        // cyklista je zdravý skôr – skrátenie vráti tréningy, zmazanie obnoví celý plán
+        long id = v.get("id").asLong();
+        volaj(put("/api/nedostupnost/" + id), Map.of("datumOd", dnes.toString(), "datumDo", dnes.plusDays(1).toString(), "druh", "CHOROBA"))
+            .andExpect(status().isOk());
+        assertThat(jednotky(dnes, dnes.plusDays(4)).size()).isEqualTo(3);
+
+        String vlastnik = token;
+        registruj("cudzi@example.test");
+        volaj(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/nedostupnost/" + id), null).andExpect(status().isNotFound());
+        token = vlastnik;
+        volaj(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/nedostupnost/" + id), null).andExpect(status().isNoContent());
+        assertThat(jednotky(dnes, dnes.plusDays(4)).size()).isEqualTo(5);
+    }
 }
