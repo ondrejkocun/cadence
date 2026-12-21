@@ -2,6 +2,7 @@ import { Fragment, useMemo, useState, type DragEvent, type FormEvent } from 'rea
 import { api, ApiChyba, stiahni, type Aktivita, type BlokTreningu, type Disciplina, type Jednotka, type Preteky, type Priorita, type Sezona, type Vypadok } from '../api';
 import { Chyba, Hlavicka, Karta, Modal, Nacitavanie, StitokObdobia, StitokPriority, useNacitaj } from '../komponenty/spolocne';
 import { ProfilTreningu } from '../komponenty/profilTreningu';
+import { PriebehJazdy } from '../komponenty/zaznamJazdy';
 import { VlozTreningModal } from '../komponenty/sablony';
 import { nacitajSezony } from '../komponenty/sezona';
 import { UpravaAktivity, UpravaJednotky } from '../komponenty/upravaTreningu';
@@ -404,6 +405,7 @@ const KRATKO: Record<Aktivita['sport'], string> = { CYKLISTIKA: t('Jazda'), BEH:
 
 function DetailAktivity({ a }: { a: Aktivita }) {
   return (
+    <>
     <table className="tabulka">
       <tbody>
         <tr><th>{t('Trvanie')}</th><td>{trvanie(a.trvanieS)}</td></tr>
@@ -415,6 +417,8 @@ function DetailAktivity({ a }: { a: Aktivita }) {
         <tr><th>{t('Zdroj')}</th><td>{ZDROJE_AKTIVITY[a.zdroj]}</td></tr>
       </tbody>
     </table>
+    <PriebehJazdy id={a.id} />
+    </>
   );
 }
 

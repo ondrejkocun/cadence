@@ -234,11 +234,15 @@ public class GarminKlient implements ExternaPlatformaKlient {
             .replace("-detail", "");
         List<Vzorky.Bod> vykon = new ArrayList<>();
         List<Vzorky.Bod> tep = new ArrayList<>();
+        List<UdajeAktivity.Poloha> trasa = new ArrayList<>();
         if (zaznam.get("samples") instanceof List<?> vzorky) {
             for (Object v : vzorky) {
                 if (v instanceof Map<?, ?> b && b.get("startTimeInSeconds") instanceof Number t) {
                     if (b.get("powerInWatts") instanceof Number w) {
                         vykon.add(new Vzorky.Bod(t.longValue(), w.intValue()));
+                    }
+                    if (b.get("latitudeInDegree") instanceof Number sirka && b.get("longitudeInDegree") instanceof Number dlzka) {
+                        trasa.add(new UdajeAktivity.Poloha(sirka.doubleValue(), dlzka.doubleValue()));
                     }
                     Object hr = b.get("heartRate") != null ? b.get("heartRate") : b.get("heartrate");
                     if (hr instanceof Number h && h.intValue() > 0) {
@@ -252,6 +256,7 @@ public class GarminKlient implements ExternaPlatformaKlient {
         return new UdajeAktivity(Cas.miestny(Instant.ofEpochSecond(start.longValue())), cislo(s.get("durationInSeconds")),
             cislo(s.get("distanceInMeters")), cislo(s.get("totalElevationGainInMeters")),
             Vzorky.poSekundach(vykon), Vzorky.poSekundach(tep), null, priemTep, "garmin-" + id)
+            .sTrasou(trasa)
             .sport(druh, s.get("activityName") instanceof String n ? n : null)
             .sMaxTepom(s.get("maxHeartRateInBeatsPerMinute") != null ? cislo(s.get("maxHeartRateInBeatsPerMinute")) : null);
     }

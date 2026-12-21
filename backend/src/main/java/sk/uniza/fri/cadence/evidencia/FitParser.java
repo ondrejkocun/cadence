@@ -36,6 +36,7 @@ public class FitParser implements ParserSuboru {
         Definicia[] definicie = new Definicia[16];
         List<Vzorky.Bod> vykon = new ArrayList<>();
         List<Vzorky.Bod> tep = new ArrayList<>();
+        List<UdajeAktivity.Poloha> trasa = new ArrayList<>();
         long prvyCas = -1;
         long poslednyCas = -1;
         long vzdialenostRecord = -1;
@@ -96,6 +97,8 @@ public class FitParser implements ParserSuboru {
             Integer hr = null;
             Long vzd = null;
             Double vyska = null;
+            Double sirka = null;
+            Double dlzka = null;
             for (int i = 0; i < def.cisla.length; i++) {
                 int velkost = def.velkosti[i];
                 Long hodnota = velkost == 1 || velkost == 2 || velkost == 4 ? citaj(data, pos, velkost, def.bigEndian) : null;
@@ -110,6 +113,8 @@ public class FitParser implements ParserSuboru {
                 }
                 if (def.globalne == SPRAVA_RECORD) {
                     switch (pole) {
+                        case 0 -> sirka = stupne(hodnota);
+                        case 1 -> dlzka = stupne(hodnota);
                         case 7 -> p = hodnota.intValue();
                         case 3 -> hr = hodnota.intValue();
                         case 5 -> vzd = hodnota;
@@ -144,6 +149,9 @@ public class FitParser implements ParserSuboru {
                 if (hr != null) {
                     tep.add(new Vzorky.Bod(cas, hr));
                 }
+                if (sirka != null && dlzka != null) {
+                    trasa.add(new UdajeAktivity.Poloha(sirka, dlzka));
+                }
                 if (vzd != null) {
                     vzdialenostRecord = vzd;
                 }
@@ -168,7 +176,12 @@ public class FitParser implements ParserSuboru {
         int prevysenie = sessionStupanie != null ? sessionStupanie : (int) Math.round(stupanie);
         return new UdajeAktivity(Cas.miestny(Instant.ofEpochSecond(start + FIT_EPOCHA)), trvanie, vzdialenost, prevysenie,
             Vzorky.poSekundach(vykon), Vzorky.poSekundach(tep), vykon.isEmpty() ? sessionNp : null,
-            tep.isEmpty() ? sessionTep : null, null);
+            tep.isEmpty() ? sessionTep : null, null).sTrasou(trasa);
+    }
+
+    /** Poloha vo FIT je sint32 v polkruhoch (180° = 2^31); 0x7FFFFFFF znamená bez signálu GPS. */
+    private static Double stupne(long polkruhy) {
+        return polkruhy == 0x7FFFFFFFL ? null : (int) polkruhy * (180.0 / 2_147_483_648.0);
     }
 
     /** Hodnota poľa alebo null, ak má neplatnú hodnotu podľa špecifikácie FIT (samé jednotky). */

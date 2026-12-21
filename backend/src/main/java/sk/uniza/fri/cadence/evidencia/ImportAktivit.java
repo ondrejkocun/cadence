@@ -29,13 +29,15 @@ public class ImportAktivit {
     private final VyhodnotenieAktivity vyhodnotenie;
 
     private ZmazanaAktivitaRepository zmazane;
+    private final ZaznamyJazd priebehy;
 
     @org.springframework.beans.factory.annotation.Autowired
     void setZmazane(ZmazanaAktivitaRepository zmazane) {
         this.zmazane = zmazane;
     }
 
-    public ImportAktivit(AktivitaRepository aktivity, PlanService plan, VyhodnotenieAktivity vyhodnotenie) {
+    public ImportAktivit(AktivitaRepository aktivity, PlanService plan, VyhodnotenieAktivity vyhodnotenie, ZaznamyJazd priebehy) {
+        this.priebehy = priebehy;
         this.aktivity = aktivity;
         this.plan = plan;
         this.vyhodnotenie = vyhodnotenie;
@@ -53,6 +55,7 @@ public class ImportAktivit {
                 .or(() -> aktivity.najdiTenIstyTrening(cyklistaId, a));
             if (existujuca.isPresent() || aktivity.existujeHash(cyklistaId, a.getHashZaznamu())) {
                 // duplicitný záznam môže mať údaje, ktoré pôvodnému chýbajú (max. tep, výkon) – použijú sa na odhad profilu
+                existujuca.ifPresent(x -> priebehy.uloz(x, u));
                 doplnene |= existujuca.map(x -> x.doplnMaxima(u)).orElse(false);
                 preskocene++;
                 continue;
@@ -64,7 +67,8 @@ public class ImportAktivit {
             if (a.jeCyklistika()) { // plán obsahuje len cyklistické jednotky
                 volnaJednotka(cyklistaId, a.getZaciatok().toLocalDate()).ifPresent(a::priradJednotku);
             }
-            aktivity.save(a);
+            aktivity.saveAndFlush(a); // priebeh má cudzí kľúč na aktivitu
+            priebehy.uloz(a, u);
             ulozene.add(a);
         }
         if (!ulozene.isEmpty() || doplnene) {

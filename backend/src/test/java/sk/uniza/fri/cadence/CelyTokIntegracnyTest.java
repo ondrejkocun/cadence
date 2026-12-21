@@ -141,6 +141,14 @@ class CelyTokIntegracnyTest {
         // 600 s pri 200 W a FTP 240 W: TSS = 600 · 200 · 0,833 / (240 · 3600) · 100 = 11,6
         assertThat(zaznam.get("vyhodnotenie").get("skutocnyTSS").asDouble()).isEqualTo(11.6);
         volaj(post("/api/aktivity"), potvrdenie).andExpect(status().isConflict());
+        // detail jazdy: priebeh, čas v zónach (200 W pri FTP 240 W je Z3), trasa a výkonová krivka
+        JsonNode priebeh = odpoved(volaj(get("/api/aktivity/" + zaznam.get("aktivita").get("id").asLong() + "/zaznam"), null).andExpect(status().isOk()));
+        assertThat(priebeh.get("vykon").size()).isEqualTo(600);
+        assertThat(priebeh.get("zonyVykonu").get(2).get("sekundy").asInt()).isEqualTo(600);
+        assertThat(priebeh.get("trasa").size()).isEqualTo(599);
+        volaj(get("/api/statistiky/krivka?dni=30000"), null).andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].trvanieS").value(5)).andExpect(jsonPath("$[0].celkovo.vykonW").value(200))
+            .andExpect(jsonPath("$.length()").value(6)); // 600 s jazda nemá 20 min ani 1 h
 
         // ručný záznam spárovaný s dnešným plánovaným tréningom (ak nejaký je)
         JsonNode manual = odpoved(volaj(post("/api/aktivity/manualne/nahlad"), Map.of("zaciatok", dnes + "T06:30:00",

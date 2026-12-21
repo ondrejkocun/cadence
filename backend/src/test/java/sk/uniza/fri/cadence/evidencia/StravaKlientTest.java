@@ -81,15 +81,17 @@ class StravaKlientTest {
         String watty = IntStream.range(0, 3600).mapToObj(i -> i % 2 == 0 ? "150" : "250").collect(Collectors.joining(","));
         String tep = IntStream.range(0, 3600).mapToObj(i -> "140").collect(Collectors.joining(","));
         server.expect(requestTo(org.hamcrest.Matchers.startsWith(URL + "/api/v3/activities/1/streams")))
-            .andExpect(queryParam("keys", "time,watts,heartrate"))
+            .andExpect(queryParam("keys", "time,watts,heartrate,latlng"))
             .andRespond(withSuccess("""
-                {"time":{"data":[%s]},"watts":{"data":[%s]},"heartrate":{"data":[%s]}}""".formatted(casy, watty, tep),
+                {"time":{"data":[%s]},"watts":{"data":[%s]},"heartrate":{"data":[%s]},
+                 "latlng":{"data":[[49.2,18.7],[49.21,18.71]]}}""".formatted(casy, watty, tep),
                 MediaType.APPLICATION_JSON));
 
         List<UdajeAktivity> u = klient.stiahniAktivity(token, LocalDateTime.of(2026, 12, 1, 0, 0));
 
         assertThat(u).hasSize(3);
         UdajeAktivity jazda = u.get(0);
+        assertThat(jazda.trasa()).containsExactly(new UdajeAktivity.Poloha(49.2, 18.7), new UdajeAktivity.Poloha(49.21, 18.71));
         assertThat(jazda.sport()).isEqualTo(DruhSportu.CYKLISTIKA);
         assertThat(jazda.nazov()).isEqualTo("Jazda");
         assertThat(jazda.externeId()).isEqualTo("strava-1");

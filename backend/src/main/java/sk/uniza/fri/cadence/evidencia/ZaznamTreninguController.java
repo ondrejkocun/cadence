@@ -49,6 +49,7 @@ public class ZaznamTreninguController {
     private final UloziskoSuborov ulozisko;
     private final SynchronizaciaPlatformy synchronizacia;
     private final ImportAktivit importAktivit;
+    private final ZaznamyJazd priebehy;
     private ZmazanaAktivitaRepository zmazane;
 
     @org.springframework.beans.factory.annotation.Autowired
@@ -58,7 +59,8 @@ public class ZaznamTreninguController {
 
     public ZaznamTreninguController(AktivitaRepository aktivity, List<ParserSuboru> parsery, VyhodnotenieAktivity vyhodnotenie,
                                     PlanService plan, UloziskoSuborov ulozisko, SynchronizaciaPlatformy synchronizacia,
-                                    ImportAktivit importAktivit) {
+                                    ImportAktivit importAktivit, ZaznamyJazd priebehy) {
+        this.priebehy = priebehy;
         this.importAktivit = importAktivit;
         this.aktivity = aktivity;
         this.parsery = parsery;
@@ -111,6 +113,7 @@ public class ZaznamTreninguController {
         }
         a.setSubor(ulozisko.potvrd(d.suborToken(), cyklistaId));
         aktivity.saveAndFlush(a);
+        priebehy.ulozZoSuboru(a);
         vyhodnotenie.aktualizujOdhadVykonnosti(cyklistaId);
         VysledokVyhodnotenia v = vyhodnotenie.vyhodnot(a);
         return new ZaznamDTO(AktivitaDTO.z(a), v);

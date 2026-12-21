@@ -139,7 +139,7 @@ public class StravaKlient implements ExternaPlatformaKlient {
                 if (druh(a) == DruhSportu.CYKLISTIKA && maSenzory && zaznamov < MAX_ZAZNAMOV) {
                     zaznamov++;
                     streams = volaj("Strava", () -> http.get()
-                        .uri(u -> u.path("/api/v3/activities/{id}/streams").queryParam("keys", "time,watts,heartrate")
+                        .uri(u -> u.path("/api/v3/activities/{id}/streams").queryParam("keys", "time,watts,heartrate,latlng")
                             .queryParam("key_by_type", true).build(a.get("id")))
                         .header("Authorization", "Bearer " + token.accessToken()).retrieve().body(OBJEKT));
                 }
@@ -188,7 +188,7 @@ public class StravaKlient implements ExternaPlatformaKlient {
             int[] tep = Vzorky.poSekundach(body(casy, data(streams, "heartrate")));
             return new UdajeAktivity(zaciatok, trvanie, vzdialenost, prevysenie, vykon, tep, null,
                 tep.length == 0 && a.get("average_heartrate") != null ? cislo(a.get("average_heartrate")) : null, externeId, druh, nazov,
-                null).sMaxTepom(a.get("max_heartrate") != null ? cislo(a.get("max_heartrate")) : null);
+                null, trasa(data(streams, "latlng"))).sMaxTepom(a.get("max_heartrate") != null ? cislo(a.get("max_heartrate")) : null);
         }
         // bez sekundových záznamov: vážený priemerný výkon Stravy je jej odhad normalizovaného výkonu
         Integer np = meranyVykon && a.get("weighted_average_watts") != null ? cislo(a.get("weighted_average_watts")) : null;
@@ -202,6 +202,16 @@ public class StravaKlient implements ExternaPlatformaKlient {
             return d;
         }
         return List.of();
+    }
+
+    private static List<UdajeAktivity.Poloha> trasa(List<?> body) {
+        List<UdajeAktivity.Poloha> trasa = new ArrayList<>();
+        for (Object b : body) {
+            if (b instanceof List<?> p && p.size() == 2 && p.get(0) instanceof Number sirka && p.get(1) instanceof Number dlzka) {
+                trasa.add(new UdajeAktivity.Poloha(sirka.doubleValue(), dlzka.doubleValue()));
+            }
+        }
+        return trasa;
     }
 
     private static List<Vzorky.Bod> body(List<?> casy, List<?> hodnoty) {

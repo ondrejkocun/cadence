@@ -44,6 +44,7 @@ public class GpxParser implements ParserSuboru {
 
         List<Vzorky.Bod> vykon = new ArrayList<>();
         List<Vzorky.Bod> tep = new ArrayList<>();
+        List<UdajeAktivity.Poloha> trasa = new ArrayList<>();
         Instant prvy = null;
         Instant posledny = null;
         double vzdialenost = 0;
@@ -59,6 +60,7 @@ public class GpxParser implements ParserSuboru {
                 vzdialenost += haversine(predosly[0], predosly[1], lat, lon);
             }
             predosly = new double[] {lat, lon};
+            trasa.add(new UdajeAktivity.Poloha(lat, lon));
 
             String cas = text(bod, "time");
             Instant t = cas == null ? null : Instant.parse(cas.trim());
@@ -92,7 +94,7 @@ public class GpxParser implements ParserSuboru {
         }
         return new UdajeAktivity(Cas.miestny(prvy), (int) (posledny.getEpochSecond() - prvy.getEpochSecond()),
             (int) Math.round(vzdialenost), (int) Math.round(stupanie),
-            Vzorky.poSekundach(vykon), Vzorky.poSekundach(tep), null, null, null);
+            Vzorky.poSekundach(vykon), Vzorky.poSekundach(tep), null, null, null).sTrasou(trasa);
     }
 
     /** Text prvého potomka s daným lokálnym menom (aj s prefixom, napr. gpxtpx:hr). */

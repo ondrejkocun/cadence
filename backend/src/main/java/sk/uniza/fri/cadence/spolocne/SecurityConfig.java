@@ -57,10 +57,11 @@ public class SecurityConfig {
     }
 
     /**
+     * Mapový podklad trasy (OpenStreetMap) sa načíta až na žiadosť cyklistu.
      * Content-Security-Policy: skripty, štýly a spojenia len z vlastnej adresy (ochrana tokenu v prehliadači pred XSS).
      * Inline štýly sú povolené kvôli atribútom style v Reacte (grafy); inline skripty nie.
      */
-    static final String CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+    static final String CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://tile.openstreetmap.org; "
         + "font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 
     @Bean

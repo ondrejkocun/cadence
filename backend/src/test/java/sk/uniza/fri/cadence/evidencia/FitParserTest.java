@@ -24,6 +24,9 @@ class FitParserTest {
         assertThat(u.zaciatok()).isEqualTo(Cas.miestny(Instant.ofEpochSecond(START + FitParser.FIT_EPOCHA)));
         assertThat(u.trvanieS()).isEqualTo(600);
         assertThat(u.vzdialenostM()).isEqualTo(5000);
+        assertThat(u.trasa()).hasSize(599); // prvý záznam je bez signálu GPS
+        assertThat(u.trasa().get(0).sirka()).isCloseTo(-45.0, org.assertj.core.api.Assertions.within(0.001));
+        assertThat(u.trasa().get(0).dlzka()).isCloseTo(90.0, org.assertj.core.api.Assertions.within(0.001));
         assertThat(u.prevysenieM()).isEqualTo(42);
         assertThat(u.normalizovanyVykon()).isEqualTo(200);
         assertThat(u.priemernyTep()).isEqualTo(140);
@@ -46,11 +49,11 @@ class FitParserTest {
     static byte[] fit(int pocet, boolean session) {
         ByteArrayOutputStream d = new ByteArrayOutputStream();
         // definícia: lokálna 0, little-endian, globálna 20, polia timestamp(253), power(7), heart_rate(3), distance(5)
-        d.writeBytes(new byte[] {0x40, 0, 0, 20, 0, 4, (byte) 253, 4, (byte) 0x86, 7, 2, (byte) 0x84, 3, 1, 2, 5, 4, (byte) 0x86});
+        d.writeBytes(new byte[] {0x40, 0, 0, 20, 0, 6, 0, 4, (byte) 0x85, 1, 4, (byte) 0x85, (byte) 253, 4, (byte) 0x86, 7, 2, (byte) 0x84, 3, 1, 2, 5, 4, (byte) 0x86});
         for (int i = 0; i < pocet; i++) {
-            ByteBuffer b = ByteBuffer.allocate(12).order(ByteOrder.LITTLE_ENDIAN);
-            b.put((byte) 0).putInt((int) (START + i)).putShort((short) 200).put((byte) 140).putInt(i * 800);
-            d.write(b.array(), 0, 12);
+            ByteBuffer b = ByteBuffer.allocate(20).order(ByteOrder.LITTLE_ENDIAN);
+            b.put((byte) 0).putInt(i == 0 ? 0x7FFFFFFF : -(1 << 29)).putInt(i == 0 ? 0x7FFFFFFF : 1 << 30).putInt((int) (START + i)).putShort((short) 200).put((byte) 140).putInt(i * 800);
+            d.write(b.array(), 0, 20);
         }
         if (session) {
             // definícia: lokálna 1, globálna 18, polia start_time(2), total_timer_time(8), total_distance(9), total_ascent(22)

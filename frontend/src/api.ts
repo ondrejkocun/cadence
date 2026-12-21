@@ -176,6 +176,12 @@ export interface Predikcia {
     hodnotenie: HodnotenieFormy; ctlPriPlneni: number | null; tsbPriPlneni: number | null }[];
 }
 
+export interface CasVZone { nazov: string; od: number; do: number | null; sekundy: number }
+/** Priebeh jazdy (GET /aktivity/{id}/zaznam); jeden bod je priemer za krokS sekúnd. */
+export interface ZaznamJazdy { dostupny: boolean; krokS: number; vykon: number[]; tep: number[]; zonyVykonu: CasVZone[]; zonyTepu: CasVZone[]; trasa: [number, number][] }
+interface NajlepsiVykon { vykonW: number; datum: string; aktivitaId: number }
+/** Výkonová krivka (GET /statistiky/krivka). */
+export interface BodKrivky { trvanieS: number; obdobie: NajlepsiVykon | null; celkovo: NajlepsiVykon }
 /** Porovnanie sezón (GET /statistiky/sezony): súčty a kumulatívny priebeh podľa týždňa sezóny. */
 export interface SezonaPorovnanie {
   id: number; nazov: string; zaciatok: string; koniec: string; prebieha: boolean; tyzdnov: number;

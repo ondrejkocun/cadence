@@ -526,3 +526,19 @@ input[type='checkbox'], input[type='radio'] { width: auto; accent-color: var(--o
 .usek-sablony input { padding: 6px 8px; }
 .usek-akcie { display: flex; gap: 4px; }
 @media (max-width: 640px) { .sablony li { flex-wrap: wrap; } .sablony .rast { flex-basis: 100%; order: 3; } }
+
+/* detail jazdy */
+.riadok-odkaz { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.riadok-odkaz:hover { text-decoration: underline; }
+.detail-cisla { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 0 0 14px; }
+.detail-cisla span { display: block; font-size: 12px; color: var(--text-2); }
+.nadpis-zon { font-size: 14px; margin: 16px 0 6px; }
+.cas-v-zonach { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; font-size: 13px; }
+.cas-v-zonach li { display: grid; grid-template-columns: 116px 1fr 58px 40px; gap: 8px; align-items: center; }
+.pozadie-z1 { background: #9fb4c7; } .pozadie-z2 { background: #2f8f9b; } .pozadie-z3 { background: #e9b44c; }
+.pozadie-z4 { background: #e2692d; } .pozadie-z5 { background: #c0392b; } .pozadie-z6 { background: #9b3f88; }
+.mapa-trasy { margin-top: 16px; }
+.mapa-trasy svg { display: block; width: 100%; height: auto; background: var(--plocha-2); border-radius: 8px; margin-bottom: 4px; }
+.trasa { fill: none; stroke: #e2692d; stroke-width: 3.5; stroke-linejoin: round; stroke-linecap: round; }
+.trasa-start { fill: #2f8f9b; stroke: #fff; stroke-width: 2; } .trasa-ciel { fill: #c0392b; stroke: #fff; stroke-width: 2; }
+.krivka-cisla { margin-bottom: 10px; }

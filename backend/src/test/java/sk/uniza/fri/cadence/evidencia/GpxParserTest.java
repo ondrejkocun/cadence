@@ -36,6 +36,7 @@ class GpxParserTest {
         assertThat(u.prevysenieM()).isEqualTo(10);
         assertThat(u.priemernyTep()).isBetween(135, 145);
         assertThat(u.vykonW()).isNotEmpty();
+        assertThat(u.trasa()).hasSize(3);
         assertThat(u.zaciatok().getHour()).isEqualTo(9); // 08:00 UTC = 09:00 v Bratislave (zimný čas)
     }
 

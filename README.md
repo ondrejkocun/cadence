@@ -258,6 +258,13 @@ Na Prehľade cyklista ráno ohodnotí spánok, energiu, svaly a náladu (1 – 5
 80 % intenzity, ľahký o polovicu menej. Preteky sa nemenia. Úprava sa počíta od pôvodnej intenzity, takže zmena odpovede ju
 nahradí. Rozhoduje prísnejšia z úprav podľa stavu a podľa záťaže za 7 dní.
 
+### Detail jazdy a výkonová krivka
+
+Z importovaného súboru aj zo synchronizácie sa uloží sekundový priebeh výkonu a tepu a trasa (`zaznam_jazdy`). Detail jazdy
+v histórii tréningov a v kalendári ukazuje graf, čas vo výkonových (Coggan) a tepových (Friel) zónach a trasu. Mapový podklad
+z OpenStreetMap sa načíta až po kliknutí, aby sa poloha jázd neposielala tretej strane bez vedomia cyklistu.
+Výkonová krivka v štatistikách porovnáva najlepší priemerný výkon za 5 s až 1 h vo zvolenom období s celou históriou.
+
 ### Vlastné šablóny tréningov
 
 V Tréningovom pláne si cyklista poskladá tréning z rozcvičenia, ustálenej jazdy, intervalov a vyjazdenia (trvanie a výkon
@@ -444,6 +451,7 @@ Všetky adresy okrem `/api/auth/**`, webhooku Garmin a odberu kalendára vyžadu
 | `GET /api/plan/jednotky?od=&do=`, `PUT …/{id}/presun`, `POST …/{id}/obnov`, `PUT`/`DELETE …/{id}` | tréningové jednotky |
 | `GET /api/plan/upravy?dni=` | história úprav plánu |
 | `GET/POST /api/sablony`, `PUT/DELETE /api/sablony/{id}`, `POST /api/plan/jednotky`, `GET /api/plan/jednotky/{id}/struktura` | vlastné šablóny a ich vloženie |
+| `GET /api/aktivity/{id}/zaznam`, `GET /api/statistiky/krivka?dni=` | priebeh jazdy, čas v zónach, trasa, výkonová krivka |
 | `GET /api/dotaznik?dni=`, `PUT /api/dotaznik/dnes` | ranný dotazník |
 | `GET /api/nedostupnost?od=&do=`, `POST /api/nedostupnost`, `PUT/DELETE /api/nedostupnost/{id}` | choroba, zranenie, dovolenka |
 | `GET/POST/DELETE /api/plan/ical`, `GET /api/ical/{token}.ics[?jazyk=en]` | odber plánu v kalendári (iCal) |

@@ -57,6 +57,11 @@ public class UloziskoSuborov {
         }
     }
 
+    /** Obsah potvrdeného súboru podľa relatívnej cesty uloženej pri aktivite. */
+    byte[] nacitaj(String cesta) throws IOException {
+        return Files.readAllBytes(koren.resolve(cesta));
+    }
+
     /** Zmaže všetky uložené súbory cyklistu (zmazanie účtu). */
     public void zmazVsetko(Long cyklistaId) {
         Path priecinok = koren.resolve("c" + cyklistaId);

@@ -167,6 +167,8 @@ public class UcetService {
         v.put("chorobyADovolenky", podlaCyklistu("nedostupnost", id));
         v.put("historiaUpravPlanu", podlaCyklistu("uprava_planu", id));
         v.put("treningy", db.queryForList("SELECT * FROM treningova_aktivita WHERE cyklista_id = ? ORDER BY zaciatok", id));
+        v.put("priebehyTreningov", db.queryForList("SELECT z.* FROM zaznam_jazdy z JOIN treningova_aktivita a ON a.id = z.aktivita_id "
+            + "WHERE a.cyklista_id = ? ORDER BY a.zaciatok", id));
         v.put("zmazaneTreningy", podlaCyklistu("zmazana_aktivita", id));
         v.put("ranneDotazniky", podlaCyklistu("ranny_dotaznik", id));
         v.put("dennyPokojovyTep", podlaCyklistu("denny_pokojovy_tep", id));

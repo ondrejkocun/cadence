@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { api, ApiChyba, type InfoPlatforiem, type Aktivita, type Nahlad, type Platforma, type Profil, type Synchronizacia, type Zaznam, type Zdroj } from '../api';
 import { Chyba, Hlavicka, Karta, Nacitavanie, useNacitaj } from '../komponenty/spolocne';
+import { DetailJazdy } from '../komponenty/zaznamJazdy';
 import { cas, cislo, datum, iso, pridajDni, SPORTY, trvanie, ZDROJE_AKTIVITY, znamienko } from '../format';
 import { t, tr } from '../jazyk';
 
@@ -47,6 +48,7 @@ export default function Treningy() {
   const [vysledok, setVysledok] = useState<Zaznam[] | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [verzia, setVerzia] = useState(0);
+  const [detail, setDetail] = useState<Aktivita | null>(null);
   const historia = useNacitaj(() => api<Aktivita[]>(`/aktivity?od=${iso(pridajDni(new Date(), -60))}&do=${iso(new Date())}`), [verzia]);
 
   function ulozene(z: Zaznam[], sprava?: string) {
@@ -82,6 +84,7 @@ export default function Treningy() {
         </Karta>
       </div>
 
+      {detail && <DetailJazdy a={detail} zavri={() => setDetail(null)} />}
       <Karta nadpis={t('História tréningov – posledných 60 dní')}>
         {historia.nacitava && !historia.data ? <Nacitavanie /> : <Chyba chyba={historia.chyba} />}
         {historia.data && (historia.data.length === 0 ? <p className="prazdne">{t('Zatiaľ žiadne tréningy.')}</p> : (
@@ -95,7 +98,7 @@ export default function Treningy() {
                 {[...historia.data].reverse().map((a) => (
                   <tr key={a.id}>
                     <td>{datum(a.zaciatok)} <span className="napoveda">{cas(a.zaciatok)}</span></td>
-                    <td><PopisTreningu a={a} /></td>
+                    <td><button className="riadok-odkaz" title={t('Zobraziť detail')} onClick={() => setDetail(a)}><PopisTreningu a={a} /></button></td>
                     <td className="cislo">{trvanie(a.trvanieS)}</td>
                     <td className="cislo">{a.vzdialenostM ? `${cislo(a.vzdialenostM / 1000, 1)} km` : '–'}</td>
                     <td className="cislo">{a.prevysenieM ? `${a.prevysenieM} m` : '–'}</td>

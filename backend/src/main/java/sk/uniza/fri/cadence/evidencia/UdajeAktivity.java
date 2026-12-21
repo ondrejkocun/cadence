@@ -8,12 +8,16 @@ import java.time.LocalDateTime;
  */
 public record UdajeAktivity(LocalDateTime zaciatok, int trvanieS, int vzdialenostM, int prevysenieM,
                             int[] vykonW, int[] tep, Integer npW, Integer priemTep, String externeId,
-                            DruhSportu sport, String nazov, Integer maxTepSuhrn) {
+                            DruhSportu sport, String nazov, Integer maxTepSuhrn, java.util.List<Poloha> trasa) {
+
+    /** Zemepisná poloha v stupňoch. */
+    public record Poloha(double sirka, double dlzka) {
+    }
 
     /** Cyklistická aktivita (súbor FIT/GPX, ručný záznam). */
     public UdajeAktivity(LocalDateTime zaciatok, int trvanieS, int vzdialenostM, int prevysenieM,
                          int[] vykonW, int[] tep, Integer npW, Integer priemTep, String externeId) {
-        this(zaciatok, trvanieS, vzdialenostM, prevysenieM, vykonW, tep, npW, priemTep, externeId, DruhSportu.CYKLISTIKA, null, null);
+        this(zaciatok, trvanieS, vzdialenostM, prevysenieM, vykonW, tep, npW, priemTep, externeId, DruhSportu.CYKLISTIKA, null, null, null);
     }
 
     public UdajeAktivity {
@@ -25,6 +29,7 @@ public record UdajeAktivity(LocalDateTime zaciatok, int trvanieS, int vzdialenos
         }
         vykonW = vykonW == null ? new int[0] : vykonW;
         tep = tep == null ? new int[0] : tep;
+        trasa = trasa == null ? java.util.List.of() : trasa;
         sport = sport == null ? DruhSportu.CYKLISTIKA : sport;
         if (nazov != null && nazov.length() > 120) {
             nazov = nazov.substring(0, 120);
@@ -35,13 +40,18 @@ public record UdajeAktivity(LocalDateTime zaciatok, int trvanieS, int vzdialenos
     public UdajeAktivity sport(DruhSportu druh, String nazovAktivity) {
         boolean bicykel = druh == null || druh == DruhSportu.CYKLISTIKA;
         return new UdajeAktivity(zaciatok, trvanieS, vzdialenostM, prevysenieM, bicykel ? vykonW : null, tep,
-            bicykel ? npW : null, priemTep, externeId, druh, nazovAktivity, maxTepSuhrn);
+            bicykel ? npW : null, priemTep, externeId, druh, nazovAktivity, maxTepSuhrn, trasa);
+    }
+
+    public UdajeAktivity sTrasou(java.util.List<Poloha> body) {
+        return new UdajeAktivity(zaciatok, trvanieS, vzdialenostM, prevysenieM, vykonW, tep, npW, priemTep, externeId, sport, nazov,
+            maxTepSuhrn, body);
     }
 
     /** Kópia s maximálnym tepom zo súhrnu platformy (keď nie sú sekundové záznamy). */
     public UdajeAktivity sMaxTepom(Integer maxTep) {
         return new UdajeAktivity(zaciatok, trvanieS, vzdialenostM, prevysenieM, vykonW, tep, npW, priemTep, externeId, sport, nazov,
-            maxTep != null && maxTep >= 60 && maxTep <= 230 ? maxTep : null);
+            maxTep != null && maxTep >= 60 && maxTep <= 230 ? maxTep : null, trasa);
     }
 
     /** Maximálny tep: najvyšší tep udržaný aspoň 5 sekúnd (ojedinelé výkyvy snímača sa ignorujú), inak hodnota zo súhrnu. */

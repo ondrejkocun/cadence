@@ -15,10 +15,11 @@ export default function Sukromie() {
       t('Účet: meno, priezvisko, e-mail a odtlačok hesla (samotné heslo sa neukladá).'),
       t('Profil: dátum narodenia, hmotnosť, výkonnostné údaje (FTP, tep), časová dostupnosť a ciele.'),
       t('Sezóny, preteky a ich výsledky, tréningový plán a jeho história úprav.'),
-      t('Tréningy: čas, trvanie, vzdialenosť, výkon, tep a nahraté súbory FIT/GPX. Pri prepojení so Stravou alebo Garmin Connect aj aktivity a denný pokojový tep z týchto platforiem.'),
+      t('Tréningy: čas, trvanie, vzdialenosť, výkon, tep, trasa a nahraté súbory FIT/GPX. Pri prepojení so Stravou alebo Garmin Connect aj aktivity a denný pokojový tep z týchto platforiem.'),
     ]],
     [t('Na čo ich používame'), [
       t('Výhradne na poskytovanie aplikácie: tvorbu a úpravu tréningového plánu, výpočet záťaže, kondície a formy a štatistiky. Údaje nepredávame, nepoužívame na reklamu a neposielame tretím stranám.'),
+      t('Trasu jazdy zobrazujeme bez mapy. Ak si mapový podklad zapnete, prehliadač ho stiahne z openstreetmap.org, ktorý tak uvidí vašu IP adresu a približnú oblasť jazdy.'),
       t('Právnym základom je plnenie zmluvy – používanie aplikácie, o ktoré ste požiadali registráciou (GDPR čl. 6 ods. 1 písm. b).'),
     ]],
     [t('Prepojenie so Stravou a Garmin Connect'), [

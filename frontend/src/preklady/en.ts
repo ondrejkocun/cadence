@@ -426,7 +426,7 @@ export const EN: Record<string, string> = {
   'Účet: meno, priezvisko, e-mail a odtlačok hesla (samotné heslo sa neukladá).': 'Account: first name, last name, e-mail and a password hash (the password itself is not stored).',
   'Profil: dátum narodenia, hmotnosť, výkonnostné údaje (FTP, tep), časová dostupnosť a ciele.': 'Profile: date of birth, weight, performance data (FTP, heart rate), time availability and goals.',
   'Sezóny, preteky a ich výsledky, tréningový plán a jeho história úprav.': 'Seasons, races and their results, the training plan and its change history.',
-  'Tréningy: čas, trvanie, vzdialenosť, výkon, tep a nahraté súbory FIT/GPX. Pri prepojení so Stravou alebo Garmin Connect aj aktivity a denný pokojový tep z týchto platforiem.':
+  'Tréningy: čas, trvanie, vzdialenosť, výkon, tep, trasa a nahraté súbory FIT/GPX. Pri prepojení so Stravou alebo Garmin Connect aj aktivity a denný pokojový tep z týchto platforiem.':
     'Workouts: time, duration, distance, power, heart rate and uploaded FIT/GPX files. When connected to Strava or Garmin Connect, also activities and daily resting heart rate from these platforms.',
   'Na čo ich používame': 'What we use it for',
   'Výhradne na poskytovanie aplikácie: tvorbu a úpravu tréningového plánu, výpočet záťaže, kondície a formy a štatistiky. Údaje nepredávame, nepoužívame na reklamu a neposielame tretím stranám.':
@@ -616,6 +616,15 @@ export const EN: Record<string, string> = {
   'ranný dotazník – pripravený na tréning': 'morning check-in – ready to train',
   'ranný dotazník – znížená pripravenosť': 'morning check-in – reduced readiness',
   'ranný dotazník – nízka pripravenosť': 'morning check-in – low readiness',
+  // ---- detail jazdy a výkonová krivka ----
+  'Trasu jazdy zobrazujeme bez mapy. Ak si mapový podklad zapnete, prehliadač ho stiahne z openstreetmap.org, ktorý tak uvidí vašu IP adresu a približnú oblasť jazdy.': 'The ride route is shown without a map. If you turn on the map background, your browser downloads it from openstreetmap.org, which will see your IP address and the approximate area of the ride.',
+  'Trasa jazdy': 'Ride route', 'Štart': 'Start', 'Koniec trasy': 'Finish', 'Zobraziť detail': 'Show details',
+  'Zobraziť mapový podklad': 'Show map background',
+  'Mapa sa načíta z openstreetmap.org, ktorý tak uvidí približnú oblasť jazdy.': 'The map loads from openstreetmap.org, which will see the approximate area of the ride.',
+  'Podrobný priebeh majú len jazdy zo súboru FIT/GPX a novo synchronizované jazdy.': 'Only rides from FIT/GPX files and newly synced rides have detailed data.',
+  'Čas vo výkonových zónach': 'Time in power zones', 'Čas v tepových zónach': 'Time in heart rate zones', 'úd./min': 'bpm',
+  'Výkonová krivka': 'Power curve', 'celá história': 'all time', 'najlepší výkon · {0}': 'personal best · {0}', 'najlepší {0} W · {1}': 'best {0} W · {1}',
+  'Krivka sa vytvorí z jázd s meračom výkonu importovaných zo súboru alebo synchronizáciou.': 'The curve is built from power meter rides imported from a file or by sync.',
   // ---- vlastné šablóny ----
   'Vlastné šablóny tréningov': 'Custom workout templates',
   'Upraviť': 'Edit',
