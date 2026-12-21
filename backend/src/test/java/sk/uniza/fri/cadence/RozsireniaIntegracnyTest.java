@@ -1,6 +1,7 @@
 package sk.uniza.fri.cadence;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -209,6 +210,61 @@ class RozsireniaIntegracnyTest {
         volaj(put("/api/push/odber"), odber).andExpect(status().isNoContent());
         volaj(post("/api/ucet/odhlasenie-vsade"), null).andExpect(status().isNoContent());
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM push_odber", Integer.class)).isZero();
+    }
+
+    private MockHttpServletRequestBuilder ako(MockHttpServletRequestBuilder r, long zverenec) {
+        return r.header("X-Cyklista", String.valueOf(zverenec));
+    }
+
+    @Test
+    void trenerVidiAUpravujePlanZverencaLenSPravom() throws Exception {
+        long cudzi = registruj("trener-cudzi@example.test");
+        pripravPlan("zverenec@example.test");
+        long zverenec = jdbc.queryForObject("SELECT id FROM cyklista WHERE email = 'zverenec@example.test'", Long.class);
+        String tokenZverenca = token;
+        String kod = odpoved(volaj(post("/api/trener/pozvanka"), Map.of("mozeUpravovat", false)).andExpect(status().isCreated())).get("kod").asText();
+        volaj(post("/api/trener/prijatie"), Map.of("kod", kod)).andExpect(status().isUnprocessableEntity()); // vlastný kód
+        long trener = registruj("trener@example.test");
+        String tokenTrenera = token;
+        LocalDate den = dnes.plusDays(3);
+        String jednotkyDna = "/api/plan/jednotky?od=" + den + "&do=" + den;
+
+        // bez vzťahu tréner nevidí nič, kód platí raz
+        volaj(ako(get(jednotkyDna), zverenec), null).andExpect(status().isForbidden());
+        volaj(post("/api/trener/prijatie"), Map.of("kod", kod.toLowerCase())).andExpect(status().isNoContent());
+        volaj(post("/api/trener/prijatie"), Map.of("kod", kod)).andExpect(status().isUnprocessableEntity());
+        volaj(get("/api/trener"), null).andExpect(jsonPath("$.zverenci[0].id").value(zverenec)).andExpect(jsonPath("$.treneri.length()").value(0));
+
+        // čítanie áno, úpravy a súkromné údaje nie
+        long j = odpoved(volaj(ako(get(jednotkyDna), zverenec), null).andExpect(status().isOk())).get(0).get("id").asLong();
+        volaj(ako(get("/api/prehlad"), zverenec), null).andExpect(status().isOk()).andExpect(jsonPath("$.meno").value("Eva"));
+        Map<String, Object> uprava = Map.of("typ", "TEMPO", "popis", "Tempo od trénera", "trvanieMin", 70, "intenzitaIF", 0.8);
+        volaj(ako(put("/api/plan/jednotky/" + j), zverenec), uprava).andExpect(status().isForbidden());
+        for (String cesta : List.of("/api/profil", "/api/ucet/export", "/api/ucet/email", "/api/plan/ical", "/api/trener", "/api/prepojenia/platformy", "/api/push/kluc")) {
+            volaj(ako(get(cesta), zverenec), null).andExpect(status().isForbidden());
+        }
+        volaj(ako(get("/api/prehlad"), cudzi), null).andExpect(status().isForbidden()); // nie je jeho zverenec
+        volaj(ako(post("/api/ucet/zmazanie"), zverenec), Map.of("heslo", "bezpecneHeslo")).andExpect(status().isForbidden());
+
+        // cyklista povolí úpravy; zmena trénera je v histórii s jeho menom
+        token = tokenZverenca;
+        volaj(put("/api/trener/treneri/" + trener), Map.of("mozeUpravovat", true)).andExpect(status().isNoContent());
+        token = tokenTrenera;
+        volaj(ako(put("/api/plan/jednotky/" + j), zverenec), uprava).andExpect(status().isOk());
+        // tréner vkladá svoju šablónu do plánu zverenca
+        long sablona = odpoved(volaj(post("/api/sablony"), Map.of("nazov", "Od trénera", "typ", "TEMPO", "useky", List.of(
+            Map.of("druh", "JAZDA", "opakovania", 1, "trvanieS", 3600, "vykonPct", 85, "oddychS", 0, "oddychPct", 0)))).andExpect(status().isCreated())).get("id").asLong();
+        volaj(ako(post("/api/plan/jednotky"), zverenec), Map.of("sablonaId", sablona, "datum", den.plusDays(1).toString(), "nahradit", true))
+            .andExpect(status().isCreated());
+        // preteky, dotazník a tréningy mení len cyklista
+        volaj(ako(put("/api/dotaznik/dnes"), zverenec), Map.of("spanok", 1, "energia", 1, "svaly", 1, "nalada", 1)).andExpect(status().isForbidden());
+
+        token = tokenZverenca;
+        volaj(get("/api/plan/upravy"), null).andExpect(jsonPath("$[0].autor").value("Eva Skúšobná"));
+        assertThat(jednotky(den, den).get(0).get("popis").asText()).isEqualTo("Tempo od trénera");
+        volaj(delete("/api/trener/treneri/" + trener), null).andExpect(status().isNoContent());
+        token = tokenTrenera;
+        volaj(ako(get(jednotkyDna), zverenec), null).andExpect(status().isForbidden());
     }
 
     @Test

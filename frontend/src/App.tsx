@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { odhlasSa, relacia } from './api';
+import { odhlasSa, relacia, rezimTrenera } from './api';
 import { spustiPripomienky, UDALOST_PRIPOMIENKY, zrusPush, type Pripomienka } from './pripomienky';
 import { aplikujTemu, nastavRezim, ulozenyRezim, type RezimTemy } from './tema';
 import Prihlasenie from './stranky/Prihlasenie';
@@ -52,9 +52,13 @@ function PrepinacTemy() {
   );
 }
 
+/** Tréner prezerajúci zverenca nemá prístup k jeho profilu a účtu. */
+const zverenec = rezimTrenera.aktualny();
+const POLOZKY = zverenec ? MENU.filter((m) => m.cesta !== 'profil') : MENU;
+
 function aktualnaCesta(): string {
   const h = window.location.hash.replace(/^#\/?/, '').split('?')[0];
-  return MENU.some((m) => m.cesta === h) || h === 'sukromie' ? h : 'prehlad';
+  return POLOZKY.some((m) => m.cesta === h) || h === 'sukromie' ? h : 'prehlad';
 }
 
 export function prejdi(cesta: string) {
@@ -69,7 +73,7 @@ export default function App() {
 
   const [pripomienka, setPripomienka] = useState<Pripomienka | null>(null);
   useEffect(() => {
-    if (!prihlaseny) return undefined;
+    if (!prihlaseny || zverenec) return undefined;
     const zobraz = (e: Event) => setPripomienka((e as CustomEvent<Pripomienka>).detail);
     window.addEventListener(UDALOST_PRIPOMIENKY, zobraz);
     const zastav = spustiPripomienky();
@@ -120,7 +124,7 @@ export default function App() {
           Cadence
         </div>
         <nav>
-          {MENU.map((m) => (
+          {POLOZKY.map((m) => (
             <a key={m.cesta} href={'#/' + m.cesta} className={cesta === m.cesta ? 'aktivna' : ''}>
               <span className="ikona">{m.ikona}</span>
               {m.nazov}
@@ -141,7 +145,13 @@ export default function App() {
         <button className="hamburger" onClick={() => setMenuOtvorene(!menuOtvorene)} aria-label={t('Menu')}>☰</button>
         {!online && <div className="offline">{t('Ste offline – zobrazujú sa naposledy načítané údaje, zmeny sa neuložia.')}</div>}
         <OdkazOverenia />
-        <VyzvaOverenia />
+        {!zverenec && <VyzvaOverenia />}
+        {zverenec && (
+          <div className="hlasenie info pripomienka pas-trenera" role="status">
+            <div className="rast">{t('Pozeráte plán cyklistu')}{' '}<strong>{zverenec.meno}</strong>{!zverenec.mozeUpravovat && <> · {t('len na čítanie')}</>}</div>
+            <button className="odkaz" onClick={() => rezimTrenera.prepni(null)}>{t('Späť do môjho účtu')}</button>
+          </div>
+        )}
         {pripomienka && (
           <div className="hlasenie info pripomienka" role="status">
             <div className="rast"><strong>{pripomienka.nadpis}</strong><div className="pripomienka-text">{pripomienka.text}</div></div>

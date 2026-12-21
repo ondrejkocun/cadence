@@ -14,6 +14,7 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
+  if (e.request.headers.get('X-Cyklista')) return; // údaje zverenca sa neukladajú – prepísali by vlastný kalendár trénera
   const offlineApi = url.pathname.startsWith('/api/plan/jednotky') || url.pathname.startsWith('/api/sezony') || url.pathname === '/api/prehlad';
   if (url.pathname.startsWith('/api/') && !offlineApi) return;
   // sieť má prednosť, pri výpadku sa použije uložená kópia

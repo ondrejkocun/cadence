@@ -20,6 +20,7 @@ export default function Sukromie() {
     [t('Na čo ich používame'), [
       t('Výhradne na poskytovanie aplikácie: tvorbu a úpravu tréningového plánu, výpočet záťaže, kondície a formy a štatistiky. Údaje nepredávame, nepoužívame na reklamu a neposielame tretím stranám.'),
       t('Trasu jazdy zobrazujeme bez mapy. Ak si mapový podklad zapnete, prehliadač ho stiahne z openstreetmap.org, ktorý tak uvidí vašu IP adresu a približnú oblasť jazdy.'),
+      t('Trénerovi údaje sprístupníme, len ak ho sami pozvete kódom. Uvidí plán, preteky, tréningy vrátane trasy, štatistiky, ranný dotazník a výpadky; prístup môžete kedykoľvek zrušiť.'),
       t('Právnym základom je plnenie zmluvy – používanie aplikácie, o ktoré ste požiadali registráciou (GDPR čl. 6 ods. 1 písm. b).'),
     ]],
     [t('Prepojenie so Stravou a Garmin Connect'), [

@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { api, ApiChyba, type InfoPlatforiem, type OdhadVykonnosti, type Platforma, type Profil as ProfilDTO, type RezimPlatformy } from '../api';
 import { Chyba, Hlavicka, Karta, Nacitavanie, useNacitaj } from '../komponenty/spolocne';
 import UcetASukromie from '../komponenty/ucet';
+import { KartaTrenera } from '../komponenty/trener';
 import Pripomienky from '../komponenty/pripomienky';
 import { cas, cislo, datum, DNI, minuty } from '../format';
 import { t, tr } from '../jazyk';
@@ -33,6 +34,7 @@ export default function Profil() {
       </div>
       <Prepojenia p={data} zmenene={obnov} />
       <Pripomienky />
+      <KartaTrenera />
       <UcetASukromie email={data.email} zmeneny={obnov} />
     </>
   );

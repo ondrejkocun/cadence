@@ -265,6 +265,15 @@ v histórii tréningov a v kalendári ukazuje graf, čas vo výkonových (Coggan
 z OpenStreetMap sa načíta až po kliknutí, aby sa poloha jázd neposielala tretej strane bez vedomia cyklistu.
 Výkonová krivka v štatistikách porovnáva najlepší priemerný výkon za 5 s až 1 h vo zvolenom období s celou históriou.
 
+### Režim trénera
+
+Cyklista v profile vytvorí jednorazový kód (platí 7 dní) a pošle ho trénerovi; tréner ho zadá vo svojom účte. Cyklista určí,
+či tréner smie plán len čítať alebo aj upravovať, a prístup môže kedykoľvek zrušiť. Tréner má v profile zoznam zverencov
+s kondíciou, formou a plnením plánu a jedným kliknutím otvorí ich plán. Klient potom posiela hlavičku `X-Cyklista` a
+`FilterTrenera` po overení vzťahu vymení v požiadavke cyklistu. Povolené sú len vymenované cesty: profil, účet, prepojenia,
+oznámenia ani tajná adresa kalendára medzi nimi nie sú a preteky, tréningy či dotazník mení len cyklista. Zmeny trénera sú
+v histórii úprav s jeho menom. Do plánu zverenca vkladá tréner svoje šablóny tréningov.
+
 ### Vlastné šablóny tréningov
 
 V Tréningovom pláne si cyklista poskladá tréning z rozcvičenia, ustálenej jazdy, intervalov a vyjazdenia (trvanie a výkon
@@ -458,6 +467,7 @@ Všetky adresy okrem `/api/auth/**`, webhooku Garmin a odberu kalendára vyžadu
 | `GET/POST /api/sablony`, `PUT/DELETE /api/sablony/{id}`, `POST /api/plan/jednotky`, `GET /api/plan/jednotky/{id}/struktura` | vlastné šablóny a ich vloženie |
 | `GET /api/aktivity/{id}/zaznam`, `GET /api/statistiky/krivka?dni=` | priebeh jazdy, čas v zónach, trasa, výkonová krivka |
 | `GET /api/push/kluc`, `PUT /api/push/odber`, `POST /api/push/zrusenie`, `POST /api/push/skuska` | pripomienky cez Web Push |
+| `GET /api/trener`, `POST /api/trener/pozvanka`, `POST /api/trener/prijatie`, `PUT/DELETE /api/trener/treneri/{id}`, `DELETE /api/trener/zverenci/{id}` | režim trénera |
 | `GET /api/dotaznik?dni=`, `PUT /api/dotaznik/dnes` | ranný dotazník |
 | `GET /api/nedostupnost?od=&do=`, `POST /api/nedostupnost`, `PUT/DELETE /api/nedostupnost/{id}` | choroba, zranenie, dovolenka |
 | `GET/POST/DELETE /api/plan/ical`, `GET /api/ical/{token}.ics[?jazyk=en]` | odber plánu v kalendári (iCal) |

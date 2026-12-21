@@ -30,6 +30,8 @@ public class UpravaPlanu {
     private DruhUpravy druh;
     private String popis;
     private String dovod;
+    /** Meno trénera, ak zmenu urobil on. */
+    private String autor;
 
     protected UpravaPlanu() {
     }
@@ -42,6 +44,7 @@ public class UpravaPlanu {
         this.druh = druh;
         this.popis = skrat(popis);
         this.dovod = dovod == null ? null : skrat(dovod);
+        this.autor = sk.uniza.fri.cadence.spolocne.JwtSluzba.menoTrenera();
     }
 
     private static String skrat(String text) {
@@ -56,4 +59,5 @@ public class UpravaPlanu {
     public DruhUpravy getDruh() { return druh; }
     public String getPopis() { return popis; }
     public String getDovod() { return dovod; }
+    public String getAutor() { return autor; }
 }

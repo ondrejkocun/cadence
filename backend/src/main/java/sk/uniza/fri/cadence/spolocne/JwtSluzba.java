@@ -15,6 +15,10 @@ import org.springframework.stereotype.Service;
 @Service
 public class JwtSluzba {
 
+    /** Údaje, ktoré do tokenu požiadavky doplní režim trénera (FilterTrenera). */
+    static final String TRENER = "trener";
+    static final String MENO_TRENERA = "menoTrenera";
+
     private final JwtEncoder encoder;
     private final long platnostHodin;
 
@@ -39,8 +43,21 @@ public class JwtSluzba {
         return encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
     }
 
-    /** Identifikátor prihláseného cyklistu z overeného tokenu. */
+    /** Identifikátor prihláseného cyklistu z overeného tokenu; v režime trénera identifikátor zverenca. */
     public static Long cyklistaId(Jwt jwt) {
         return Long.valueOf(jwt.getSubject());
+    }
+
+    /** Skutočne prihlásený používateľ – v režime trénera tréner, nie zverenec. */
+    public static Long prihlasenyId(Jwt jwt) {
+        String trener = jwt.getClaimAsString(TRENER);
+        return trener == null ? cyklistaId(jwt) : Long.valueOf(trener);
+    }
+
+    /** Meno trénera, ktorý robí aktuálnu požiadavku; null, ak ju robí sám cyklista alebo systém. */
+    public static String menoTrenera() {
+        Object a = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        return a instanceof org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken t
+            ? t.getToken().getClaimAsString(MENO_TRENERA) : null;
     }
 }

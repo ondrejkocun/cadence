@@ -1,4 +1,4 @@
-import { api, type Jednotka, type Prehlad as PrehladDTO } from '../api';
+import { api, rezimTrenera, type Jednotka, type Prehlad as PrehladDTO } from '../api';
 import { prejdi } from '../App';
 import { Chyba, Hlavicka, Karta, Nacitavanie, StitokObdobia, StitokPriority, Ukazovatel, useNacitaj } from '../komponenty/spolocne';
 import { RannyDotaznik } from '../komponenty/dotaznik';
@@ -15,11 +15,11 @@ export default function Prehlad() {
 
   return (
     <>
-      <Hlavicka nadpis={t('Ahoj, {0}', data.meno)}
+      <Hlavicka nadpis={rezimTrenera.aktualny()?.meno ?? t('Ahoj, {0}', data.meno)}
         podnadpis={data.obdobie
           ? <>{t('Obdobie')}{' '}<StitokObdobia typ={data.obdobie.typ} /> – {t('{0}. týždeň', data.obdobie.tyzden)} · {data.sezona?.nazov}</>
           : data.sezona ? data.sezona.nazov : t('Zatiaľ nemáte sezónu – začnite v kalendári.')}>
-        <button className="tlacidlo hlavne" onClick={() => prejdi('treningy')}>{t('+ Zaznamenať tréning')}</button>
+        {!rezimTrenera.aktualny() && <button className="tlacidlo hlavne" onClick={() => prejdi('treningy')}>{t('+ Zaznamenať tréning')}</button>}
       </Hlavicka>
       <Chyba chyba={chyba} />
 
@@ -33,7 +33,7 @@ export default function Prehlad() {
           poznamka={data.hlavnePreteky ?? t('bez pretekov s prioritou A')} /></Karta>
       </div>
 
-      <RannyDotaznik zmenene={obnov} />
+      {!rezimTrenera.aktualny() && <RannyDotaznik zmenene={obnov} />}
 
       <div className="mriezka-2">
         <Karta nadpis={t('Dnešný tréning')} akcia={<a href="#/kalendar" className="odkaz">{t('Kalendár →')}</a>}>

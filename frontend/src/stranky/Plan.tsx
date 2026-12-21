@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { api, ApiChyba, type DruhUpravy, type IcalOdber, type Plan as PlanDTO, type Preteky, type UpravaPlanu } from '../api';
+import { api, ApiChyba, rezimTrenera, type DruhUpravy, type IcalOdber, type Plan as PlanDTO, type Preteky, type UpravaPlanu } from '../api';
 import { Chyba, Hlavicka, Karta, Nacitavanie, StitokObdobia, StitokPriority, useNacitaj } from '../komponenty/spolocne';
 import { nacitajSezony } from '../komponenty/sezona';
 import { FARBY, StlpcovyGraf } from '../komponenty/Grafy';
@@ -115,7 +115,7 @@ export default function Plan() {
           <KartaSablon />
           <div className="mriezka-2">
             <HistoriaUprav />
-            <OdberKalendara />
+            {!rezimTrenera.aktualny() && <OdberKalendara />}
           </div>
 
           <Karta nadpis={t('Tréningy po týždňoch')}>
@@ -185,7 +185,7 @@ function HistoriaUprav() {
                 <span className={'stitok-upravy uprava-' + u.druh.toLowerCase()}>{DRUHY_UPRAV[u.druh]}</span>
                 <div>
                   <div>{tr(u.popis)}</div>
-                  {u.dovod && <div className="napoveda">{tr(u.dovod)}</div>}
+                  {(u.dovod || u.autor) && <div className="napoveda">{[u.dovod && tr(u.dovod), u.autor && t('tréner {0}', u.autor)].filter(Boolean).join(' · ')}</div>}
                 </div>
                 <span className="napoveda kedy">{datum(u.vytvorena)} {cas(u.vytvorena)}</span>
               </li>

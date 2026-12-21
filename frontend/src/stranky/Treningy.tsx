@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { api, ApiChyba, type InfoPlatforiem, type Aktivita, type Nahlad, type Platforma, type Profil, type Synchronizacia, type Zaznam, type Zdroj } from '../api';
+import { api, ApiChyba, rezimTrenera, type InfoPlatforiem, type Aktivita, type Nahlad, type Platforma, type Profil, type Synchronizacia, type Zaznam, type Zdroj } from '../api';
 import { Chyba, Hlavicka, Karta, Nacitavanie, useNacitaj } from '../komponenty/spolocne';
 import { DetailJazdy } from '../komponenty/zaznamJazdy';
 import { cas, cislo, datum, iso, pridajDni, SPORTY, trvanie, ZDROJE_AKTIVITY, znamienko } from '../format';
@@ -51,6 +51,8 @@ export default function Treningy() {
   const [detail, setDetail] = useState<Aktivita | null>(null);
   const historia = useNacitaj(() => api<Aktivita[]>(`/aktivity?od=${iso(pridajDni(new Date(), -60))}&do=${iso(new Date())}`), [verzia]);
 
+  const zverenec = rezimTrenera.aktualny();
+
   function ulozene(z: Zaznam[], sprava?: string) {
     setNahlad(null);
     setVysledok(z);
@@ -60,8 +62,8 @@ export default function Treningy() {
 
   return (
     <>
-      <Hlavicka nadpis={t('Tréningy')} podnadpis={t('Zaznamenajte absolvovaný tréning – systém vypočíta záťaž a porovná ju s plánom.')} />
-      <div className="mriezka-2 sirsi-prvy">
+      <Hlavicka nadpis={t('Tréningy')} podnadpis={zverenec ? undefined : t('Zaznamenajte absolvovaný tréning – systém vypočíta záťaž a porovná ju s plánom.')} />
+      {!zverenec && <div className="mriezka-2 sirsi-prvy">
         <Karta>
           <div className="prepinac">
             {(Object.keys(ZDROJE) as Zdroj[]).map((z) => (
@@ -82,7 +84,7 @@ export default function Treningy() {
           {!vysledok || vysledok.length === 0 ? <p className="prazdne">{t('Po uložení tréningu sa tu zobrazí porovnanie s plánom a vplyv na formu.')}</p>
             : vysledok.map((z) => <VyhodnotenieKarta key={z.aktivita.id} z={z} />)}
         </Karta>
-      </div>
+      </div>}
 
       {detail && <DetailJazdy a={detail} zavri={() => setDetail(null)} />}
       <Karta nadpis={t('História tréningov – posledných 60 dní')}>
@@ -104,7 +106,7 @@ export default function Treningy() {
                     <td className="cislo">{a.prevysenieM ? `${a.prevysenieM} m` : '–'}</td>
                     <td className="cislo">{a.normVykonW ? `${a.normVykonW} W` : '–'}</td>
                     <td className="cislo">{a.priemTep ?? '–'}</td>
-                    <td className="cislo"><b>{cislo(a.tss)}</b>{a.sport !== 'CYKLISTIKA' && <RpeVolba a={a} zmenene={() => setVerzia((v) => v + 1)} />}</td>
+                    <td className="cislo"><b>{cislo(a.tss)}</b>{a.sport !== 'CYKLISTIKA' && !zverenec && <RpeVolba a={a} zmenene={() => setVerzia((v) => v + 1)} />}</td>
                     <td><span className={'zdroj zdroj-' + a.zdroj.toLowerCase()}>{ZDROJE[a.zdroj]}</span></td>
                   </tr>
                 ))}

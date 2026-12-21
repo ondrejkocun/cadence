@@ -185,6 +185,9 @@ public class UcetService {
             + "WHERE a.cyklista_id = ? ORDER BY a.zaciatok", id));
         v.put("zmazaneTreningy", podlaCyklistu("zmazana_aktivita", id));
         v.put("ranneDotazniky", podlaCyklistu("ranny_dotaznik", id));
+        v.put("treneriAZverenci", db.queryForList("SELECT t.meno || ' ' || t.priezvisko AS trener, c.meno || ' ' || c.priezvisko AS cyklista, "
+            + "v.moze_upravovat, v.od FROM trener_vztah v JOIN cyklista t ON t.id = v.trener_id JOIN cyklista c ON c.id = v.cyklista_id "
+            + "WHERE v.trener_id = ? OR v.cyklista_id = ?", id, id));
         v.put("odberyOznameni", db.queryForList("SELECT id, endpoint, cas, pasmo, jazyk, posledna FROM push_odber WHERE cyklista_id = ?", id));
         v.put("dennyPokojovyTep", podlaCyklistu("denny_pokojovy_tep", id));
         v.put("statistiky", db.queryForList("SELECT * FROM statistika_vykonnosti WHERE cyklista_id = ? ORDER BY datum", id));

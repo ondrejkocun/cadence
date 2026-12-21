@@ -65,7 +65,7 @@ public class SecurityConfig {
         + "font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 
     @Bean
-    SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain filterChain(HttpSecurity http, OpravneniaTrenera opravneniaTrenera) throws Exception {
         http.csrf(c -> c.disable())
             .headers(h -> h
                 .contentSecurityPolicy(c -> c.policyDirectives(CSP))
@@ -80,7 +80,9 @@ public class SecurityConfig {
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/ical/**").permitAll()
                 .requestMatchers("/api/**").authenticated()
                 .anyRequest().permitAll())
-            .oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults()));
+            .oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults()))
+            .addFilterAfter(new FilterTrenera(opravneniaTrenera),
+                org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter.class);
         return http.build();
     }
 

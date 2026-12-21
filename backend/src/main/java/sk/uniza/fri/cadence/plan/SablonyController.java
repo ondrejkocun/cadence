@@ -23,7 +23,7 @@ import sk.uniza.fri.cadence.spolocne.JwtSluzba;
 import sk.uniza.fri.cadence.spolocne.NenajdeneException;
 import sk.uniza.fri.cadence.spolocne.NeplatnaPoziadavkaException;
 
-/** Vlastné šablóny tréningov, ich vloženie do kalendára a štruktúra ľubovoľného tréningu plánu. */
+/** V režime trénera sa používajú šablóny trénera a vkladajú sa do plánu zverenca. Vlastné šablóny tréningov, ich vloženie do kalendára a štruktúra ľubovoľného tréningu plánu. */
 @RestController
 @Transactional
 public class SablonyController {
@@ -40,13 +40,13 @@ public class SablonyController {
 
     @GetMapping("/api/sablony")
     public List<SablonaDTO> zoznam(@AuthenticationPrincipal Jwt jwt) {
-        return sablony.findByCyklistaIdOrderByNazov(JwtSluzba.cyklistaId(jwt)).stream().map(SablonaDTO::z).toList();
+        return sablony.findByCyklistaIdOrderByNazov(JwtSluzba.prihlasenyId(jwt)).stream().map(SablonaDTO::z).toList();
     }
 
     @PostMapping("/api/sablony")
     @ResponseStatus(HttpStatus.CREATED)
     public SablonaDTO pridaj(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody UdajeDTO d) {
-        Long c = JwtSluzba.cyklistaId(jwt);
+        Long c = JwtSluzba.prihlasenyId(jwt);
         if (sablony.countByCyklistaId(c) >= MAX_SABLON) {
             throw new NeplatnaPoziadavkaException("Môžete mať najviac 100 šablón.");
         }
@@ -92,7 +92,7 @@ public class SablonyController {
     }
 
     private SablonaTreningu vlastna(Jwt jwt, Long id) {
-        return sablony.findByIdAndCyklistaId(id, JwtSluzba.cyklistaId(jwt))
+        return sablony.findByIdAndCyklistaId(id, JwtSluzba.prihlasenyId(jwt))
             .orElseThrow(() -> new NenajdeneException("Šablóna neexistuje."));
     }
 

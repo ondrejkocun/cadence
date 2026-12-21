@@ -10,6 +10,29 @@ export class ApiChyba extends Error {
   }
 }
 
+/** Zverenec, ktorého plán si tréner práve prezerá (len v tejto karte prehliadača). */
+export interface OtvorenyZverenec { id: number; meno: string; mozeUpravovat: boolean }
+const KLUC_ZVERENCA = 'cadence.zverenec';
+export const rezimTrenera = {
+  aktualny(): OtvorenyZverenec | null {
+    const u = sessionStorage.getItem(KLUC_ZVERENCA);
+    return u ? JSON.parse(u) as OtvorenyZverenec : null;
+  },
+  /** Prepnutie načíta aplikáciu nanovo, aby na obrazovke neostali údaje iného cyklistu. */
+  prepni(z: OtvorenyZverenec | null) {
+    if (z) sessionStorage.setItem(KLUC_ZVERENCA, JSON.stringify(z));
+    else sessionStorage.removeItem(KLUC_ZVERENCA);
+    window.location.hash = z ? '#/prehlad' : '#/profil';
+    window.location.reload();
+  },
+};
+/** Vlastný účet trénera sa netýka zverenca. */
+const VLASTNE_CESTY = /^\/(auth|ucet|push|trener|profil|prepojenia)(\/|$)/;
+function hlavickaZverenca(cesta: string): Record<string, string> {
+  const z = rezimTrenera.aktualny();
+  return z && !VLASTNE_CESTY.test(cesta) ? { 'X-Cyklista': String(z.id) } : {};
+}
+
 export const relacia = {
   token: () => localStorage.getItem(KLUC_TOKENU),
   meno: () => localStorage.getItem(KLUC_MENA) ?? '',
@@ -20,6 +43,7 @@ export const relacia = {
   odhlas() {
     localStorage.removeItem(KLUC_TOKENU);
     localStorage.removeItem(KLUC_MENA);
+    sessionStorage.removeItem(KLUC_ZVERENCA);
     window.dispatchEvent(new Event('cadence-odhlasenie'));
   },
 };
@@ -37,7 +61,7 @@ export async function odhlasSa() {
 /** Stiahnutie súboru z API (s prihlasovacím tokenom) – uloží ho do priečinka stiahnutých súborov. */
 export async function stiahni(cesta: string, nazovSuboru: string) {
   const token = relacia.token();
-  const odpoved = await fetch('/api' + cesta, { headers: { 'Accept-Language': jazyk, ...(token ? { Authorization: 'Bearer ' + token } : {}) } })
+  const odpoved = await fetch('/api' + cesta, { headers: { 'Accept-Language': jazyk, ...hlavickaZverenca(cesta), ...(token ? { Authorization: 'Bearer ' + token } : {}) } })
     .catch(() => { throw new ApiChyba(t('Server je nedostupný – skontrolujte pripojenie.')); });
   if (!odpoved.ok) {
     const data = await odpoved.json().catch(() => undefined);
@@ -54,7 +78,7 @@ export async function stiahni(cesta: string, nazovSuboru: string) {
 type Volby = { method?: string; body?: unknown; form?: FormData };
 
 export async function api<T>(cesta: string, volby: Volby = {}): Promise<T> {
-  const hlavicky: Record<string, string> = { 'Accept-Language': jazyk };
+  const hlavicky: Record<string, string> = { 'Accept-Language': jazyk, ...hlavickaZverenca(cesta) };
   const token = relacia.token();
   if (token) hlavicky.Authorization = 'Bearer ' + token;
   let telo: BodyInit | undefined;
@@ -104,8 +128,11 @@ export interface Preteky {
 /** Záznam histórie úprav plánu (GET /plan/upravy). */
 export type DruhUpravy = 'INTENZITA' | 'PRESUN_VYNECHANEHO' | 'PRESUN' | 'OBNOVA' | 'UPRAVA' | 'ZRUSENIE' | 'PREPOCET';
 export interface UpravaPlanu {
-  id: number; vytvorena: string; jednotkaId: number | null; datumJednotky: string | null; druh: DruhUpravy; popis: string; dovod: string | null;
+  id: number; vytvorena: string; jednotkaId: number | null; datumJednotky: string | null; druh: DruhUpravy; popis: string; dovod: string | null; autor: string | null;
 }
+/** Vzťahy trénera (GET /trener). */
+export interface Trener { id: number; meno: string; mozeUpravovat: boolean; od: string }
+export interface Zverenec { id: number; meno: string; mozeUpravovat: boolean; ctl: number | null; tsb: number | null; plneniePct: number | null; poslednyTrening: string | null; dnes: string | null }
 export interface Jednotka {
   id: number; datum: string; typ: TypJednotky; popis: string; planovaneTrvanieMin: number; intenzitaIF: number;
   planovanyTSS: number; povodnaIntenzitaIF: number | null; skutocnyTSS: number | null; stav: StavJednotky;

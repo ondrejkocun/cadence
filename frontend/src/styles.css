@@ -543,3 +543,10 @@ input[type='checkbox'], input[type='radio'] { width: auto; accent-color: var(--o
 .trasa-start { fill: #2f8f9b; stroke: #fff; stroke-width: 2; } .trasa-ciel { fill: #c0392b; stroke: #fff; stroke-width: 2; }
 .krivka-cisla { margin-bottom: 10px; }
 .pas-overenia { margin: 12px auto; max-width: 900px; }
+
+/* tréner */
+.kod-trenera { font-size: 20px; letter-spacing: 1px; user-select: all; }
+.vztahy-trenera { margin: 0; }
+.vztahy-trenera h3 { margin: 0 0 6px; font-size: 15px; }
+.vztahy-trenera form { align-items: flex-end; }
+.vztahy-trenera form .tlacidlo { flex: none; margin-bottom: 14px; }

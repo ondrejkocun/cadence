@@ -1,5 +1,5 @@
 import { Fragment, useMemo, useState, type DragEvent, type FormEvent } from 'react';
-import { api, ApiChyba, stiahni, type Aktivita, type BlokTreningu, type Disciplina, type Jednotka, type Preteky, type Priorita, type Sezona, type Vypadok } from '../api';
+import { api, ApiChyba, rezimTrenera, stiahni, type Aktivita, type BlokTreningu, type Disciplina, type Jednotka, type Preteky, type Priorita, type Sezona, type Vypadok } from '../api';
 import { Chyba, Hlavicka, Karta, Modal, Nacitavanie, StitokObdobia, StitokPriority, useNacitaj } from '../komponenty/spolocne';
 import { ProfilTreningu } from '../komponenty/profilTreningu';
 import { PriebehJazdy } from '../komponenty/zaznamJazdy';
@@ -135,6 +135,8 @@ export default function Kalendar() {
   }
 
   if (sezonyData.nacitava && !sezonyData.data) return <Nacitavanie />;
+  const zverenec = rezimTrenera.aktualny();
+  const upravy = !zverenec || zverenec.mozeUpravovat;
   const dnes = iso(new Date());
   const dni = Array.from({ length: pocetDni }, (_, i) => pridajDni(od, i));
 
@@ -146,10 +148,10 @@ export default function Kalendar() {
             {sezonyData.data.sezony.map((s) => <option key={s.id} value={s.id}>{s.nazov}</option>)}
           </select>
         )}
-        <button className="tlacidlo" onClick={() => setModal({ typ: 'sezona', sezona: sezona ?? undefined })}>{sezona ? t('Upraviť sezónu') : t('Založiť sezónu')}</button>
-        {sezona && <button className="tlacidlo" onClick={() => setModal({ typ: 'novy-trening' })}>{t('+ Tréning')}</button>}
-        {sezona && <button className="tlacidlo" onClick={() => setModal({ typ: 'vypadok' })}>{t('Choroba / voľno')}</button>}
-        {sezona && <button className="tlacidlo hlavne" onClick={() => setModal({ typ: 'preteky' })}>{t('+ Pridať preteky')}</button>}
+        {!zverenec && <button className="tlacidlo" onClick={() => setModal({ typ: 'sezona', sezona: sezona ?? undefined })}>{sezona ? t('Upraviť sezónu') : t('Založiť sezónu')}</button>}
+        {sezona && upravy && <button className="tlacidlo" onClick={() => setModal({ typ: 'novy-trening' })}>{t('+ Tréning')}</button>}
+        {sezona && upravy && <button className="tlacidlo" onClick={() => setModal({ typ: 'vypadok' })}>{t('Choroba / voľno')}</button>}
+        {sezona && !zverenec && <button className="tlacidlo hlavne" onClick={() => setModal({ typ: 'preteky' })}>{t('+ Pridať preteky')}</button>}
       </Hlavicka>
       <Chyba chyba={sezonyData.chyba ?? preteky.chyba ?? jednotky.chyba ?? aktivity.chyba ?? vypadky.chyba} />
 
