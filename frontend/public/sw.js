@@ -30,6 +30,15 @@ self.addEventListener('fetch', (e) => {
   );
 });
 
+// pripomienka zo servera (Web Push) – príde aj pri zavretej aplikácii
+self.addEventListener('push', (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch { /* poškodená správa – zobrazí sa všeobecné oznámenie */ }
+  e.waitUntil(self.registration.showNotification(d.nadpis || 'Cadence', {
+    body: d.text || '', icon: '/icon-512.png', tag: d.znacka || 'cadence', data: { url: d.url || '/' },
+  }));
+});
+
 // kliknutie na pripomienku tréningu otvorí kalendár (v otvorenom okne aplikácie, ak nejaké je)
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();

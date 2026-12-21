@@ -617,6 +617,14 @@ export const EN: Record<string, string> = {
   'ranný dotazník – pripravený na tréning': 'morning check-in – ready to train',
   'ranný dotazník – znížená pripravenosť': 'morning check-in – reduced readiness',
   'ranný dotazník – nízka pripravenosť': 'morning check-in – low readiness',
+  // ---- push ----
+  'Oznámenie príde aj vtedy, keď je Cadence zavretá.': 'The notification arrives even when Cadence is closed.',
+  'Poslať skúšobné oznámenie': 'Send a test notification', 'Skúšobné oznámenie je odoslané.': 'The test notification was sent.',
+  'Oznámenie sa nepodarilo odoslať.': 'The notification could not be sent.',
+  'Tento prehliadač nepodporuje oznámenia zo servera.': 'This browser does not support notifications from the server.',
+  'Neplatné údaje odberu oznámení.': 'Invalid notification subscription data.',
+  'Prehliadač nie je prihlásený na oznámenia.': 'The browser is not subscribed to notifications.',
+  'Príliš veľa skúšobných oznámení.': 'Too many test notifications.',
   // ---- overenie e-mailu ----
   'E-mail je overený, ďakujeme.': 'Your e-mail is confirmed, thank you.',
   'Odkaz na overenie sme poslali na {0}.': 'We sent a confirmation link to {0}.',

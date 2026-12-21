@@ -46,6 +46,11 @@ class RozsireniaIntegracnyTest {
     @org.springframework.test.context.bean.override.mockito.MockitoSpyBean
     sk.uniza.fri.cadence.ucet.PostovaSluzba posta;
 
+    @org.springframework.test.context.bean.override.mockito.MockitoSpyBean
+    sk.uniza.fri.cadence.pripomienky.PushSluzba push;
+    @Autowired
+    sk.uniza.fri.cadence.pripomienky.PripomienkyJob pripomienky;
+
     private String token;
     private final LocalDate dnes = LocalDate.now();
 
@@ -173,6 +178,37 @@ class RozsireniaIntegracnyTest {
         volaj(put("/api/ucet/email"), Map.of("heslo", "bezpecneHeslo", "email", "nova-adresa@example.test")).andExpect(status().isOk());
         volaj(get("/api/ucet/email"), null).andExpect(jsonPath("$.overeny").value(false));
         volaj(post("/api/auth/overenie-emailu"), Map.of("token", odkaz)).andExpect(status().isUnprocessableEntity());
+    }
+
+    @Test
+    void pushPripomienkaDnesnehoTreningu() throws Exception {
+        pripravPlan("push@example.test");
+        assertThat(odpoved(volaj(get("/api/push/kluc"), null).andExpect(status().isOk())).get("kluc").asText()).hasSize(87);
+        Map<String, Object> odber = new java.util.HashMap<>(Map.of("endpoint", "https://fcm.googleapis.com/fcm/send/test",
+            "p256dh", sk.uniza.fri.cadence.pripomienky.PushPristup.verejnyKlucPrehliadaca(), "auth", "BTBZMqHH6r4Tts7J_aSIgg",
+            "cas", "07:00", "pasmo", "Europe/Bratislava"));
+        volaj(put("/api/push/odber"), odber).andExpect(status().isNoContent());
+        Map<String, Object> cudziaAdresa = new java.util.HashMap<>(odber);
+        cudziaAdresa.put("endpoint", "https://169.254.169.254/latest");
+        volaj(put("/api/push/odber"), cudziaAdresa).andExpect(status().isUnprocessableEntity());
+        jdbc.update("UPDATE push_odber SET posledna = NULL");
+
+        java.time.Instant o7 = dnes.plusDays(1).atTime(7, 0).atZone(java.time.ZoneId.of("Europe/Bratislava")).toInstant();
+        sk.uniza.fri.cadence.pripomienky.PushPristup.odpovedaj(push, 201);
+        assertThat(sk.uniza.fri.cadence.pripomienky.PushPristup.skontroluj(pripomienky, o7.minusSeconds(60))).isZero();
+        assertThat(sk.uniza.fri.cadence.pripomienky.PushPristup.skontroluj(pripomienky, o7)).isEqualTo(1);
+        assertThat(sk.uniza.fri.cadence.pripomienky.PushPristup.skontroluj(pripomienky, o7.plusSeconds(60))).isZero(); // raz za deň
+        volaj(post("/api/push/skuska"), Map.of("endpoint", odber.get("endpoint"))).andExpect(jsonPath("$.odoslane").value(true));
+
+        // zaniknutý odber sa zmaže
+        sk.uniza.fri.cadence.pripomienky.PushPristup.odpovedaj(push, 410);
+        volaj(post("/api/push/skuska"), Map.of("endpoint", odber.get("endpoint"))).andExpect(jsonPath("$.odoslane").value(false));
+        volaj(post("/api/push/skuska"), Map.of("endpoint", odber.get("endpoint"))).andExpect(status().isNotFound());
+
+        // odhlásenie zo všetkých zariadení zruší aj oznámenia
+        volaj(put("/api/push/odber"), odber).andExpect(status().isNoContent());
+        volaj(post("/api/ucet/odhlasenie-vsade"), null).andExpect(status().isNoContent());
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM push_odber", Integer.class)).isZero();
     }
 
     @Test

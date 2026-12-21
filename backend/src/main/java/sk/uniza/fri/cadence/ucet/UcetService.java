@@ -74,6 +74,7 @@ public class UcetService {
         Cyklista c = cyklista(id);
         overHeslo(c, stare);
         c.zmenHeslo(hesla.encode(nove));
+        zrusOznamenia(id);
         return c;
     }
 
@@ -101,6 +102,12 @@ public class UcetService {
 
     public void odhlasVsade(Long id) {
         cyklista(id).zrusPrihlasenia();
+        zrusOznamenia(id);
+    }
+
+    /** Odhlásené zariadenia už nemajú dostávať pripomienky; prihlásené si odber samy obnovia. */
+    private void zrusOznamenia(Long id) {
+        db.update("DELETE FROM push_odber WHERE cyklista_id = ?", id);
     }
 
     /**
@@ -141,6 +148,7 @@ public class UcetService {
         }
         Cyklista c = cyklista(id.get(0));
         c.zmenHeslo(hesla.encode(nove));
+        zrusOznamenia(c.getId());
         db.update("DELETE FROM obnova_hesla WHERE cyklista_id = ?", c.getId());
         return c;
     }
@@ -177,6 +185,7 @@ public class UcetService {
             + "WHERE a.cyklista_id = ? ORDER BY a.zaciatok", id));
         v.put("zmazaneTreningy", podlaCyklistu("zmazana_aktivita", id));
         v.put("ranneDotazniky", podlaCyklistu("ranny_dotaznik", id));
+        v.put("odberyOznameni", db.queryForList("SELECT id, endpoint, cas, pasmo, jazyk, posledna FROM push_odber WHERE cyklista_id = ?", id));
         v.put("dennyPokojovyTep", podlaCyklistu("denny_pokojovy_tep", id));
         v.put("statistiky", db.queryForList("SELECT * FROM statistika_vykonnosti WHERE cyklista_id = ? ORDER BY datum", id));
         return v;

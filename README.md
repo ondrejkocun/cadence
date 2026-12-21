@@ -277,9 +277,11 @@ svojimi úsekmi a prepočet plánu ho zachová; ustúpi len pretekom a výpadku.
 - **Kalendár** má prepínač **Mesiac / Týždeň**. Týždeň je zoznam dní s celým popisom tréningov, stavom a TSS. Na úzkej
   obrazovke (mobil) je predvolený a voľba sa pamätá v prehliadači. Presun tréningu robíte na mobile cez jeho detail.
 - **Pripomienky tréningov** (Profil → Pripomienky tréningov): oznámenie prehliadača s dnešnými naplánovanými
-  tréningmi v zvolenom čase, najviac raz za deň. Server nemá push službu, takže oznámenie príde, keď je aplikácia
-  otvorená (aj na pozadí alebo ako nainštalovaná PWA). Ak v tom čase otvorená nebola, pripomenie sa pri najbližšom
-  otvorení v ten deň. Kliknutie na oznámenie otvorí kalendár. Ak prehliadač oznámenia nepovolí (zablokované alebo
+  tréningmi v zvolenom čase, najviac raz za deň. Cez **Web Push** ho posiela server, takže príde aj pri zavretej
+  aplikácii (Chrome, Edge, Firefox, Safari; na iPhone treba aplikáciu najprv pridať na plochu). Vyžaduje HTTPS alebo
+  localhost. Kľúč VAPID si server vytvorí sám a uloží šifrovaný, obsah oznámenia je šifrovaný pre prehliadač (RFC 8291).
+  Ak prehliadač push nepodporuje, oznámenie príde len pri otvorenej aplikácii, prípadne pri najbližšom otvorení
+  v ten deň. Kliknutie na oznámenie otvorí kalendár. Ak prehliadač oznámenia nepovolí (zablokované alebo
   zamietnuté), pripomienky sa dajú zapnúť aj tak a pripomienka sa ukáže ako hlásenie priamo v aplikácii.
 - **Predikcia formy** (Štatistiky): kondícia, únava a forma pokračujú od dneška podľa plánovanej záťaže a pri každých
   pretekoch je forma ráno pred štartom. Ak cyklista plní plán na menej ako 95 %, ukáže sa aj hodnota pri doterajšom
@@ -455,6 +457,7 @@ Všetky adresy okrem `/api/auth/**`, webhooku Garmin a odberu kalendára vyžadu
 | `GET /api/plan/upravy?dni=` | história úprav plánu |
 | `GET/POST /api/sablony`, `PUT/DELETE /api/sablony/{id}`, `POST /api/plan/jednotky`, `GET /api/plan/jednotky/{id}/struktura` | vlastné šablóny a ich vloženie |
 | `GET /api/aktivity/{id}/zaznam`, `GET /api/statistiky/krivka?dni=` | priebeh jazdy, čas v zónach, trasa, výkonová krivka |
+| `GET /api/push/kluc`, `PUT /api/push/odber`, `POST /api/push/zrusenie`, `POST /api/push/skuska` | pripomienky cez Web Push |
 | `GET /api/dotaznik?dni=`, `PUT /api/dotaznik/dnes` | ranný dotazník |
 | `GET /api/nedostupnost?od=&do=`, `POST /api/nedostupnost`, `PUT/DELETE /api/nedostupnost/{id}` | choroba, zranenie, dovolenka |
 | `GET/POST/DELETE /api/plan/ical`, `GET /api/ical/{token}.ics[?jazyk=en]` | odber plánu v kalendári (iCal) |

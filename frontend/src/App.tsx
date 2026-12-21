@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { odhlasSa, relacia } from './api';
-import { spustiPripomienky, UDALOST_PRIPOMIENKY, type Pripomienka } from './pripomienky';
+import { spustiPripomienky, UDALOST_PRIPOMIENKY, zrusPush, type Pripomienka } from './pripomienky';
 import { aplikujTemu, nastavRezim, ulozenyRezim, type RezimTemy } from './tema';
 import Prihlasenie from './stranky/Prihlasenie';
 import Prehlad from './stranky/Prehlad';
@@ -133,7 +133,7 @@ export default function App() {
           <div className="avatar">{relacia.meno().slice(0, 1)}</div>
           <div>
             <div>{relacia.meno()}</div>
-            <button className="odkaz" onClick={() => odhlasSa()}>{t('Odhlásiť sa')}</button>
+            <button className="odkaz" onClick={() => zrusPush().finally(odhlasSa)}>{t('Odhlásiť sa')}</button>
           </div>
         </div>
       </aside>
