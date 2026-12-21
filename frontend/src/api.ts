@@ -109,8 +109,14 @@ export interface UpravaPlanu {
 export interface Jednotka {
   id: number; datum: string; typ: TypJednotky; popis: string; planovaneTrvanieMin: number; intenzitaIF: number;
   planovanyTSS: number; povodnaIntenzitaIF: number | null; skutocnyTSS: number | null; stav: StavJednotky;
-  obdobie: TypObdobia; splnena: boolean;
+  obdobie: TypObdobia; splnena: boolean; vlastna: boolean;
 }
+/** Úsek tréningu s výkonom v podiele FTP (GET /plan/jednotky/{id}/struktura). */
+export interface BlokTreningu { druh: string; opakovania: number; trvanieS: number; vykonOd: number; vykonDo: number; oddychS: number; oddychVykon: number }
+export type DruhUseku = 'ROZCVICENIE' | 'JAZDA' | 'INTERVALY' | 'VYJAZDENIE';
+export interface UsekSablony { druh: DruhUseku; opakovania: number; trvanieS: number; vykonPct: number; oddychS: number; oddychPct: number }
+/** Vlastná šablóna tréningu (GET /sablony). */
+export interface SablonaTreningu { id: number; nazov: string; typ: TypJednotky; useky: UsekSablony[]; trvanieMin: number; intenzitaIF: number; tss: number }
 export interface Obdobie { id: number; typ: TypObdobia; datumOd: string; datumDo: string; cielPretekyId: number | null; objemHodTyzden: number }
 export interface TyzdenPlanu { pondelok: string; planovanyTSS: number; hodiny: number; skutocnyTSS: number; obdobie: TypObdobia | null }
 export interface Plan {

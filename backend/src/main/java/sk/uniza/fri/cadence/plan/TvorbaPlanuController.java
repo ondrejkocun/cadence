@@ -108,10 +108,11 @@ public class TvorbaPlanuController {
 
     public record JednotkaDTO(Long id, LocalDate datum, TypJednotky typ, String popis, Integer planovaneTrvanieMin, Double intenzitaIF,
                               Double planovanyTSS, Double povodnaIntenzitaIF, Double skutocnyTSS, StavJednotky stav, TypObdobia obdobie,
-                              boolean splnena) {
+                              boolean splnena, boolean vlastna) {
         public static JednotkaDTO z(TreningovaJednotka j) {
             return new JednotkaDTO(j.getId(), j.getDatum(), j.getTyp(), j.getPopis(), j.getPlanovaneTrvanieMin(), j.getIntenzitaIF(),
-                j.getPlanovanyTSS(), j.getPovodnaIntenzitaIF(), j.getSkutocnyTSS(), j.getStav(), j.getObdobie().getTyp(), j.jeSplnena());
+                j.getPlanovanyTSS(), j.getPovodnaIntenzitaIF(), j.getSkutocnyTSS(), j.getStav(), j.getObdobie().getTyp(), j.jeSplnena(),
+                j.isVlastna());
         }
     }
 

@@ -81,6 +81,10 @@ public class TreningoveObdobie {
         datumDo = dalsie.datumDo;
     }
 
+    boolean obsahuje(LocalDate d) {
+        return !d.isBefore(datumOd) && !d.isAfter(datumDo);
+    }
+
     void skrat(LocalDate novyKoniec) {
         this.datumDo = novyKoniec;
     }

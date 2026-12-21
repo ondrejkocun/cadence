@@ -258,6 +258,13 @@ Na Prehľade cyklista ráno ohodnotí spánok, energiu, svaly a náladu (1 – 5
 80 % intenzity, ľahký o polovicu menej. Preteky sa nemenia. Úprava sa počíta od pôvodnej intenzity, takže zmena odpovede ju
 nahradí. Rozhoduje prísnejšia z úprav podľa stavu a podľa záťaže za 7 dní.
 
+### Vlastné šablóny tréningov
+
+V Tréningovom pláne si cyklista poskladá tréning z rozcvičenia, ustálenej jazdy, intervalov a vyjazdenia (trvanie a výkon
+v % FTP). IF a TSS sa vypočítajú z normalizovaného výkonu úsekov. Tlačidlom **+ Tréning** v kalendári sa šablóna vloží na
+zvolený deň, kde nahradí naplánovaný tréning alebo sa pridá k nemu. Vlastný tréning sa exportuje pre Zwift aj Garmin so
+svojimi úsekmi a prepočet plánu ho zachová; ustúpi len pretekom a výpadku. Detail každého tréningu ukazuje jeho profil.
+
 ### Týždenné zobrazenie, pripomienky a porovnanie sezón
 
 - **Kalendár** má prepínač **Mesiac / Týždeň**. Týždeň je zoznam dní s celým popisom tréningov, stavom a TSS. Na úzkej
@@ -436,6 +443,7 @@ Všetky adresy okrem `/api/auth/**`, webhooku Garmin a odberu kalendára vyžadu
 | `GET /api/plan?sezonaId=`, `POST /api/plan/navrh`, `POST /api/plan/{id}/potvrd`, `POST /api/plan/{id}/prepocitaj` | plán |
 | `GET /api/plan/jednotky?od=&do=`, `PUT …/{id}/presun`, `POST …/{id}/obnov`, `PUT`/`DELETE …/{id}` | tréningové jednotky |
 | `GET /api/plan/upravy?dni=` | história úprav plánu |
+| `GET/POST /api/sablony`, `PUT/DELETE /api/sablony/{id}`, `POST /api/plan/jednotky`, `GET /api/plan/jednotky/{id}/struktura` | vlastné šablóny a ich vloženie |
 | `GET /api/dotaznik?dni=`, `PUT /api/dotaznik/dnes` | ranný dotazník |
 | `GET /api/nedostupnost?od=&do=`, `POST /api/nedostupnost`, `PUT/DELETE /api/nedostupnost/{id}` | choroba, zranenie, dovolenka |
 | `GET/POST/DELETE /api/plan/ical`, `GET /api/ical/{token}.ics[?jazyk=en]` | odber plánu v kalendári (iCal) |

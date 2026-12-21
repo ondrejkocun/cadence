@@ -258,6 +258,33 @@ public class PlanService {
         return j;
     }
 
+    /** Vloží tréning zo šablóny na daný deň potvrdeného plánu. */
+    public TreningovaJednotka vlozZoSablony(Long cyklistaId, SablonaTreningu s, LocalDate datum, boolean nahradit) {
+        if (datum.isBefore(LocalDate.now())) {
+            throw new NeplatnaPoziadavkaException("Tréning nemožno naplánovať do minulosti.");
+        }
+        List<TreningovaJednotka> vDni = jednotky.najdiVObdobi(cyklistaId, datum, datum);
+        if (vDni.stream().anyMatch(j -> j.getTyp() == TypJednotky.PRETEKY)) {
+            throw new KonfliktException("V tento deň sú preteky.");
+        }
+        String struktura = UsekSablony.doTextu(s.getUseky());
+        Optional<TreningovaJednotka> povodna = nahradit ? vDni.stream().filter(j -> j.getStav().jeAktivna()).findFirst() : Optional.empty();
+        TreningovaJednotka j = povodna.orElseGet(() -> {
+            TreningoveObdobie o = sezony.sezony(cyklistaId).stream().map(z -> plany.findBySezonaId(z.getId())).flatMap(Optional::stream)
+                .filter(p -> p.getStav() == StavPlanu.POTVRDENY).flatMap(p -> p.getObdobia().stream())
+                .filter(x -> x.obsahuje(datum)).findFirst()
+                .orElseThrow(() -> new NeplatnaPoziadavkaException("Na tento deň nemáte potvrdený tréningový plán."));
+            return o.pridajJednotku(datum, s.getTyp(), s.getNazov(), 30, 0.6);
+        });
+        String pred = povodna.map(TreningovaJednotka::getPopis).orElse(null);
+        j.nastavZoSablony(s.getTyp(), s.getNazov(), struktura);
+        jednotky.saveAndFlush(j);
+        zaznamenajUpravu(cyklistaId, j, DruhUpravy.UPRAVA, den(datum) + ": " + (pred == null ? "pridaný tréning " : pred + " → ") + s.getNazov(),
+            "tréning z vlastnej šablóny");
+        udalosti.publishEvent(new PlanZmenenyEvent(cyklistaId, datum));
+        return j;
+    }
+
     /** Zrušenie tréningu z kalendára; plnenie plánu a nadchádzajúce tréningy sa prepočítajú. */
     public void zrus(Long cyklistaId, Long jednotkaId) {
         TreningovaJednotka j = vlastnaJednotka(cyklistaId, jednotkaId);

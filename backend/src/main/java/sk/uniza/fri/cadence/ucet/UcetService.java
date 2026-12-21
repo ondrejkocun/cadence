@@ -163,6 +163,7 @@ public class UcetService {
         v.put("treningoveJednotky", db.queryForList("SELECT j.* FROM treningova_jednotka j JOIN treningove_obdobie o ON o.id = j.obdobie_id "
             + "JOIN treningovy_plan t ON t.id = o.plan_id JOIN cyklisticka_sezona s ON s.id = t.sezona_id "
             + "WHERE s.cyklista_id = ? ORDER BY j.datum", id));
+        v.put("sablonyTreningov", podlaCyklistu("sablona_treningu", id));
         v.put("chorobyADovolenky", podlaCyklistu("nedostupnost", id));
         v.put("historiaUpravPlanu", podlaCyklistu("uprava_planu", id));
         v.put("treningy", db.queryForList("SELECT * FROM treningova_aktivita WHERE cyklista_id = ? ORDER BY zaciatok", id));

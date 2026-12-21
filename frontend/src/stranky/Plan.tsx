@@ -4,6 +4,7 @@ import { Chyba, Hlavicka, Karta, Nacitavanie, StitokObdobia, StitokPriority, use
 import { nacitajSezony } from '../komponenty/sezona';
 import { FARBY, StlpcovyGraf } from '../komponenty/Grafy';
 import { cas, cislo, datum, datumKratko, denVTyzdni, iso, minuty, OBDOBIA, STAVY, TYPY, zIso } from '../format';
+import { KartaSablon } from '../komponenty/sablony';
 import { t, tr } from '../jazyk';
 
 /** UC08 Vytvorenie tréningového plánu, UC09 Potvrdenie, UC11 Prepočet. */
@@ -111,6 +112,7 @@ export default function Plan() {
             </div>
           </Karta>
 
+          <KartaSablon />
           <div className="mriezka-2">
             <HistoriaUprav />
             <OdberKalendara />

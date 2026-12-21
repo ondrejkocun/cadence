@@ -104,6 +104,45 @@ class RozsireniaIntegracnyTest {
     }
 
     @Test
+    void vlastnaSablonaVKalendariPreziPrepocetPlanu() throws Exception {
+        registruj("sablony-cudzi@example.test");
+        List<Map<String, Object>> useky = List.of(
+            Map.of("druh", "ROZCVICENIE", "opakovania", 1, "trvanieS", 600, "vykonPct", 70, "oddychS", 0, "oddychPct", 0),
+            Map.of("druh", "INTERVALY", "opakovania", 6, "trvanieS", 180, "vykonPct", 115, "oddychS", 120, "oddychPct", 50),
+            Map.of("druh", "VYJAZDENIE", "opakovania", 1, "trvanieS", 600, "vykonPct", 60, "oddychS", 0, "oddychPct", 0));
+        Map<String, Object> sablona = Map.of("nazov", "Moje VO2max", "typ", "INTERVALY", "useky", useky);
+        long cudzia = odpoved(volaj(post("/api/sablony"), sablona).andExpect(status().isCreated())).get("id").asLong();
+
+        pripravPlan("sablony@example.test");
+        JsonNode s = odpoved(volaj(post("/api/sablony"), sablona).andExpect(status().isCreated()));
+        assertThat(s.get("trvanieMin").asInt()).isEqualTo(50);
+        assertThat(s.get("intenzitaIF").asDouble()).isBetween(0.85, 1.0);
+        volaj(post("/api/sablony"), Map.of("nazov", "Krátky", "typ", "TEMPO", "useky", useky.subList(0, 1))).andExpect(status().isUnprocessableEntity());
+
+        LocalDate den = dnes.plusDays(3);
+        volaj(post("/api/plan/jednotky"), Map.of("sablonaId", cudzia, "datum", den.toString(), "nahradit", true)).andExpect(status().isNotFound());
+        JsonNode j = odpoved(volaj(post("/api/plan/jednotky"), Map.of("sablonaId", s.get("id").asLong(), "datum", den.toString(), "nahradit", true))
+            .andExpect(status().isCreated()));
+        assertThat(jednotky(den, den).size()).isEqualTo(1);
+        volaj(get("/api/plan/jednotky/" + j.get("id").asLong() + "/struktura"), null).andExpect(jsonPath("$[1].opakovania").value(6));
+        volaj(get("/api/plan/jednotky/" + j.get("id").asLong() + "/export?format=zwo"), null).andExpect(status().isOk())
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().string(org.hamcrest.Matchers.containsString("Repeat=\"6\"")));
+        // deň pretekov je obsadený
+        volaj(post("/api/plan/jednotky"), Map.of("sablonaId", s.get("id").asLong(), "datum", dnes.plusDays(60).toString(), "nahradit", true))
+            .andExpect(status().isConflict());
+
+        // nové preteky plán prepočítajú, vlastný tréning ostane
+        long sezona = odpoved(volaj(get("/api/sezony"), null)).get(0).get("id").asLong();
+        volaj(post("/api/sezony/" + sezona + "/preteky"), Map.of("nazov", "Ďalšie", "datum", dnes.plusDays(90).toString(),
+            "disciplina", "CESTA", "narocnost", 3, "priorita", "A", "dlzkaKm", 100)).andExpect(status().isCreated());
+        JsonNode poPrepocte = jednotky(den, den);
+        assertThat(poPrepocte.size()).isEqualTo(1);
+        assertThat(poPrepocte.get(0).get("popis").asText()).isEqualTo("Moje VO2max");
+        assertThat(poPrepocte.get(0).get("vlastna").asBoolean()).isTrue();
+        volaj(get("/api/plan/jednotky/" + poPrepocte.get(0).get("id").asLong() + "/struktura"), null).andExpect(jsonPath("$.length()").value(3));
+    }
+
+    @Test
     void rannyDotaznikZlahciDnesnyTrening() throws Exception {
         pripravPlan("dotaznik@example.test");
         double povodna = jednotky(dnes, dnes).get(0).get("intenzitaIF").asDouble();

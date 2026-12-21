@@ -37,6 +37,9 @@ public final class StrukturaTreningu {
     }
 
     public static List<Blok> zostav(TreningovaJednotka j) {
+        if (j.getStruktura() != null) {
+            return UsekSablony.bloky(UsekSablony.zTextu(j.getStruktura()), skala(j));
+        }
         int spolu = Math.max(10, j.getPlanovaneTrvanieMin()) * 60;
         String popis = j.getPopis() == null ? "" : j.getPopis().toLowerCase(Locale.ROOT);
         double skala = skala(j);

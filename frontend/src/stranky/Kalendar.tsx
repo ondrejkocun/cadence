@@ -1,6 +1,8 @@
 import { Fragment, useMemo, useState, type DragEvent, type FormEvent } from 'react';
-import { api, ApiChyba, stiahni, type Aktivita, type Disciplina, type Jednotka, type Preteky, type Priorita, type Sezona, type Vypadok } from '../api';
+import { api, ApiChyba, stiahni, type Aktivita, type BlokTreningu, type Disciplina, type Jednotka, type Preteky, type Priorita, type Sezona, type Vypadok } from '../api';
 import { Chyba, Hlavicka, Karta, Modal, Nacitavanie, StitokObdobia, StitokPriority, useNacitaj } from '../komponenty/spolocne';
+import { ProfilTreningu } from '../komponenty/profilTreningu';
+import { VlozTreningModal } from '../komponenty/sablony';
 import { nacitajSezony } from '../komponenty/sezona';
 import { UpravaAktivity, UpravaJednotky } from '../komponenty/upravaTreningu';
 import { DRUHY_VYPADKU, VypadokModal } from '../komponenty/vypadok';
@@ -44,7 +46,7 @@ export default function Kalendar() {
   const vypadky = useNacitaj(() => api<Vypadok[]>(`/nedostupnost?od=${iso(od)}&do=${iso(doDna)}`), [iso(od), verzia]);
   const vypadokDna = (d: string) => vypadky.data?.find((v) => v.datumOd <= d && d <= v.datumDo);
 
-  const [modal, setModal] = useState<{ typ: 'vypadok'; vypadok?: Vypadok } | { typ: 'preteky'; preteky?: Preteky; datum?: string } | { typ: 'jednotka'; j: Jednotka } | { typ: 'sezona'; sezona?: Sezona } | { typ: 'aktivita'; a: Aktivita } | null>(null);
+  const [modal, setModal] = useState<{ typ: 'vypadok'; vypadok?: Vypadok } | { typ: 'novy-trening'; datum?: string } | { typ: 'preteky'; preteky?: Preteky; datum?: string } | { typ: 'jednotka'; j: Jednotka } | { typ: 'sezona'; sezona?: Sezona } | { typ: 'aktivita'; a: Aktivita } | null>(null);
   const obnov = () => setVerzia((v) => v + 1);
   const [sprava, setSprava] = useState<string | null>(null);
   const poZmene = (s: string) => { setModal(null); setSprava(s); obnov(); };
@@ -144,6 +146,7 @@ export default function Kalendar() {
           </select>
         )}
         <button className="tlacidlo" onClick={() => setModal({ typ: 'sezona', sezona: sezona ?? undefined })}>{sezona ? t('Upraviť sezónu') : t('Založiť sezónu')}</button>
+        {sezona && <button className="tlacidlo" onClick={() => setModal({ typ: 'novy-trening' })}>{t('+ Tréning')}</button>}
         {sezona && <button className="tlacidlo" onClick={() => setModal({ typ: 'vypadok' })}>{t('Choroba / voľno')}</button>}
         {sezona && <button className="tlacidlo hlavne" onClick={() => setModal({ typ: 'preteky' })}>{t('+ Pridať preteky')}</button>}
       </Hlavicka>
@@ -241,6 +244,7 @@ export default function Kalendar() {
         </Karta>
       )}
 
+      {modal?.typ === 'novy-trening' && <VlozTreningModal datum={modal.datum} zavri={() => setModal(null)} ulozene={poZmene} />}
       {modal?.typ === 'vypadok' && <VypadokModal vypadok={modal.vypadok} zavri={() => setModal(null)} ulozene={poZmene} />}
       {modal?.typ === 'sezona' && <SezonaModal sezona={modal.sezona} zavri={() => setModal(null)} ulozene={(s) => { setVybranaId(s.id); setModal(null); obnov(); }} />}
       {modal?.typ === 'preteky' && sezona && (
@@ -418,6 +422,7 @@ function JednotkaModal({ j, aktivita, zavri, zmenene, poZmeneAktivity }: { j: Je
   const [novyDatum, setNovyDatum] = useState(j.datum);
   const [chyba, setChyba] = useState<ApiChyba | null>(null);
   const aktivna = j.stav === 'NAPLANOVANA' || j.stav === 'UPRAVENA';
+  const struktura = useNacitaj(() => api<BlokTreningu[]>(`/plan/jednotky/${j.id}/struktura`), [j.id]);
   async function presun() {
     try { await api(`/plan/jednotky/${j.id}/presun`, { method: 'PUT', body: { datum: novyDatum } }); zmenene(); } catch (e) { setChyba(e as ApiChyba); }
   }
@@ -427,7 +432,8 @@ function JednotkaModal({ j, aktivita, zavri, zmenene, poZmeneAktivity }: { j: Je
   return (
     <Modal nadpis={TYPY[j.typ]} zavri={zavri}>
       <p><StitokObdobia typ={j.obdobie} /> · {datum(j.datum)}</p>
-      <p>{tr(j.popis)}</p>
+      <p>{tr(j.popis)}{j.vlastna && <span className="napoveda"> · {t('vlastný tréning')}</span>}</p>
+      {struktura.data && <ProfilTreningu bloky={struktura.data} />}
       <table className="tabulka">
         <tbody>
           <tr><th>{t('Trvanie')}</th><td>{minuty(j.planovaneTrvanieMin)}</td></tr>

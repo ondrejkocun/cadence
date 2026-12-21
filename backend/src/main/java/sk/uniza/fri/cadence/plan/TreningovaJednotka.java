@@ -12,6 +12,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -47,6 +48,10 @@ public class TreningovaJednotka {
     private Double skutocnyTSS;
     @Enumerated(EnumType.STRING)
     private StavJednotky stav;
+    /** Tréning vložil cyklista zo šablóny – prepočet plánu ho zachová. */
+    private boolean vlastna;
+    /** Úseky tréningu zo šablóny (JSON); null = odvodia sa z popisu. */
+    private String struktura;
 
     protected TreningovaJednotka() {
     }
@@ -173,6 +178,25 @@ public class TreningovaJednotka {
         this.povodnaIntenzitaIF = null;
         this.planovanyTSS = tss(trvanieMin, this.intenzitaIF);
         this.stav = StavJednotky.NAPLANOVANA;
+        this.vlastna = false;
+        this.struktura = null;
+    }
+
+    /** Prevezme tréning zo šablóny aj s úsekmi. */
+    void nastavZoSablony(TypJednotky typ, String nazov, String struktura) {
+        List<UsekSablony> useky = UsekSablony.zTextu(struktura);
+        nahrad(typ, nazov, UsekSablony.trvanieMin(useky), UsekSablony.intenzita(useky));
+        this.vlastna = true;
+        this.struktura = struktura;
+    }
+
+    /** Kópia vlastného tréningu do nového obdobia po prepočte plánu (vrátane pružnej úpravy intenzity). */
+    void kopirujDo(TreningoveObdobie nove) {
+        TreningovaJednotka k = nove.pridajJednotku(datum, typ, popis, planovaneTrvanieMin, intenzitaIF);
+        k.povodnaIntenzitaIF = povodnaIntenzitaIF;
+        k.stav = stav;
+        k.vlastna = true;
+        k.struktura = struktura;
     }
 
     public void presun(LocalDate novyDatum) {
@@ -211,4 +235,6 @@ public class TreningovaJednotka {
     public Double getPovodnaIntenzitaIF() { return povodnaIntenzitaIF; }
     public Double getSkutocnyTSS() { return skutocnyTSS; }
     public StavJednotky getStav() { return stav; }
+    public boolean isVlastna() { return vlastna; }
+    public String getStruktura() { return struktura; }
 }

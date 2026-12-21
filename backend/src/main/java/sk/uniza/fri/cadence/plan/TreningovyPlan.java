@@ -74,6 +74,13 @@ public class TreningovyPlan {
 
     public void prepocitaj(LocalDate od, LocalDate koniec, List<Preteky> preteky, Map<DayOfWeek, Integer> dostupnost,
                            List<Nedostupnost> vypadky) {
+        List<TreningovaJednotka> vlastne = obdobia.stream().flatMap(o -> o.getJednotky().stream())
+            .filter(j -> j.isVlastna() && !j.getDatum().isBefore(od) && j.getStav().jeAktivna()).toList();
+        // vlastné tréningy sa skopírujú do nových období skôr, než sa pôvodné zrušia
+        List<TreningoveObdobie> nove = od.isAfter(koniec) ? new ArrayList<>()
+            : new ArrayList<>(Periodizacia.rozdel(this, od, koniec, preteky, dostupnost));
+        vlastne.forEach(j -> vlozVlastnu(nove, j));
+        Nedostupnost.uplatni(nove, vypadky);
         for (Iterator<TreningoveObdobie> it = obdobia.iterator(); it.hasNext(); ) {
             TreningoveObdobie o = it.next();
             o.getJednotky().stream()
@@ -85,9 +92,7 @@ public class TreningovyPlan {
                 o.skrat(od.minusDays(1));
             }
         }
-        if (!od.isAfter(koniec)) {
-            List<TreningoveObdobie> nove = new ArrayList<>(Periodizacia.rozdel(this, od, koniec, preteky, dostupnost));
-            Nedostupnost.uplatni(nove, vypadky);
+        if (!nove.isEmpty()) {
             TreningoveObdobie posledne = obdobia.isEmpty() ? null : obdobia.get(obdobia.size() - 1);
             if (posledne != null && !nove.isEmpty() && posledne.nadvazuje(nove.get(0))) {
                 posledne.pripoj(nove.remove(0)); // rovnaké obdobie pokračuje – bez umelého rozdelenia v deň prepočtu
@@ -95,6 +100,17 @@ public class TreningovyPlan {
             obdobia.addAll(nove);
         }
         prepocitajSuhrn();
+    }
+
+    /** Vlastný tréning nahradí v novom pláne tréning toho istého dňa; v deň pretekov prednosť majú preteky. */
+    private static void vlozVlastnu(List<TreningoveObdobie> nove, TreningovaJednotka vlastna) {
+        nove.stream().filter(o -> o.obsahuje(vlastna.getDatum())).findFirst()
+            .filter(o -> o.getJednotky().stream()
+                .noneMatch(j -> j.getTyp() == TypJednotky.PRETEKY && j.getDatum().equals(vlastna.getDatum())))
+            .ifPresent(o -> {
+                o.getJednotky().removeIf(j -> !j.isVlastna() && j.getDatum().equals(vlastna.getDatum()));
+                vlastna.kopirujDo(o);
+            });
     }
 
     public void potvrd() {

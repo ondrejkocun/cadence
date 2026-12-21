@@ -37,7 +37,7 @@ public final class PresunVynechaneho {
         LocalDate od = dnes.isAfter(vynechana.getDatum()) ? dnes : vynechana.getDatum().plusDays(1);
         LocalDate po = vynechana.getDatum().plusDays(DNI_DOPREDU);
         return jednotky.stream()
-            .filter(c -> c != vynechana && c.getStav().jeAktivna())
+            .filter(c -> c != vynechana && c.getStav().jeAktivna() && !c.isVlastna())
             .filter(c -> c.getTyp() == TypJednotky.VYTRVALOST || c.getTyp() == TypJednotky.REGENERACIA)
             .filter(c -> !c.getDatum().isBefore(od) && !c.getDatum().isAfter(po))
             .filter(c -> jednotky.stream().noneMatch(x -> x != c && x.getStav() != StavJednotky.ZRUSENA && x.getDatum().equals(c.getDatum())))

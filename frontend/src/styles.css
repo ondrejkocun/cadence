@@ -512,3 +512,17 @@ input[type='checkbox'], input[type='radio'] { width: auto; accent-color: var(--o
 .dotaznik-trend i { width: 9px; border-radius: 2px; background: var(--prip, var(--ciara)); }
 @media (max-width: 860px) { .dotaznik { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 480px) { .dotaznik { grid-template-columns: 1fr; gap: 12px; } }
+
+/* profil tréningu a vlastné šablóny */
+.profil-treningu { display: block; width: 100%; height: auto; max-height: 110px; margin: 6px 0 8px; background: var(--plocha-2); border-radius: 6px; }
+.profil-treningu .z1 { fill: #9fb4c7; } .profil-treningu .z2 { fill: #2f8f9b; } .profil-treningu .z3 { fill: #e9b44c; }
+.profil-treningu .z4 { fill: #e2692d; } .profil-treningu .z5 { fill: #c0392b; } .profil-treningu .z6 { fill: #9b3f88; }
+.ciara-ftp { stroke: var(--text-2); stroke-width: 1; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
+.sablony li { gap: 16px; }
+.sablona-popis { width: 240px; min-width: 0; }
+.usek-sablony { display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap; border: 1px solid var(--ciara); border-radius: 8px; padding: 4px 10px 8px; margin: 0 0 8px; }
+.usek-sablony legend { font-size: 12px; font-weight: 700; padding: 0 4px; }
+.usek-sablony label { margin: 0; flex: 1 1 78px; font-size: 12px; }
+.usek-sablony input { padding: 6px 8px; }
+.usek-akcie { display: flex; gap: 4px; }
+@media (max-width: 640px) { .sablony li { flex-wrap: wrap; } .sablony .rast { flex-basis: 100%; order: 3; } }
