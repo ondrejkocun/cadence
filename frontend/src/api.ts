@@ -176,6 +176,8 @@ export interface Predikcia {
     hodnotenie: HodnotenieFormy; ctlPriPlneni: number | null; tsbPriPlneni: number | null }[];
 }
 
+/** Stav e-mailu účtu (GET /ucet/email); moznoOverit = server má nastavené odosielanie pošty. */
+export interface StavEmailu { email: string; overeny: boolean; moznoOverit: boolean }
 export interface CasVZone { nazov: string; od: number; do: number | null; sekundy: number }
 /** Priebeh jazdy (GET /aktivity/{id}/zaznam); jeden bod je priemer za krokS sekúnd. */
 export interface ZaznamJazdy { dostupny: boolean; krokS: number; vykon: number[]; tep: number[]; zonyVykonu: CasVZone[]; zonyTepu: CasVZone[]; trasa: [number, number][] }

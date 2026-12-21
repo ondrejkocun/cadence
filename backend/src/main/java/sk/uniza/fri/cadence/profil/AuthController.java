@@ -31,17 +31,20 @@ public class AuthController {
     private final ProfilService profil;
     private final JwtSluzba jwt;
     private final ObmedzeniePokusov pokusy;
+    private final org.springframework.context.ApplicationEventPublisher udalosti;
     private final int limitEmail;
     private final int limitAdresa;
     private final int limitRegistracii;
 
     public AuthController(ProfilService profil, JwtSluzba jwt, ObmedzeniePokusov pokusy,
+                          org.springframework.context.ApplicationEventPublisher udalosti,
                           @Value("${cadence.limity.prihlasenie-email:5}") int limitEmail,
                           @Value("${cadence.limity.prihlasenie-adresa:30}") int limitAdresa,
                           @Value("${cadence.limity.registracie-za-hodinu:10}") int limitRegistracii) {
         this.profil = profil;
         this.jwt = jwt;
         this.pokusy = pokusy;
+        this.udalosti = udalosti;
         this.limitEmail = limitEmail;
         this.limitAdresa = limitAdresa;
         this.limitRegistracii = limitRegistracii;
@@ -52,7 +55,9 @@ public class AuthController {
     public TokenDTO registruj(@Valid @RequestBody RegistraciaDTO d, HttpServletRequest poziadavka) {
         pokusy.overAZaznamenaj("registracia:" + poziadavka.getRemoteAddr(), limitRegistracii, Duration.ofHours(1),
             "Príliš veľa registrácií z tejto adresy.");
-        return token(profil.registruj(d.meno(), d.priezvisko(), d.email(), d.heslo()));
+        Cyklista c = profil.registruj(d.meno(), d.priezvisko(), d.email(), d.heslo());
+        udalosti.publishEvent(new EmailNaOvereneEvent(c.getId()));
+        return token(c);
     }
 
     @PostMapping("/prihlasenie")

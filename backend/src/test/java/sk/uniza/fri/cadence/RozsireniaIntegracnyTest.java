@@ -43,6 +43,9 @@ class RozsireniaIntegracnyTest {
     @Autowired
     org.springframework.jdbc.core.JdbcTemplate jdbc;
 
+    @org.springframework.test.context.bean.override.mockito.MockitoSpyBean
+    sk.uniza.fri.cadence.ucet.PostovaSluzba posta;
+
     private String token;
     private final LocalDate dnes = LocalDate.now();
 
@@ -140,6 +143,36 @@ class RozsireniaIntegracnyTest {
         assertThat(poPrepocte.get(0).get("popis").asText()).isEqualTo("Moje VO2max");
         assertThat(poPrepocte.get(0).get("vlastna").asBoolean()).isTrue();
         volaj(get("/api/plan/jednotky/" + poPrepocte.get(0).get("id").asLong() + "/struktura"), null).andExpect(jsonPath("$.length()").value(3));
+    }
+
+    @Test
+    void overenieEmailuPoRegistraciiAZmene() throws Exception {
+        // bez SMTP registrácia funguje, nič sa neposiela a overiť sa nedá
+        registruj("bez-smtp@example.test");
+        volaj(get("/api/ucet/email"), null).andExpect(jsonPath("$.overeny").value(false)).andExpect(jsonPath("$.moznoOverit").value(false));
+        volaj(post("/api/ucet/overenie-emailu"), null).andExpect(status().isUnprocessableEntity());
+
+        org.mockito.ArgumentCaptor<String> text = org.mockito.ArgumentCaptor.forClass(String.class);
+        org.mockito.Mockito.doReturn(true).when(posta).jeNastavena();
+        org.mockito.Mockito.doNothing().when(posta).posli(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyString(), text.capture());
+        registruj("overenie@example.test");
+        org.mockito.Mockito.verify(posta, org.mockito.Mockito.timeout(5000)).posli(org.mockito.ArgumentMatchers.eq("overenie@example.test"),
+            org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyString());
+        String odkaz = text.getValue().replaceAll("(?s).*token=([\\w-]+).*", "$1");
+        volaj(get("/api/ucet/email"), null).andExpect(jsonPath("$.overeny").value(false)).andExpect(jsonPath("$.moznoOverit").value(true));
+        String prihlaseny = token;
+        token = null; // odkaz sa otvára aj bez prihlásenia
+        volaj(post("/api/auth/overenie-emailu"), Map.of("token", "zly")).andExpect(status().isUnprocessableEntity());
+        volaj(post("/api/auth/overenie-emailu"), Map.of("token", odkaz)).andExpect(status().isNoContent());
+        token = prihlaseny;
+        volaj(get("/api/ucet/email"), null).andExpect(jsonPath("$.overeny").value(true));
+
+        // nová adresa je neoverená a starý odkaz na ňu neplatí; výpadok SMTP zmenu nezablokuje
+        org.mockito.Mockito.doThrow(new org.springframework.mail.MailSendException("SMTP nedostupné")).when(posta)
+            .posli(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyString());
+        volaj(put("/api/ucet/email"), Map.of("heslo", "bezpecneHeslo", "email", "nova-adresa@example.test")).andExpect(status().isOk());
+        volaj(get("/api/ucet/email"), null).andExpect(jsonPath("$.overeny").value(false));
+        volaj(post("/api/auth/overenie-emailu"), Map.of("token", odkaz)).andExpect(status().isUnprocessableEntity());
     }
 
     @Test

@@ -29,6 +29,8 @@ public class Cyklista {
     private String icalTokenHash;
     @Column(name = "verzia_prihlasenia")
     private int verziaPrihlasenia;
+    @Column(name = "email_overeny")
+    private boolean emailOvereny;
 
     protected Cyklista() {
     }
@@ -55,6 +57,11 @@ public class Cyklista {
 
     public void zmenEmail(String email) {
         this.email = email;
+        this.emailOvereny = false;
+    }
+
+    public void overEmail() {
+        this.emailOvereny = true;
     }
 
     /** Odhlásenie zo všetkých zariadení. */
@@ -92,6 +99,7 @@ public class Cyklista {
     public String getMeno() { return meno; }
     public String getPriezvisko() { return priezvisko; }
     public String getEmail() { return email; }
+    public boolean isEmailOvereny() { return emailOvereny; }
     public String getHesloHash() { return hesloHash; }
     public LocalDate getDatumNarodenia() { return datumNarodenia; }
     public int getVerziaPrihlasenia() { return verziaPrihlasenia; }

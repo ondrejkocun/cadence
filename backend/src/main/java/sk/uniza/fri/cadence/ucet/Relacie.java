@@ -38,5 +38,6 @@ public class Relacie {
         long teraz = Instant.now().getEpochSecond();
         db.update("DELETE FROM zneplatnene_prihlasenie WHERE plati_do < ?", teraz);
         db.update("DELETE FROM obnova_hesla WHERE plati_do < ?", teraz);
+        db.update("DELETE FROM overenie_emailu WHERE plati_do < ?", teraz);
     }
 }

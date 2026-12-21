@@ -12,6 +12,7 @@ import Profil from './stranky/Profil';
 import Sukromie from './stranky/Sukromie';
 import { t } from './jazyk';
 import { PrepinacJazyka } from './komponenty/spolocne';
+import { OdkazOverenia, VyzvaOverenia } from './komponenty/overenieEmailu';
 
 const MENU = [
   { cesta: 'prehlad', nazov: t('Prehľad'), ikona: '◎' },
@@ -98,7 +99,7 @@ export default function App() {
   if (!prihlaseny) {
     return cesta === 'sukromie'
       ? <div className="samostatna-stranka"><Sukromie /></div>
-      : <Prihlasenie onPrihlaseny={() => setPrihlaseny(true)} />;
+      : <><OdkazOverenia /><Prihlasenie onPrihlaseny={() => setPrihlaseny(true)} /></>;
   }
 
   const stranka = {
@@ -139,6 +140,8 @@ export default function App() {
       <div className="obsah">
         <button className="hamburger" onClick={() => setMenuOtvorene(!menuOtvorene)} aria-label={t('Menu')}>☰</button>
         {!online && <div className="offline">{t('Ste offline – zobrazujú sa naposledy načítané údaje, zmeny sa neuložia.')}</div>}
+        <OdkazOverenia />
+        <VyzvaOverenia />
         {pripomienka && (
           <div className="hlasenie info pripomienka" role="status">
             <div className="rast"><strong>{pripomienka.nadpis}</strong><div className="pripomienka-text">{pripomienka.text}</div></div>

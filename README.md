@@ -316,6 +316,9 @@ má `?jazyk=en`.
 - **Odhlásenie naozaj platí:** token nesie identifikátor a verziu prihlásenia. Odhlásenie token zneplatní na serveri,
   zmena hesla a „Odhlásiť zo všetkých zariadení“ zvýšia verziu – staršie tokeny prestanú platiť. Platnosť tokenu je
   8 hodín (`JWT_PLATNOST_HODIN`).
+- **Overenie e-mailu:** po registrácii a po zmene e-mailu príde odkaz platný 7 dní. Overenie nič neblokuje – neoverený
+  účet vidí len výzvu s možnosťou poslať odkaz znova. Bez nastaveného SMTP sa e-mail neposiela a výzva sa nezobrazí;
+  výpadok SMTP registráciu nezdrží ani nezhodí.
 - **Zmena e-mailu a hesla** v profile (vyžaduje súčasné heslo).
 - **Zabudnuté heslo:** odkaz na obnovu (platí 1 hodinu, jednorazový) príde e-mailom. Server SMTP sa nastaví
   premennými `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASSWORD`, `MAIL_FROM` a adresa aplikácie `VEREJNA_ADRESA`.
@@ -461,7 +464,7 @@ Všetky adresy okrem `/api/auth/**`, webhooku Garmin a odberu kalendára vyžadu
 | `POST /api/aktivity/synchronizacia/{STRAVA\|GARMIN}`, `GET/POST/DELETE /api/prepojenia/…`, `POST /api/prepojenia/{p}/autorizacia` | externé platformy |
 | `POST /api/garmin/push/{tajomstvo}` | webhook Garmin (bez prihlásenia, chránený tajným segmentom) |
 | `GET /api/statistiky?dni=`, `GET /api/statistiky/sezony`, `GET /api/statistiky/predikcia`, `GET /api/prehlad` | štatistiky, porovnanie sezón a úvodná obrazovka |
-| `POST /api/auth/zabudnute-heslo`, `POST /api/auth/obnova-hesla`, `PUT /api/ucet/heslo`, `PUT /api/ucet/email`, `POST /api/ucet/odhlasenie`, `POST /api/ucet/odhlasenie-vsade`, `GET /api/ucet/export`, `POST /api/ucet/zmazanie` | správa účtu a GDPR |
+| `POST /api/auth/zabudnute-heslo`, `POST /api/auth/obnova-hesla`, `PUT /api/ucet/heslo`, `GET/PUT /api/ucet/email`, `POST /api/ucet/overenie-emailu`, `POST /api/auth/overenie-emailu`, `POST /api/ucet/odhlasenie`, `POST /api/ucet/odhlasenie-vsade`, `GET /api/ucet/export`, `POST /api/ucet/zmazanie` | správa účtu a GDPR |
 
 ## Riešenie problémov
 

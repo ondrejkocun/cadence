@@ -84,6 +84,7 @@ public class UkazkoveData implements CommandLineRunner {
         }
         LocalDate dnes = LocalDate.now();
         Cyklista c = profil.registruj("Ukážkový", "Cyklista", EMAIL, HESLO);
+        c.overEmail(); // ukážková adresa neexistuje
         Long id = c.getId();
         profil.upravUdaje(id, "Ukážkový", "Cyklista", LocalDate.of(1995, 4, 12), 74.0);
         profil.aktualizujVykonnost(id, 250, 188, 52);

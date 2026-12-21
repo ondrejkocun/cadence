@@ -542,3 +542,4 @@ input[type='checkbox'], input[type='radio'] { width: auto; accent-color: var(--o
 .trasa { fill: none; stroke: #e2692d; stroke-width: 3.5; stroke-linejoin: round; stroke-linecap: round; }
 .trasa-start { fill: #2f8f9b; stroke: #fff; stroke-width: 2; } .trasa-ciel { fill: #c0392b; stroke: #fff; stroke-width: 2; }
 .krivka-cisla { margin-bottom: 10px; }
+.pas-overenia { margin: 12px auto; max-width: 900px; }

@@ -48,11 +48,12 @@ public class UcetService {
     private final String verejnaAdresa;
     private final boolean vypisatOdkaz;
     private final ObmedzeniePokusov pokusy;
+    private final org.springframework.context.ApplicationEventPublisher udalosti;
     private final SecureRandom nahoda = new SecureRandom();
 
     public UcetService(CyklistaRepository cyklisti, PasswordEncoder hesla, JdbcTemplate db, Relacie relacie, PostovaSluzba posta,
                        PrepojeniePlatformyRepository prepojenia, OdpojeniePlatforiem odpojenie, UloziskoSuborov ulozisko,
-                       ObmedzeniePokusov pokusy,
+                       ObmedzeniePokusov pokusy, org.springframework.context.ApplicationEventPublisher udalosti,
                        @Value("${cadence.verejna-adresa}") String verejnaAdresa,
                        @Value("${cadence.mail.vypisat-odkaz-bez-posty:false}") boolean vypisatOdkaz) {
         this.cyklisti = cyklisti;
@@ -64,6 +65,7 @@ public class UcetService {
         this.odpojenie = odpojenie;
         this.ulozisko = ulozisko;
         this.pokusy = pokusy;
+        this.udalosti = udalosti;
         this.verejnaAdresa = verejnaAdresa.replaceAll("/+$", "");
         this.vypisatOdkaz = vypisatOdkaz;
     }
@@ -79,10 +81,14 @@ public class UcetService {
         Cyklista c = cyklista(id);
         overHeslo(c, heslo);
         String novy = email.trim().toLowerCase();
-        if (!novy.equalsIgnoreCase(c.getEmail()) && cyklisti.existsByEmailIgnoreCase(novy)) {
+        if (novy.equalsIgnoreCase(c.getEmail())) {
+            return c;
+        }
+        if (cyklisti.existsByEmailIgnoreCase(novy)) {
             throw new KonfliktException("Účet s týmto e-mailom už existuje.");
         }
         c.zmenEmail(novy);
+        udalosti.publishEvent(new sk.uniza.fri.cadence.profil.EmailNaOvereneEvent(id));
         return c;
     }
 
@@ -145,7 +151,7 @@ public class UcetService {
         cyklista(id);
         Map<String, Object> v = new LinkedHashMap<>();
         v.put("exportovane", Instant.now().toString());
-        v.put("ucet", db.queryForList("SELECT id, meno, priezvisko, email, datum_narodenia, hmotnost_kg FROM cyklista WHERE id = ?", id));
+        v.put("ucet", db.queryForList("SELECT id, meno, priezvisko, email, email_overeny, datum_narodenia, hmotnost_kg FROM cyklista WHERE id = ?", id));
         v.put("vykonnostnyProfil", podlaCyklistu("vykonnostny_profil", id));
         v.put("casovaDostupnost", podlaCyklistu("casova_dostupnost", id));
         v.put("ciele", podlaCyklistu("treningovy_ciel", id));

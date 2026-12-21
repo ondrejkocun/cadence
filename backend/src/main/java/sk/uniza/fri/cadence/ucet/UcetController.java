@@ -29,11 +29,13 @@ public class UcetController {
 
     private static final String PRILIS_VELA_ZIADOSTI = "Príliš veľa žiadostí o obnovu hesla.";
     private final UcetService ucet;
+    private final OverenieEmailu overenie;
     private final JwtSluzba jwt;
     private final ObmedzeniePokusov pokusy;
 
-    public UcetController(UcetService ucet, JwtSluzba jwt, ObmedzeniePokusov pokusy) {
+    public UcetController(UcetService ucet, OverenieEmailu overenie, JwtSluzba jwt, ObmedzeniePokusov pokusy) {
         this.ucet = ucet;
+        this.overenie = overenie;
         this.jwt = jwt;
         this.pokusy = pokusy;
     }
@@ -62,6 +64,27 @@ public class UcetController {
         return Map.of("email", ucet.zmenEmail(JwtSluzba.cyklistaId(token), d.heslo(), d.email()).getEmail());
     }
 
+    @GetMapping("/api/ucet/email")
+    public OverenieEmailu.Stav stavEmailu(@AuthenticationPrincipal Jwt token) {
+        return overenie.stav(JwtSluzba.cyklistaId(token));
+    }
+
+    /** Nový odkaz na overenie e-mailu. */
+    @PostMapping("/api/ucet/overenie-emailu")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public void posliOverenie(@AuthenticationPrincipal Jwt token) {
+        Long id = JwtSluzba.cyklistaId(token);
+        pokusy.overAZaznamenaj("overenie:" + id, 3, Duration.ofHours(1), "Príliš veľa žiadostí o overenie e-mailu.");
+        overenie.posliZnova(id);
+    }
+
+    /** Potvrdenie odkazom z e-mailu – bez prihlásenia, odkaz sa môže otvoriť na inom zariadení. */
+    @PostMapping("/api/auth/overenie-emailu")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void overEmail(@Valid @RequestBody OverenieDTO d) {
+        overenie.over(d.token());
+    }
+
     @PostMapping("/api/ucet/odhlasenie")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void odhlas(@AuthenticationPrincipal Jwt token) {
@@ -88,6 +111,9 @@ public class UcetController {
     }
 
     public record ZiadostDTO(@NotBlank @Email @Size(max = 120) String email) {
+    }
+
+    public record OverenieDTO(@NotBlank @Size(max = 100) String token) {
     }
 
     public record ObnovaDTO(@NotBlank @Size(max = 100) String token, @NotBlank @Size(min = 8, max = 100) String heslo) {

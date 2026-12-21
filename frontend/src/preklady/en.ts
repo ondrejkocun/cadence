@@ -457,6 +457,7 @@ export const EN: Record<string, string> = {
   'Príliš veľa neúspešných pokusov o prihlásenie.': 'Too many failed login attempts.',
   'Príliš veľa registrácií z tejto adresy.': 'Too many sign-ups from this address.',
   'Príliš veľa žiadostí o obnovu hesla.': 'Too many password reset requests.',
+  'Príliš veľa žiadostí o overenie e-mailu.': 'Too many e-mail confirmation requests.',
 
   // ---- texty zo servera: popisy tréningov a zón ----
   'Aktivácia pred pretekmi, 3 × 1 min': 'Pre-race activation, 3 × 1 min',
@@ -616,6 +617,14 @@ export const EN: Record<string, string> = {
   'ranný dotazník – pripravený na tréning': 'morning check-in – ready to train',
   'ranný dotazník – znížená pripravenosť': 'morning check-in – reduced readiness',
   'ranný dotazník – nízka pripravenosť': 'morning check-in – low readiness',
+  // ---- overenie e-mailu ----
+  'E-mail je overený, ďakujeme.': 'Your e-mail is confirmed, thank you.',
+  'Odkaz na overenie sme poslali na {0}.': 'We sent a confirmation link to {0}.',
+  'Overte svoj e-mail {0} odkazom, ktorý sme vám poslali. Bez neho sa nemusíte dostať k účtu, ak zabudnete heslo.': 'Confirm your e-mail {0} with the link we sent you. Without it you may lose access to your account if you forget your password.',
+  'Poslať znova': 'Send again',
+  'E-mail už je overený.': 'The e-mail is already confirmed.',
+  'Odosielanie e-mailov nie je na serveri nastavené.': 'Sending e-mails is not configured on the server.',
+  'Odkaz na overenie e-mailu je neplatný alebo vypršal. Po prihlásení si môžete poslať nový.': 'The confirmation link is invalid or has expired. You can request a new one after signing in.',
   // ---- detail jazdy a výkonová krivka ----
   'Trasu jazdy zobrazujeme bez mapy. Ak si mapový podklad zapnete, prehliadač ho stiahne z openstreetmap.org, ktorý tak uvidí vašu IP adresu a približnú oblasť jazdy.': 'The ride route is shown without a map. If you turn on the map background, your browser downloads it from openstreetmap.org, which will see your IP address and the approximate area of the ride.',
   'Trasa jazdy': 'Ride route', 'Štart': 'Start', 'Koniec trasy': 'Finish', 'Zobraziť detail': 'Show details',
