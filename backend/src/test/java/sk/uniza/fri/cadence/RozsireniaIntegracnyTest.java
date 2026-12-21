@@ -268,6 +268,13 @@ class RozsireniaIntegracnyTest {
     }
 
     @Test
+    void verziaServeraJeVerejna() throws Exception {
+        token = null;
+        String verzia = odpoved(volaj(get("/api/verzia"), null).andExpect(status().isOk())).get("verzia").asText();
+        assertThat(verzia).matches("\\d+\\.\\d+\\.\\d+");
+    }
+
+    @Test
     void rannyDotaznikZlahciDnesnyTrening() throws Exception {
         pripravPlan("dotaznik@example.test");
         double povodna = jednotky(dnes, dnes).get(0).get("intenzitaIF").asDouble();

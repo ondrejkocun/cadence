@@ -15,14 +15,15 @@ COPY backend/pom.xml ./
 RUN mvn -q -B dependency:go-offline
 COPY backend/src ./src
 COPY --from=klient /app/backend/src/main/resources/static ./src/main/resources/static
-RUN mvn -q -B package -DskipTests
+ARG COMMIT=neznamy
+RUN mvn -q -B package -DskipTests -Dcommit="${COMMIT:-neznamy}"
 
 # 3. beh
 FROM eclipse-temurin:17-jre
 WORKDIR /app
 ENV TZ=Europe/Bratislava
 RUN useradd --system cadence && mkdir -p /data/subory && chown cadence /data/subory
-COPY --from=server /app/backend/target/cadence-1.0.0.jar app.jar
+COPY --from=server /app/backend/target/cadence.jar app.jar
 USER cadence
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]

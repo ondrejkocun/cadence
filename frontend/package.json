@@ -1,7 +1,7 @@
 {
   "name": "cadence-web",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "description": "Cadence – webový klient (SPA/PWA)",
   "scripts": {
@@ -9,6 +9,7 @@
     "build": "node scripts/kontrola-prekladov.mjs && tsc --noEmit && vite build",
     "preview": "vite preview",
     "preklady": "node scripts/kontrola-prekladov.mjs",
+    "verzia": "node scripts/verzia.mjs",
     "test": "vitest run",
     "e2e": "playwright test"
   },

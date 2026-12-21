@@ -56,7 +56,7 @@ automaticky spárujú s plánom a vyhodnotia.
 ### Testy
 
 ```powershell
-cd backend; .\mvnw.cmd test          # server: 63 testov (vyžaduje bežiaci Docker)
+cd backend; .\mvnw.cmd test          # server (vyžaduje bežiaci Docker)
 cd frontend; npm test               # webový klient: Vitest
 cd frontend; npm run e2e            # end-to-end v prehliadači proti bežiacemu serveru (http://localhost:8080)
 ```
@@ -68,11 +68,27 @@ cd frontend; npm run e2e            # end-to-end v prehliadači proti bežiacemu
   a správa účtu (odhlásenie, zmena hesla, obnova hesla, limit prihlásení, export a zmazanie údajov).
 - **Webový klient (Vitest):** formáty dátumov a čísel, preklady rozhrania aj textov zo servera, obrazovka
   prihlásenia so zabudnutým heslom.
-- **End-to-end (Playwright):** registrácia → plán sezóny → kalendár → angličtina → zmazanie účtu a obnova hesla
-  bez prihlásenia. Test si vytvorí vlastný účet a na konci ho zmaže. Prvýkrát treba `npx playwright install chromium`.
+- **End-to-end (Playwright):** registrácia → plán sezóny → kalendár → angličtina → zmazanie účtu, obnova hesla
+  bez prihlásenia a režim trénera (kód → plán zverenca → odobratie prístupu). Testy si vytvoria vlastné účty a zmažú ich. Prvýkrát treba `npx playwright install chromium`.
 
 **CI:** `.github/workflows/ci.yml` po každom pushi a pull requeste spustí testy servera, kontrolu prekladov, typov
 a testy klienta, end-to-end testy proti spustenej aplikácii a zostavenie Docker obrazu.
+
+### Verzie
+
+Aplikácia má jedno číslo verzie podľa [SemVer](https://semver.org/lang/sk/) (nekompatibilná zmena . nová funkcia . oprava).
+Vidno ho v menu vedľa odhlásenia a vracia ho `GET /api/verzia` spolu s commitom a časom zostavenia. Zmeny sú
+v [CHANGELOG.md](CHANGELOG.md). Keď sa server aktualizuje, otvorená aplikácia ponúkne obnovenie stránky.
+
+```powershell
+cd frontend
+npm run verzia -- 1.2.0    # prepíše pom.xml, package.json aj package-lock.json a pripraví záznam v CHANGELOG.md
+npm run verzia             # kontrola zhody (spúšťa ju aj CI)
+```
+
+Po doplnení zmien a commite sa verzia vydá značkou: `git tag v1.2.0` a `git push origin v1.2.0`. Workflow `vydanie.yml`
+overí, že značka zodpovedá kódu, a vytvorí vydanie na GitHube. Commit sa do produkčného obrazu zapíše cez premennú
+`COMMIT`, napr. `COMMIT=$(git rev-parse --short HEAD) docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build`.
 
 ### Produkcia (HTTPS)
 
@@ -487,6 +503,7 @@ Všetky adresy okrem `/api/auth/**`, webhooku Garmin a odberu kalendára vyžadu
 | `GET /api/aktivity/{id}/zaznam`, `GET /api/statistiky/krivka?dni=` | priebeh jazdy, čas v zónach, trasa, výkonová krivka |
 | `GET /api/push/kluc`, `PUT /api/push/odber`, `POST /api/push/zrusenie`, `POST /api/push/skuska` | pripomienky cez Web Push |
 | `GET /api/trener`, `POST /api/trener/pozvanka`, `POST /api/trener/prijatie`, `PUT/DELETE /api/trener/treneri/{id}`, `DELETE /api/trener/zverenci/{id}` | režim trénera |
+| `GET /api/verzia` | verzia servera (bez prihlásenia) |
 | `GET /api/dotaznik?dni=`, `PUT /api/dotaznik/dnes` | ranný dotazník |
 | `GET /api/nedostupnost?od=&do=`, `POST /api/nedostupnost`, `PUT/DELETE /api/nedostupnost/{id}` | choroba, zranenie, dovolenka |
 | `GET/POST/DELETE /api/plan/ical`, `GET /api/ical/{token}.ics[?jazyk=en]` | odber plánu v kalendári (iCal) |
@@ -502,5 +519,5 @@ Všetky adresy okrem `/api/auth/**`, webhooku Garmin a odberu kalendára vyžadu
 
 - **`Unable to establish loopback connection` pri štarte na Windows.** Java nevie vytvoriť pomocný soket
   v dočasnom priečinku. Pomôže spustiť ju s
-  `-Djdk.net.unixdomain.tmpdir=C:\Users\Public`, napr. `java -Djdk.net.unixdomain.tmpdir=C:\Users\Public -jar target\cadence-1.0.0.jar`.
+  `-Djdk.net.unixdomain.tmpdir=C:\Users\Public`, napr. `java -Djdk.net.unixdomain.tmpdir=C:\Users\Public -jar target\cadence.jar`.
 - **`java -version` ukazuje Javu 8.** Nastavte `JAVA_HOME` na JDK 17. `mvnw` používa `JAVA_HOME`.

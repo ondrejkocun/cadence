@@ -27,7 +27,7 @@ export const rezimTrenera = {
   },
 };
 /** Vlastný účet trénera sa netýka zverenca. */
-const VLASTNE_CESTY = /^\/(auth|ucet|push|trener|profil|prepojenia)(\/|$)/;
+const VLASTNE_CESTY = /^\/(auth|ucet|push|trener|profil|prepojenia|verzia)(\/|$)/;
 function hlavickaZverenca(cesta: string): Record<string, string> {
   const z = rezimTrenera.aktualny();
   return z && !VLASTNE_CESTY.test(cesta) ? { 'X-Cyklista': String(z.id) } : {};

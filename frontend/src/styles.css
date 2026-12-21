@@ -118,6 +118,8 @@ p { margin: 0 0 10px; }
 .ikona { width: 18px; text-align: center; opacity: 0.9; }
 .pouzivatel { display: flex; align-items: center; gap: 10px; padding: 12px 10px 0; border-top: 1px solid var(--navy-2); font-size: 14px; color: #fff; }
 .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--teal); display: grid; place-items: center; font-weight: 700; }
+.verzia { margin-left: auto; align-self: flex-end; color: #9aa6b1; font-size: 12px; text-decoration: none; }
+.verzia:hover { text-decoration: underline; }
 .pouzivatel .odkaz { color: #9aa6b1; font-size: 13px; }
 .prepinac-temy { display: flex; gap: 2px; background: var(--navy-2); border-radius: 8px; padding: 3px; margin: 0 4px 12px; }
 .prepinac-temy button { flex: 1; border: none; background: none; color: #9aa6b1; font: inherit; font-size: 12px; font-weight: 600; padding: 5px 4px; border-radius: 6px; cursor: pointer; }
@@ -550,3 +552,4 @@ input[type='checkbox'], input[type='radio'] { width: auto; accent-color: var(--o
 .vztahy-trenera h3 { margin: 0 0 6px; font-size: 15px; }
 .vztahy-trenera form { align-items: flex-end; }
 .vztahy-trenera form .tlacidlo { flex: none; margin-bottom: 14px; }
+@media (max-width: 860px) { .vztahy-trenera form { align-items: stretch; } .vztahy-trenera form .tlacidlo { align-self: flex-start; } }

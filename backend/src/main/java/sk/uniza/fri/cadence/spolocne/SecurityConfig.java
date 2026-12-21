@@ -73,7 +73,7 @@ public class SecurityConfig {
                 .referrerPolicy(r -> r.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN)))
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(a -> a
-                .requestMatchers("/api/auth/**").permitAll()
+                .requestMatchers("/api/auth/**", "/api/verzia").permitAll()
                 // webhook Garmin Connect – chránený tajným segmentom cesty, nie tokenom JWT
                 .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/garmin/push/**").permitAll()
                 // odber kalendára: kalendárové aplikácie neposielajú token, adresa obsahuje tajný kľúč

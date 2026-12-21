@@ -19,7 +19,10 @@ services:
       retries: 10
 
   app:
-    build: .
+    build:
+      context: .
+      args:
+        COMMIT: ${COMMIT:-neznamy}
     restart: unless-stopped
     depends_on:
       db:

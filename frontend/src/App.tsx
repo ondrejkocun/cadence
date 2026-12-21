@@ -12,6 +12,7 @@ import Profil from './stranky/Profil';
 import Sukromie from './stranky/Sukromie';
 import { t } from './jazyk';
 import { PrepinacJazyka } from './komponenty/spolocne';
+import { NovaVerzia, Verzia } from './komponenty/verzia';
 import { OdkazOverenia, VyzvaOverenia } from './komponenty/overenieEmailu';
 
 const MENU = [
@@ -139,11 +140,13 @@ export default function App() {
             <div>{relacia.meno()}</div>
             <button className="odkaz" onClick={() => zrusPush().finally(odhlasSa)}>{t('Odhlásiť sa')}</button>
           </div>
+          <Verzia />
         </div>
       </aside>
       <div className="obsah">
         <button className="hamburger" onClick={() => setMenuOtvorene(!menuOtvorene)} aria-label={t('Menu')}>☰</button>
         {!online && <div className="offline">{t('Ste offline – zobrazujú sa naposledy načítané údaje, zmeny sa neuložia.')}</div>}
+        <NovaVerzia />
         <OdkazOverenia />
         {!zverenec && <VyzvaOverenia />}
         {zverenec && (

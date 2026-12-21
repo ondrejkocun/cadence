@@ -1,10 +1,12 @@
 /// <reference types="vitest/config" />
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import balik from './package.json' with { type: 'json' };
 
 // Zostavený klient sa ukladá do statických zdrojov aplikačného servera (jeden artefakt na nasadenie).
 export default defineConfig({
   plugins: [react()],
+  define: { __VERZIA__: JSON.stringify(balik.version) },
   build: {
     outDir: '../backend/src/main/resources/static',
     emptyOutDir: true,

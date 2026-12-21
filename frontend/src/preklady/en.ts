@@ -617,6 +617,8 @@ export const EN: Record<string, string> = {
   'ranný dotazník – pripravený na tréning': 'morning check-in – ready to train',
   'ranný dotazník – znížená pripravenosť': 'morning check-in – reduced readiness',
   'ranný dotazník – nízka pripravenosť': 'morning check-in – low readiness',
+  // ---- verzia ----
+  'Čo je nové': "What's new", 'Je dostupná nová verzia aplikácie ({0}).': 'A new version of the app is available ({0}).', 'Obnoviť stránku': 'Reload page',
   // ---- tréner ----
   'Trénerovi údaje sprístupníme, len ak ho sami pozvete kódom. Uvidí plán, preteky, tréningy vrátane trasy, štatistiky, ranný dotazník a výpadky; prístup môžete kedykoľvek zrušiť.': 'We share data with a coach only if you invite them with a code. They will see your plan, races, workouts including routes, statistics, the morning questionnaire and time off; you can revoke access at any time.',
   'Pozeráte plán cyklistu': 'You are viewing the plan of', 'len na čítanie': 'read-only', 'Späť do môjho účtu': 'Back to my account',
