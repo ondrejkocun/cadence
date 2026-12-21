@@ -77,6 +77,27 @@ services:
       - cadence-subory:/data/subory:ro
     networks: [vnutorna]
 
+  # šifrovaná kópia záloh mimo servera (rclone); bez ZALOHA_CIEL len čaká
+  zaloha-mimo:
+    image: rclone/rclone:1
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "/zaloha-mimo.sh"]
+    environment:
+      ZALOHA_CIEL: ${ZALOHA_CIEL:-}
+      ZALOHA_HESLO: ${ZALOHA_HESLO:-}
+      ZALOHA_MIMO_DNI: ${ZALOHA_MIMO_DNI:-30}
+      TZ: Europe/Bratislava
+    volumes:
+      - ./deploy/zaloha-mimo.sh:/zaloha-mimo.sh:ro
+      - ./zalohy:/zalohy:ro
+      - ./rclone:/config/rclone
+    networks: [verejna]
+    # „unhealthy“, ak sa zálohy viac ako 26 hodín nepodarilo skopírovať
+    healthcheck:
+      test: ["CMD-SHELL", "[ -z \"$$ZALOHA_CIEL\" ] || [ -n \"$$(find /tmp/ok -mmin -1560 2>/dev/null)\" ]"]
+      interval: 10m
+      start_period: 10m
+
   caddy:
     image: caddy:2
     restart: unless-stopped

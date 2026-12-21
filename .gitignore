@@ -15,6 +15,10 @@ backend/src/main/resources/static/
 # zálohy produkčnej databázy
 zalohy/
 
+# prístup k úložisku kópií záloh a zálohy stiahnuté z neho
+/rclone/
+/obnova/
+
 # výsledky end-to-end testov
 frontend/test-results/
 frontend/playwright-report/

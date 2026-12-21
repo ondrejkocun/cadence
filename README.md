@@ -96,8 +96,7 @@ Vývojový `docker-compose.yml` sprístupní databázu aj aplikáciu len na `127
 #### Zálohy a obnova
 
 Služba `zaloha` v `docker-compose.prod.yml` raz denne uloží databázu (`pg_dump`) a nahraté súbory FIT/GPX
-do priečinka `zalohy/` vedľa compose súboru a zálohy staršie ako 14 dní zmaže (`ZALOHA_DNI`). Priečinok
-odporúčame kopírovať aj mimo servera (napr. `rclone` alebo `rsync` na iný stroj).
+do priečinka `zalohy/` vedľa compose súboru a zálohy staršie ako 14 dní zmaže (`ZALOHA_DNI`).
 
 ```bash
 # ručná záloha hneď
@@ -109,6 +108,26 @@ docker compose -f docker-compose.prod.yml --env-file .env.prod exec -T db \
 docker compose -f docker-compose.prod.yml --env-file .env.prod run --rm -v "$PWD/zalohy:/zalohy" --entrypoint sh app \
   -c 'tar -xzf /zalohy/subory-2026-12-11_0300.tar.gz -C /data'
 ```
+
+**Kópia mimo servera.** Služba `zaloha-mimo` každú hodinu skopíruje nové zálohy cez [rclone](https://rclone.org) do
+úložiska podľa výberu (S3, SFTP, WebDAV, Google Drive…). Obsah aj názvy súborov sa šifrujú ešte na serveri. Kópie staršie
+ako 30 dní (`ZALOHA_MIMO_DNI`) sa mažú, len ak je v cieli čerstvá záloha. Bez nastaveného cieľa je služba vypnutá.
+
+1. Pripojte úložisko a pomenujte ho napríklad `ciel` (prihlasovacie údaje ostanú v priečinku `rclone/`, ktorý sa necommituje):
+   `docker compose -f docker-compose.prod.yml --env-file .env.prod run --rm --entrypoint rclone zaloha-mimo config`
+2. V `.env.prod` nastavte `ZALOHA_CIEL=ciel:cadence` a `ZALOHA_HESLO` (aspoň 16 znakov).
+3. **`ZALOHA_HESLO` a `TOKEN_KEY` si uložte aj mimo servera.** Bez hesla sa kópie nedajú rozšifrovať, bez `TOKEN_KEY`
+   treba po obnove znova prepojiť platformy.
+
+```bash
+# spustenie po nastavení a okamžitá skúška
+docker compose -f docker-compose.prod.yml --env-file .env.prod up -d zaloha-mimo
+docker compose -f docker-compose.prod.yml --env-file .env.prod run --rm zaloha-mimo raz
+# stiahnutie záloh z úložiska do priečinka obnova/ (napr. na novom serveri)
+docker compose -f docker-compose.prod.yml --env-file .env.prod run --rm -v "$PWD/obnova:/obnova" zaloha-mimo stiahni
+```
+
+Ak sa kópia nepodarí viac ako 26 hodín, `docker compose ps` ukáže službu ako `unhealthy`.
 
 #### Monitoring
 
@@ -371,7 +390,7 @@ Prehľad ochrany (kontrolované v kóde a pokryté testami):
 Odporúčania pred ostrým nasadením:
 
 - pravidelne aktualizovať závislosti (napr. Dependabot);
-- zálohy kopírovať mimo servera;
+- nastaviť kópiu záloh mimo servera (`ZALOHA_CIEL`) a obnovu si vyskúšať;
 - pri viacerých inštanciách presunúť limity pokusov z pamäte do zdieľaného úložiska (Redis).
 
 ### Jazyk rozhrania (slovenčina / angličtina)
