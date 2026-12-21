@@ -202,6 +202,54 @@ public class VyhodnotenieZatazeService implements VyhodnotenieAktivity {
      */
     public int prisposobPlan(Long cyklistaId) {
         LocalDate dnes = LocalDate.now();
+        Zataz z = zataz(cyklistaId);
+        double faktor = z.faktor();
+        String dovod = dovodPrisposobenia(z.planovane(), z.skutocne(), z.forma(), faktor);
+        int zmenene = 0;
+        for (TreningovaJednotka j : plan.jednotky(cyklistaId, dnes.plusDays(1), dnes.plusDays(7))) {
+            zmenene += zmenIntenzitu(cyklistaId, j, faktorJednotky(faktor, j.getTyp()), dovod);
+        }
+        return zmenene;
+    }
+
+    /**
+     * Úprava dnešných tréningov podľa ranného dotazníka. Platí prísnejšia z úprav podľa stavu a podľa záťaže; pri zlom
+     * stave sa zľahčí aj ľahký tréning, preteky a aktivácia ostávajú.
+     *
+     * @return počet tréningov, ktorým sa zmenila intenzita
+     */
+    public int prisposobDnesok(Long cyklistaId, RannyDotaznik.Pripravenost pripravenost) {
+        LocalDate dnes = LocalDate.now();
+        double podlaZataze = Math.min(1.0, zataz(cyklistaId).faktor());
+        String dovod = switch (pripravenost) {
+            case DOBRA -> "ranný dotazník – pripravený na tréning";
+            case ZNIZENA -> "ranný dotazník – znížená pripravenosť";
+            case NIZKA -> "ranný dotazník – nízka pripravenosť";
+        };
+        int zmenene = 0;
+        for (TreningovaJednotka j : plan.jednotky(cyklistaId, dnes, dnes)) {
+            zmenene += zmenIntenzitu(cyklistaId, j,
+                Math.min(faktorJednotky(podlaZataze, j.getTyp()), faktorJednotky(pripravenost.faktor(), j.getTyp())), dovod);
+        }
+        return zmenene;
+    }
+
+    private int zmenIntenzitu(Long cyklistaId, TreningovaJednotka j, double faktor, String dovod) {
+        double pred = j.getIntenzitaIF();
+        if (!j.getStav().jeAktivna() || !j.prisposob(faktor)) {
+            return 0;
+        }
+        plan.zaznamenajUpravu(cyklistaId, j, DruhUpravy.INTENZITA, String.format(SK, "%s (%d. %d.): intenzita %.2f → %.2f",
+            j.getPopis(), j.getDatum().getDayOfMonth(), j.getDatum().getMonthValue(), pred, j.getIntenzitaIF()), dovod);
+        return 1;
+    }
+
+    /** Plánovaná a skutočná záťaž posledných 7 dní, aktuálna forma a z nich faktor intenzity. */
+    private record Zataz(double planovane, double skutocne, double forma, double faktor) {
+    }
+
+    private Zataz zataz(Long cyklistaId) {
+        LocalDate dnes = LocalDate.now();
         double planovane = 0;
         for (TreningovaJednotka j : plan.jednotky(cyklistaId, dnes.minusDays(6), dnes)) {
             boolean dnesnaNeodjazdena = j.getDatum().equals(dnes) && j.getStav().jeAktivna();
@@ -213,19 +261,7 @@ public class VyhodnotenieZatazeService implements VyhodnotenieAktivity {
         double skutocne = aktivity.najdiVObdobi(cyklistaId, dnes.minusDays(6), dnes).stream()
             .mapToDouble(x -> x.getTss() == null ? 0 : x.getTss()).sum();
         double forma = statistiky.findTopByCyklistaIdOrderByDatumDesc(cyklistaId).map(StatistikaVykonnosti::getForma).orElse(0.0);
-        double faktor = faktorPrisposobenia(planovane, skutocne, forma);
-
-        String dovod = dovodPrisposobenia(planovane, skutocne, forma, faktor);
-        int zmenene = 0;
-        for (TreningovaJednotka j : plan.jednotky(cyklistaId, dnes.plusDays(1), dnes.plusDays(7))) {
-            double pred = j.getIntenzitaIF();
-            if (j.getStav().jeAktivna() && j.prisposob(faktorJednotky(faktor, j.getTyp()))) {
-                zmenene++;
-                plan.zaznamenajUpravu(cyklistaId, j, DruhUpravy.INTENZITA, String.format(SK, "%s (%d. %d.): intenzita %.2f → %.2f",
-                    j.getPopis(), j.getDatum().getDayOfMonth(), j.getDatum().getMonthValue(), pred, j.getIntenzitaIF()), dovod);
-            }
-        }
-        return zmenene;
+        return new Zataz(planovane, skutocne, forma, faktorPrisposobenia(planovane, skutocne, forma));
     }
 
     private static final java.util.Locale SK = java.util.Locale.forLanguageTag("sk");

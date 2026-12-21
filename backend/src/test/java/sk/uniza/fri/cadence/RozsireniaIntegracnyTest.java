@@ -104,6 +104,24 @@ class RozsireniaIntegracnyTest {
     }
 
     @Test
+    void rannyDotaznikZlahciDnesnyTrening() throws Exception {
+        pripravPlan("dotaznik@example.test");
+        double povodna = jednotky(dnes, dnes).get(0).get("intenzitaIF").asDouble();
+
+        volaj(put("/api/dotaznik/dnes"), Map.of("spanok", 1, "energia", 1, "svaly", 2, "nalada", 2)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.pripravenost").value("NIZKA")).andExpect(jsonPath("$.upravene").value(1));
+        assertThat(jednotky(dnes, dnes).get(0).get("intenzitaIF").asDouble()).isLessThan(povodna);
+        volaj(get("/api/plan/upravy"), null).andExpect(jsonPath("$[0].dovod").value("ranný dotazník – nízka pripravenosť"));
+
+        // oprava odpovede vráti pôvodnú intenzitu a deň má stále jeden dotazník
+        volaj(put("/api/dotaznik/dnes"), Map.of("spanok", 4, "energia", 4, "svaly", 4, "nalada", 5)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.pripravenost").value("DOBRA"));
+        assertThat(jednotky(dnes, dnes).get(0).get("intenzitaIF").asDouble()).isEqualTo(povodna);
+        volaj(get("/api/dotaznik"), null).andExpect(jsonPath("$.length()").value(1));
+        volaj(put("/api/dotaznik/dnes"), Map.of("spanok", 6, "energia", 4, "svaly", 4, "nalada", 5)).andExpect(status().isBadRequest());
+    }
+
+    @Test
     void chorobaVynechaTreningyAZmazanieIchVrati() throws Exception {
         pripravPlan("choroba@example.test");
         assertThat(jednotky(dnes, dnes.plusDays(4)).size()).isEqualTo(5);

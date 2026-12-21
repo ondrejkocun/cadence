@@ -155,6 +155,12 @@ export interface Statistiky {
 export type DruhVypadku = 'CHOROBA' | 'ZRANENIE' | 'DOVOLENKA';
 export interface Vypadok { id: number; datumOd: string; datumDo: string; druh: DruhVypadku; poznamka: string | null; dniNavratu: number }
 
+/** Ranný dotazník (GET /dotaznik, PUT /dotaznik/dnes); odpovede 1 (najhoršie) – 5 (najlepšie). */
+export type Pripravenost = 'DOBRA' | 'ZNIZENA' | 'NIZKA';
+export interface Dotaznik {
+  datum: string; spanok: number; energia: number; svaly: number; nalada: number; skore: number; pripravenost: Pripravenost; upravene: number;
+}
+
 /** Predikcia formy podľa plánu (GET /statistiky/predikcia); hodnoty pre preteky platia ráno pred štartom. */
 export type HodnotenieFormy = 'UNAVENY' | 'IDEALNA' | 'PRILIS_ODPOCINUTY' | 'BEZ_VYLADENIA';
 export interface Predikcia {

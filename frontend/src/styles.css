@@ -493,3 +493,22 @@ input[type='checkbox'], input[type='radio'] { width: auto; accent-color: var(--o
 .pripomienka-text { white-space: pre-line; margin-top: 2px; }
 .zavriet-hlasenie { border: none; background: none; color: inherit; font-size: 20px; line-height: 1; cursor: pointer; padding: 0 2px; }
 .hlasenie.info .tlacidlo { margin-left: 6px; }
+
+/* ranný dotazník */
+.dotaznik { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; margin-bottom: 10px; }
+.dotaznik-volby { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 6px 0 4px; }
+.dotaznik-volby button { border: 1px solid var(--ciara); background: var(--plocha); color: var(--text); border-radius: 8px; padding: 8px 0; font: inherit; font-weight: 600; cursor: pointer; }
+.dotaznik-volby button:hover { border-color: var(--oranzova); }
+.dotaznik-volby button.aktivna { background: var(--oranzova); border-color: var(--oranzova); color: #fff; }
+.dotaznik-kraje { display: flex; justify-content: space-between; font-size: 12px; }
+.pripravenost-dobra { --prip: var(--zelena); }
+.pripravenost-znizena { --prip: #d38b2c; }
+.pripravenost-nizka { --prip: var(--cervena); }
+.dotaznik-suhrn { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.dotaznik-suhrn p { margin: 0; min-width: 200px; }
+.dotaznik-skore b { font-size: 30px; color: var(--prip); }
+.dotaznik-skore span { color: var(--text-2); font-size: 13px; margin-left: 4px; }
+.dotaznik-trend { display: flex; align-items: flex-end; gap: 3px; height: 44px; }
+.dotaznik-trend i { width: 9px; border-radius: 2px; background: var(--prip, var(--ciara)); }
+@media (max-width: 860px) { .dotaznik { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .dotaznik { grid-template-columns: 1fr; gap: 12px; } }

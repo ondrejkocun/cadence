@@ -251,6 +251,13 @@ nasleduje postupný návrat: po chorobe 3 – 10 dní, po zranení 5 – 21 dní
 jázd, ktorých trvanie rastie od 60 % po 90 %. Skrátenie alebo zrušenie výpadku tréningy do plánu vráti. Tréningy vynechané
 počas výpadku sa nepočítajú ako nesplnený plán. Výpadky zohľadní každý ďalší prepočet plánu aj predikcia formy.
 
+### Ranný dotazník
+
+Na Prehľade cyklista ráno ohodnotí spánok, energiu, svaly a náladu (1 – 5). Zo skóre vyjde pripravenosť: dobrá, znížená
+(pod 50 bodov alebo vyčerpanie či silná bolesť svalov) alebo nízka (pod 30). Náročný dnešný tréning sa zľahčí na 90 % alebo
+80 % intenzity, ľahký o polovicu menej. Preteky sa nemenia. Úprava sa počíta od pôvodnej intenzity, takže zmena odpovede ju
+nahradí. Rozhoduje prísnejšia z úprav podľa stavu a podľa záťaže za 7 dní.
+
 ### Týždenné zobrazenie, pripomienky a porovnanie sezón
 
 - **Kalendár** má prepínač **Mesiac / Týždeň**. Týždeň je zoznam dní s celým popisom tréningov, stavom a TSS. Na úzkej
@@ -429,6 +436,7 @@ Všetky adresy okrem `/api/auth/**`, webhooku Garmin a odberu kalendára vyžadu
 | `GET /api/plan?sezonaId=`, `POST /api/plan/navrh`, `POST /api/plan/{id}/potvrd`, `POST /api/plan/{id}/prepocitaj` | plán |
 | `GET /api/plan/jednotky?od=&do=`, `PUT …/{id}/presun`, `POST …/{id}/obnov`, `PUT`/`DELETE …/{id}` | tréningové jednotky |
 | `GET /api/plan/upravy?dni=` | história úprav plánu |
+| `GET /api/dotaznik?dni=`, `PUT /api/dotaznik/dnes` | ranný dotazník |
 | `GET /api/nedostupnost?od=&do=`, `POST /api/nedostupnost`, `PUT/DELETE /api/nedostupnost/{id}` | choroba, zranenie, dovolenka |
 | `GET/POST/DELETE /api/plan/ical`, `GET /api/ical/{token}.ics[?jazyk=en]` | odber plánu v kalendári (iCal) |
 | `GET /api/plan/jednotky/{id}/export?format=zwo\|fit` | tréning pre Zwift alebo Garmin |

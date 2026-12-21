@@ -1,13 +1,14 @@
 import { api, type Jednotka, type Prehlad as PrehladDTO } from '../api';
 import { prejdi } from '../App';
 import { Chyba, Hlavicka, Karta, Nacitavanie, StitokObdobia, StitokPriority, Ukazovatel, useNacitaj } from '../komponenty/spolocne';
+import { RannyDotaznik } from '../komponenty/dotaznik';
 import { FARBY, Prstenec, StlpcovyGraf } from '../komponenty/Grafy';
 import { cislo, datum, DISCIPLINY, DNI_SKRATKY, minuty, OBDOBIA, popisFormy, STAVY, TYPY, znamienko } from '../format';
 import { t, tr } from '../jazyk';
 
 /** Úvodná obrazovka – stav formy, dnešný tréning a najbližšie preteky. */
 export default function Prehlad() {
-  const { data, chyba, nacitava } = useNacitaj(() => api<PrehladDTO>('/prehlad'));
+  const { data, chyba, nacitava, obnov } = useNacitaj(() => api<PrehladDTO>('/prehlad'));
   if (nacitava && !data) return <Nacitavanie />;
   if (!data) return <Chyba chyba={chyba} />;
   const f = data.forma;
@@ -31,6 +32,8 @@ export default function Prehlad() {
         <Karta><Ukazovatel nazov={t('Do hlavných pretekov')} hodnota={data.dniDoAPretekov ?? '–'} jednotka={data.dniDoAPretekov !== null ? t('dní') : ''}
           poznamka={data.hlavnePreteky ?? t('bez pretekov s prioritou A')} /></Karta>
       </div>
+
+      <RannyDotaznik zmenene={obnov} />
 
       <div className="mriezka-2">
         <Karta nadpis={t('Dnešný tréning')} akcia={<a href="#/kalendar" className="odkaz">{t('Kalendár →')}</a>}>
@@ -92,7 +95,7 @@ function DnesnaJednotka({ j }: { j: Jednotka }) {
       </div>
       <div className="napoveda">
         {t('Stav:')}{' '}{STAVY[j.stav]}
-        {j.povodnaIntenzitaIF !== null && t(' · intenzita upravená z {0} podľa únavy', cislo(j.povodnaIntenzitaIF, 2))}
+        {j.povodnaIntenzitaIF !== null && t(' · intenzita upravená z {0} podľa vášho stavu', cislo(j.povodnaIntenzitaIF, 2))}
       </div>
     </div>
   );

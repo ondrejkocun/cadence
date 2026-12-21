@@ -236,7 +236,6 @@ export const EN: Record<string, string> = {
   'Plnenie plánu': 'Plan compliance',
   'za posledných 28 dní': 'over the last 28 days',
   'Stav:': 'Status:',
-  ' · intenzita upravená z {0} podľa únavy': ' · intensity adjusted from {0} based on fatigue',
   'trvanie': 'duration',
 
   // ---- prihlásenie ----
@@ -600,6 +599,23 @@ export const EN: Record<string, string> = {
   'V týchto dňoch už máte zapísaný iný výpadok.': 'You already have another break recorded on these days.',
   'Koniec musí byť v deň začiatku alebo neskôr.': 'The end must be on or after the start date.',
   'Výpadok môže začať najviac 60 dní dozadu a trvať najviac 180 dní.': 'A break can start at most 60 days ago and last at most 180 days.',
+  // ---- ranný dotazník ----
+  'Ranný dotazník': 'Morning check-in',
+  'Ako sa dnes cítite?': 'How do you feel today?',
+  'Spánok': 'Sleep', 'veľmi zlý': 'very poor', 'výborný': 'excellent',
+  'Energia': 'Energy', 'vyčerpaný': 'exhausted', 'plný síl': 'full of energy',
+  'Svaly': 'Muscles', 'veľmi bolia': 'very sore', 'bez bolesti': 'no soreness',
+  'Nálada': 'Mood', 'v strese': 'stressed', 'v pohode': 'relaxed',
+  'Zmeniť odpovede': 'Change answers',
+  'Po poslednej odpovedi sa dnešný tréning prispôsobí vášmu stavu.': 'After the last answer, today\'s workout adapts to how you feel.',
+  'Pripravenosť za posledných {0} dní': 'Readiness over the last {0} days',
+  'Ste pripravený – trénujte podľa plánu.': 'You are ready – train as planned.',
+  'Znížená pripravenosť – dnešný tréning má nižšiu intenzitu.': 'Reduced readiness – today\'s workout has a lower intensity.',
+  'Nízka pripravenosť – tréning je výrazne ľahší. Ak sa necítite dobre ani po rozjazdení, radšej oddychujte.': 'Low readiness – the workout is much easier. If you still feel bad after warming up, rest instead.',
+  ' · intenzita upravená z {0} podľa vášho stavu': ' · intensity adjusted from {0} to match your condition',
+  'ranný dotazník – pripravený na tréning': 'morning check-in – ready to train',
+  'ranný dotazník – znížená pripravenosť': 'morning check-in – reduced readiness',
+  'ranný dotazník – nízka pripravenosť': 'morning check-in – low readiness',
   // ---- export tréningu ----
   'Stiahnuť tréning s intervalmi a výkonom v % FTP:': 'Download the workout with intervals and power in % FTP:',
   'Súbor .zwo skopírujte do priečinka Documents/Zwift/Workouts/<ID>': 'Copy the .zwo file to the Documents/Zwift/Workouts/<ID> folder',
