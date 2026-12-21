@@ -53,7 +53,7 @@ export function Karta({ nadpis, children, className = '', akcia }: { nadpis?: Re
 export function Chyba({ chyba }: { chyba: ApiChyba | null }) {
   if (!chyba) return null;
   return (
-    <div className="hlasenie chyba">
+    <div className="hlasenie chyba" role="alert">
       <strong>{chyba.message}</strong>
       {chyba.detaily.length > 0 && (
         <ul>
