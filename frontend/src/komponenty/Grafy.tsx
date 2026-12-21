@@ -141,7 +141,7 @@ export function GrafSezon({ rady, jednotka, vyska = 240 }: {
         {mriezka.map((v) => (
           <g key={v}>
             <line x1={okraj.l} x2={sirka - okraj.r} y1={y(v)} y2={y(v)} className={v === 0 ? 'os-nula' : 'mriezka'} />
-            <text x={okraj.l - 6} y={y(v) + 4} className="popis-osi" textAnchor="end">{cislo(v)}</text>
+            <text x={okraj.l - 6} y={y(v) + 4} className="popis-osi" textAnchor="end">{cislo(v, krok < 1 ? 1 : 0)}</text>
           </g>
         ))}
         {popisy.map((ty) => <text key={ty} x={x(ty)} y={vyska - 8} className="popis-osi" textAnchor="middle">{t('{0}. týž.', ty)}</text>)}

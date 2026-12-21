@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { api, type Preteky, type SezonaPorovnanie, type Statistiky as StatistikyDTO } from '../api';
 import { Chyba, Hlavicka, Karta, Nacitavanie, StitokPriority, Ukazovatel, useNacitaj } from '../komponenty/spolocne';
 import { FARBY, FARBY_SEZON, GrafFormy, GrafSezon, StlpcovyGraf } from '../komponenty/Grafy';
+import { KartaKrivky } from '../komponenty/krivka';
 import { KartaPredikcie } from '../komponenty/predikcia';
 import { nacitajSezony } from '../komponenty/sezona';
 import { cislo, datum, datumKratko, DISCIPLINY, popisFormy, znamienko } from '../format';
@@ -44,6 +45,7 @@ export default function Statistiky() {
       </Karta>
 
       <KartaPredikcie minulost={data.priebeh} />
+      <KartaKrivky dni={dni} nazovObdobia={OBDOBIA.find((o) => o.dni === dni)!.nazov} />
 
       <div className="mriezka-2 sirsi-prvy">
         <Karta nadpis={t('Týždenný objem – posledných 12 týždňov')} akcia={
