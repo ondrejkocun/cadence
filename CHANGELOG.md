@@ -2,6 +2,11 @@
 
 Verzie sa číslujú podľa [SemVer](https://semver.org/lang/sk/): `HLAVNÁ.VEDĽAJŠIA.OPRAVA`. Ako vydať verziu, je v README (Verzie).
 
+## 1.1.1 – 2026-12-22
+
+### Opravené
+- Tlačidlo „Prepočítať od zajtra“ zapíše prepočet do histórie úprav plánu a nové tréningy prispôsobí aktuálnej forme.
+
 ## 1.1.0 – 2026-12-21
 
 ### Pridané

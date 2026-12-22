@@ -51,7 +51,7 @@ public class TvorbaPlanuController {
 
     @PostMapping("/{planId}/prepocitaj")
     public PlanDTO prepocitaj(@AuthenticationPrincipal Jwt jwt, @PathVariable Long planId) {
-        return PlanDTO.z(plan.prepocitaj(JwtSluzba.cyklistaId(jwt), planId, LocalDate.now().plusDays(1)));
+        return PlanDTO.z(plan.prepocitajNaZiadost(JwtSluzba.cyklistaId(jwt), planId));
     }
 
     @GetMapping("/jednotky")

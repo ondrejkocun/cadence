@@ -93,6 +93,22 @@ class RozsireniaIntegracnyTest {
     }
 
     @Test
+    void prepocetNaZiadostJeVHistoriiAJedinyTreningNaDen() throws Exception {
+        long plan = pripravPlan("prepocet@example.test");
+        LocalDate od = dnes.plusDays(1);
+        int pred = jednotky(od, dnes.plusDays(30)).size();
+        volaj(post("/api/plan/" + plan + "/prepocitaj"), null).andExpect(status().isOk());
+        volaj(post("/api/plan/" + plan + "/prepocitaj"), null).andExpect(status().isOk());
+        volaj(get("/api/plan/upravy"), null).andExpect(jsonPath("$[0].druh").value("PREPOCET"))
+            .andExpect(jsonPath("$[0].dovod").value("prepočet na žiadosť"));
+        // staré verzie ostanú len ako zrušené – v kalendári je každý deň najviac raz
+        JsonNode po = jednotky(od, dnes.plusDays(30));
+        assertThat(po.size()).isEqualTo(pred);
+        java.util.Set<String> dni = new java.util.HashSet<>();
+        po.forEach(j -> assertThat(dni.add(j.get("datum").asText())).as(j.get("datum").asText()).isTrue());
+    }
+
+    @Test
     void predikciaFormyNaPreteky() throws Exception {
         registruj("bez-planu@example.test");
         volaj(get("/api/statistiky/predikcia"), null).andExpect(status().isOk()).andExpect(jsonPath("$.priebeh.length()").value(0));

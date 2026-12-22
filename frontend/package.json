@@ -1,7 +1,7 @@
 {
   "name": "cadence-web",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.1.1",
   "type": "module",
   "description": "Cadence – webový klient (SPA/PWA)",
   "scripts": {

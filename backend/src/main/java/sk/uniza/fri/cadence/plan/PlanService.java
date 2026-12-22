@@ -111,6 +111,13 @@ public class PlanService {
         return plan;
     }
 
+    /** Prepočet od zajtrajška na žiadosť cyklistu alebo trénera – rovnako ako po zmene pretekov, so záznamom v histórii. */
+    public TreningovyPlan prepocitajNaZiadost(Long cyklistaId, Long planId) {
+        TreningovyPlan plan = vlastnyPlan(cyklistaId, planId);
+        prepocitajPoZmene(cyklistaId, plan, LocalDate.now().plusDays(1), "prepočet na žiadosť");
+        return plan;
+    }
+
     @EventListener
     public void priZmenePretekov(PretekyZmeneneEvent udalost) {
         plany.findBySezonaId(udalost.sezonaId()).ifPresent(plan ->

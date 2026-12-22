@@ -482,6 +482,7 @@ export const EN: Record<string, string> = {
   'kľúčový tréning bol vynechaný – nahradil najbližší ľahký tréning s voľným dňom pred aj po ňom':
     'a key workout was missed – it replaced the nearest easy workout with a free day before and after it',
   'zmenené termíny sezóny': 'season dates changed',
+  'prepočet na žiadosť': 'recalculation on request',
 
   // ---- texty zo servera: chybové hlásenia ----
   'Neplatné údaje formulára.': 'Invalid form data.',
